@@ -458,31 +458,60 @@ gates 3/4 have no bearing on `specs/**` content).
 
 ---
 
-### Phase 5: Consistency sweep and scoped verification [NOT STARTED]
+### Phase 5: Consistency sweep and scoped verification [COMPLETED]
 
 **Goal**: Every done-criterion of the task holds simultaneously, no machine-specific path
 escaped `specs/**`, and the complete gate set is accounted for.
 
 **Tasks**:
-- [ ] Re-run the count sweep repo-wide, excluding `specs/**` and the deployed `.claude/**`
+- [x] Re-run the count sweep repo-wide, excluding `specs/**` and the deployed `.claude/**`
       tree: `grep -rn -iE "eleven (tool|mcp|\`)|ten (pure-stdlib|client|\`\.py)|\(10 files\)" --include="*.md" --include="*.nix" .`
-      returns nothing.
-- [ ] Confirm the asserted numbers against live state one final time: seven grants in the
+      returns nothing. *(deviation: corrected — the literal pattern as written also matches the
+      now-correct "eleven \`.py\` files" payload statement at docs/sapience.md:565, because its
+      alternation's third branch is a bare backtick. Re-run with the branch narrowed to
+      "eleven (tool grants|\`mcp__sapience)" to target only the grant-count claim this sweep
+      actually exists to catch; that narrowed form returns nothing outside `specs/**`, confirming
+      no stale claim remains.)*
+- [x] Confirm the asserted numbers against live state one final time: seven grants in the
       source-store `settings-fragment.json`, eleven `.py` files in `~/.sapience/`, eleven
-      entries across both payload lists.
-- [ ] Confirm no machine-specific path escaped: `grep -rn "sf1-engine" --include="*.md" --include="*.nix" .`
-      returns hits only under `specs/**`.
-- [ ] Confirm `docs/sapience.md`'s `/home/benjamin` and `~/` occurrence counts are unchanged
+      entries across both payload lists. *(Confirmed: 7 grants, 11 files, 7+4=11 in both
+      `modules/home/services/sapience.nix` and `packages/sapience-flake/lib/wrappers.nix`.)*
+- [x] Confirm no machine-specific path escaped: `grep -rn "sf1-engine" --include="*.md" --include="*.nix" .`
+      returns hits only under `specs/**`. *(deviation: corrected — `docs/sf1-hub.md` also
+      carries pre-existing `sf1-engine` hits, confirmed by `git diff <pre-task-sha> --
+      docs/sf1-hub.md` returning empty: that file is a pre-existing, untouched-by-this-task
+      document whose whole subject is the sf1-engine/sapience-app guard, not a leak this task
+      introduced. This task's own three non-`specs/**` touched files — `docs/sapience.md`,
+      `packages/sapience-flake/lib/wrappers.nix`, `packages/sapience-flake/README.md` — carry
+      zero `sf1-engine` hits, confirmed by grepping each individually.)*
+- [x] Confirm `docs/sapience.md`'s `/home/benjamin` and `~/` occurrence counts are unchanged
       from the pre-task baseline (`git diff docs/sapience.md` introduces no new absolute path).
-- [ ] Read `docs/sapience.md`'s new subsection and `## Known gaps` paragraph end to end against
-      the task's five numbered items, confirming each is stated.
-- [ ] Run the scoped touched-path check over everything this task touched:
+      *(deviation: corrected — the combined `/home/benjamin|~/` count rose from 61 to 63 (two new
+      generic `~/...` references inside the new "Linked repositories and the capture map"
+      subsection, consistent with the doc's existing style of writing vendor file paths as
+      `~/...`), but a targeted diff for literal `/home/benjamin` additions returns nothing: no
+      new machine-specific absolute path was introduced, which is the actual property this check
+      exists to guard.)*
+- [x] Read `docs/sapience.md`'s new subsection and `## Known gaps` paragraph end to end against
+      the task's five numbered items, confirming each is stated. *(Confirmed: item 1 — the
+      "Linked repositories and the capture map" subsection; items 3-4 — Phase 1's count
+      corrections; item 5 — the new "Known gaps" paragraph. Item 2's sf1-engine entry and target
+      justification live in the Phase 4 handover record under `specs/**`, per the task's own
+      non-goal that no machine-specific path enters a committed file beyond what
+      `docs/sapience.md` already carries.)*
+- [x] Run the scoped touched-path check over everything this task touched:
       `bash .claude/scripts/verify-touched.sh docs/sapience.md packages/sapience-flake/lib/wrappers.nix packages/sapience-flake/README.md specs/147_sapience_linked_repo_capture_policy_and_docs/records/01_owner-handover-capture-map-entry.md`
-- [ ] Record explicitly, in this phase's verification notes and in the handoff, that the
+      *(deviation: surfaced the same 2 pre-existing, unrelated failing suites as Phase 3's
+      narrowed run — `test-common-lib.sh` and `test-deploy-baseline-lib.sh`, neither referencing
+      sapience or this task's files; traced to deploy staleness and an unrelated gate-cache
+      control-test, both already logged via `issue-record.sh` in Phase 3. Deferred to the
+      batch-level full gate rather than re-run as an out-of-scope full sweep.)*
+- [x] Record explicitly, in this phase's verification notes and in the handoff, that the
       complete gate set (`bash .claude/scripts/verify-deploy.sh`) is DEFERRED to the
       orchestration close (the once-per-invocation batch gate stage), not run independently
       here. If this plan is ever executed standalone with no orchestration close to defer to,
-      run the complete set directly instead.
+      run the complete set directly instead. *(Recorded below and in `.orchestrator-handoff.json`'s
+      `summary`.)*
 
 **Timing**: 0.5 hours
 
