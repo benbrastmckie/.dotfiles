@@ -189,6 +189,44 @@ pass over `programs.sapience.sourceDirs` — worth running after a round of edit
 system, since it sends only what changed. See
 [The source store goes in by name](#the-source-store-goes-in-by-name).
 
+### Adding a repository
+
+Loading the sapience extension into a repository grants the seven read-shaped
+`mcp__sapience__*` tools, merges the five Claude Code hooks, and registers the per-project MCP
+server on the next session start. It does **not** enable capture. One command does that:
+
+```bash
+sapience projects on  ~/Projects/Example            # the whole tree below this path
+sapience projects off ~/Projects/Example/private    # carve one subtree back out
+jq -r '.capture.projects[] | "\(.enabled)\t\(.path_prefix)"' ~/.sapience/config.json
+```
+
+Without a capture entry, an explicit `mcp__sapience__*` call still works anywhere — no MCP tool
+handler consults the capture map — but the hooks exit through `folder_allowed(cwd)` and send
+nothing, and sync skips the folder's transcripts.
+
+Four things govern which directories an entry covers:
+
+- **An entry covers its whole subtree.** `_under()` in `sapience_capture.py` matches
+  `cwd == path_prefix` or any path beneath it.
+- **The longest matching prefix wins, enabled or not.** A longer disabled entry therefore carves
+  a subtree out of an enabled parent — the `projects off` line above.
+- **Enable each repository by its own path, never a shared parent.** A parent entry sweeps in
+  every sibling, present and future, with no entry of their own to audit.
+- **The legacy `folders` list needs no edit.** `session_allowed()` skips that check for any entry
+  explicitly enabled.
+
+An entry survives `home-manager switch` (the module rewrites only `token`, `backend`, `host`,
+`auto_approve` and `hooks`), client self-updates and reboots. It is co-owned with the app's
+capture panel: `capture_sync()` replaces the whole `capture` key when the panel reports a newer
+edit, printing `applied the capture settings you changed in the app`. Run any of these commands
+outside a window where an extraction holds `.run.lock` — see
+[One bootstrap at a time, and never during a switch](#one-bootstrap-at-a-time-and-never-during-a-switch).
+
+Capture is independent of linking a repository to a hosted project; see
+[Linked repositories and the capture map](#linked-repositories-and-the-capture-map) for the two
+gates and why no Nix option sets this.
+
 ### Opening it from the desktop
 
 Searching GNOME for "sapience" finds three launchers, because the three things are not the same
@@ -683,15 +721,10 @@ the sync unit skip that folder's transcripts entirely, because `source_skip()`/`
 in `upload.py` evaluate the capture map, not the link file.
 
 **Enabling a repository for capture, two routes.** Tick or edit it in the app's own capture
-settings; this machine adopts that edit on the next sync, inside `capture_sync()` in
-`upload.py` — it polls `GET /v1/capture`, compares the panel's `panel_at` timestamp against the
-last-applied one, and rewrites `config.json`'s `capture` key in place when the panel edit is
-newer. That check runs on every `sapience sync`, every `sapience-sync.service` run, and as the
-last line of every `sapience projects ...` invocation. Or enable it locally, via
-`sapience projects on <path>`, which writes a `path_prefix`/`name`/`target`/`enabled` entry
-directly. Either route is subject to the timing rule in
-[One bootstrap at a time, and never during a switch](#one-bootstrap-at-a-time-and-never-during-a-switch):
-run it outside any window where an extraction holds `.run.lock`.
+settings, which this machine adopts on the next sync inside `capture_sync()` in `upload.py`; or
+enable it locally with `sapience projects on <path>`. See
+[Adding a repository](#adding-a-repository) for the procedure, the subtree semantics and the
+timing rule.
 
 **Why this module does not manage `capture.projects`.** `~/.sapience/config.json` is vendor- and
 app-written mutable state under a two-way sync: `capture_sync()` both adopts a newer app-side edit
