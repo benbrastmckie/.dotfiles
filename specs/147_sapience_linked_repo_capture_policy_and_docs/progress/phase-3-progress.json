@@ -1,0 +1,11 @@
+{
+  "phase": 3,
+  "phase_name": "Reconcile the standalone flake mirror's payload list and its README count",
+  "started_at": "2026-11-25T18:26:00Z",
+  "last_updated": "2026-11-25T18:40:00Z",
+  "objectives": [
+    {"id": 1, "description": "Phase 3 — file changes (atomic-batch)", "status": "completed", "files_touched": ["packages/sapience-flake/lib/wrappers.nix", "packages/sapience-flake/README.md"]}
+  ],
+  "current_objective": 1,
+  "handoff_count": 0
+}

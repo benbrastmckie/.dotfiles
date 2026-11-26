@@ -53,10 +53,15 @@ let
     "mcp.py"
   ];
 
+  # sapience_cli.py is absent from the vendor's own CLIENT_FILES tuple, so `sapience update`
+  # neither fetches nor refreshes it; seeding it here is the only way it arrives. It then keeps
+  # itself current, checking its own digest against /v1/client/version once a day after a turn
+  # ends.
   optionalPayload = [
     "sapience_devin.py"
     "sf1.py"
     "sapience_upkeep.py"
+    "sapience_cli.py"
   ];
 
   # PATH for every wrapper. gitMinimal backs upload.py's optional branch probe; coreutils/curl

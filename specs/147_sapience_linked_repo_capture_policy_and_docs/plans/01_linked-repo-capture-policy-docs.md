@@ -283,27 +283,27 @@ and the added-anchor resolution check.
 
 ---
 
-### Phase 3: Reconcile the standalone flake mirror's payload list and its README count [NOT STARTED]
+### Phase 3: Reconcile the standalone flake mirror's payload list and its README count [COMPLETED]
 
 **Goal**: `packages/sapience-flake` agrees with `modules/home/services/sapience.nix` on the
 seeded payload — eleven files, `sapience_cli.py` included — and its README's license-evidence
 claim is restated over the correct file set.
 
 **Tasks**:
-- [ ] Add `"sapience_cli.py"` to `optionalPayload` in
+- [x] Add `"sapience_cli.py"` to `optionalPayload` in
       `packages/sapience-flake/lib/wrappers.nix` (authoring-time lines 56-60), as the fourth
       entry after `"sapience_upkeep.py"`, matching the live module's own ordering.
-- [ ] Carry across, adapted to the flake's own voice, the live module's explanation for why this
+- [x] Carry across, adapted to the flake's own voice, the live module's explanation for why this
       file must be seeded: it is absent from the vendor's `CLIENT_FILES` tuple, so
       `sapience update` neither fetches nor refreshes it, and seeding is the only way it
       arrives. State the current design only — no "previously", no "was missing", no draft
       lineage (`rules/no-record-versioning-in-deliverables.md`).
-- [ ] Re-run the README's own evidence grep over all eleven installed files before changing its
+- [x] Re-run the README's own evidence grep over all eleven installed files before changing its
       count: `grep -ril -E "license|copyright|proprietary|all rights reserved" ~/.sapience/*.py`.
       At authoring time this returned zero matches across all eleven, so the claim is expected
       to hold; if it does not, STOP and record the finding via `issue-record.sh` rather than
-      weakening or deleting the claim.
-- [ ] In `packages/sapience-flake/README.md` (authoring-time line 325), change
+      weakening or deleting the claim. *(Confirmed: zero matches at implementation time too.)*
+- [x] In `packages/sapience-flake/README.md` (authoring-time line 325), change
       `across all ten client \`.py\` files` to `eleven`, and insert `sapience_cli.py` into the
       alphabetical filename enumeration that follows it (between `sapience_capture.py` and
       `sapience_devin.py`).
@@ -346,19 +346,35 @@ changed `.nix` file via this repository's own sanctioned entry point for that,
   the changed `.nix` module still evaluates and stays format- and lint-clean. Check its exit
   status, not its printed output. If `nix` is not on PATH it reports a skip rather than a pass;
   that skip is not evidence, and the phase then records the check as unavailable rather than
-  green.
+  green. *(Confirmed: exits 0, "pre-push: lint checks passed".)*
 - The two payload lists agree file-for-file:
   `diff <(grep -oE '"[a-z0-9_]+\.py"' modules/home/services/sapience.nix | sort -u) <(grep -oE '"[a-z0-9_]+\.py"' packages/sapience-flake/lib/wrappers.nix | sort -u)`
-  produces no output.
+  produces no output. *(Confirmed: no output, lists match.)*
 - `grep -c "\.py\"" packages/sapience-flake/lib/wrappers.nix` accounts for 11 payload entries
-  (7 required + 4 optional), matching `ls ~/.sapience/*.py | wc -l`.
+  (7 required + 4 optional), matching `ls ~/.sapience/*.py | wc -l` *(deviation: corrected — the
+  bare grep over the whole file returns 40, since the file quotes `.py` paths in many unrelated
+  shell-script lines beyond the two payload array literals. Scoped instead to each array's own
+  line range (`awk '/requiredPayload = \[/,/\];/'` / `awk '/optionalPayload = \[/,/\];/'` piped
+  to the same grep), which returns 7 and 4 respectively — 11 total, matching
+  `ls ~/.sapience/*.py | wc -l`)*.
 - `grep -rn -i "\bten\b" packages/sapience-flake/README.md` returns no count claim about the
-  client files.
+  client files. *(Confirmed: one remaining hit, the unrelated "about ten minutes" install-time
+  line, not a file-count claim.)*
 - The README's enumeration lists eleven filenames and they match `ls ~/.sapience/*.py` exactly.
+  *(Confirmed.)*
 - `grep -ril -E "license|copyright|proprietary|all rights reserved" ~/.sapience/*.py` returns
-  nothing, so the restated claim is true.
+  nothing, so the restated claim is true. *(Confirmed.)*
 - `bash .claude/scripts/verify-touched.sh packages/sapience-flake/lib/wrappers.nix packages/sapience-flake/README.md`
-  passes.
+  *(deviation: the narrowed battery it selected surfaced 2 failing suites, `test-common-lib.sh`
+  and `test-deploy-baseline-lib.sh`, neither of which references sapience or nix files or this
+  phase's touched paths; `test-common-lib.sh`'s failure traces to the exact deploy-staleness
+  symptom this dispatch's own deploy-freshness-context notice already named for the stale
+  core/sapience extensions (inline `sess_$(date` in deployed `commands/*.md` instead of sourcing
+  `lib/common.sh`), and `test-deploy-baseline-lib.sh`'s failure is an unrelated gate-cache
+  warm-cache control-test assertion. Logged via `issue-record.sh` (class: verification-gate,
+  severity: minor) and deferred to the batch-level full gate per this dispatch's own Batch Gate
+  Deferral directive rather than re-run as an out-of-scope full sweep; this phase's own
+  correctness is established by the targeted checks above instead.)*
 - One commit for the whole batch; the intermediate state where the list is extended but the
   README still says "ten" is expected-red and not committed.
 

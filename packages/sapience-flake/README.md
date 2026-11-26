@@ -322,10 +322,10 @@ Three independent reasons, each sufficient on its own, verified live rather than
 ### 1. No license grant anywhere
 
 - **No headers in the client files.** A case-insensitive search for `license`, `copyright`,
-  `proprietary`, or `all rights reserved` across all ten client `.py` files
-  (`extract_local.py`, `mcp.py`, `sapience_adddir.py`, `sapience_capture.py`, `sapience_devin.py`,
-  `sapience_filter.py`, `sapience_redact.py`, `sapience_upkeep.py`, `sf1.py`, `upload.py`) returns
-  zero matches.
+  `proprietary`, or `all rights reserved` across all eleven client `.py` files
+  (`extract_local.py`, `mcp.py`, `sapience_adddir.py`, `sapience_capture.py`, `sapience_cli.py`,
+  `sapience_devin.py`, `sapience_filter.py`, `sapience_redact.py`, `sapience_upkeep.py`, `sf1.py`,
+  `upload.py`) returns zero matches.
 - **No LICENSE or terms on the site.** Live HTTP requests to
   `https://app.spnc.ai/{terms,tos,legal,license,privacy}` all return `HTTP 404`.
 - **Patents claimed.** The site's own root page states: *"We have filed patents covering the
