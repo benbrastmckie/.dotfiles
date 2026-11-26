@@ -3,8 +3,18 @@
   "started_at": "2026-11-25T18:05:00Z",
   "artifacts": [],
   "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, beginning phase 1 (docs count corrections)"
+    "stage": "phase_4_completed",
+    "details": "Phases 1-4 completed (docs count corrections, two-gate ruling and resolver gap, flake-mirror reconciliation, owner handover record); Phase 5 (consistency sweep) remaining"
+  },
+  "user_decision": {
+    "question": "Should the sf1-engine repository be enabled for Sapience capture now, left linked-but-un-enabled, or enabled together with reconsidering the sessionClassifier default?",
+    "options": [
+      "Enable now — run `sapience projects on ~/Projects/Sapience/sf1-engine` as handed over in records/01_owner-handover-capture-map-entry.md",
+      "Leave it linked-but-un-enabled — no capture-map change; hooks and sync continue to skip it",
+      "Enable it and also revisit `programs.sapience.sessionClassifier = false`, since sf1-engine's content profile may differ materially from this machine's four already-enabled folders"
+    ],
+    "recommended": "Leave it linked-but-un-enabled — no capture-map change; hooks and sync continue to skip it",
+    "blocking": false
   },
   "metadata": {
     "session_id": "sess_1795657128_a51211",

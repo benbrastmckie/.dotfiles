@@ -1,0 +1,11 @@
+{
+  "phase": 4,
+  "phase_name": "Hand the owner the sf1-engine capture-map entry",
+  "started_at": "2026-11-25T18:41:00Z",
+  "last_updated": "2026-11-25T18:55:00Z",
+  "objectives": [
+    {"id": 1, "description": "Phase 4 — file changes", "status": "completed", "files_touched": ["specs/147_sapience_linked_repo_capture_policy_and_docs/records/01_owner-handover-capture-map-entry.md"]}
+  ],
+  "current_objective": 1,
+  "handoff_count": 0
+}

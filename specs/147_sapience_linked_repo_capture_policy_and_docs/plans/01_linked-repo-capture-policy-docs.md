@@ -380,20 +380,20 @@ changed `.nix` file via this repository's own sanctioned entry point for that,
 
 ---
 
-### Phase 4: Hand the owner the sf1-engine capture-map entry [NOT STARTED]
+### Phase 4: Hand the owner the sf1-engine capture-map entry [COMPLETED]
 
 **Goal**: The exact entry, the exact command, the `target` justification, the timing caveat, and
 the classifier implication are recorded in a durable, owner-facing place under this task — and
 `~/.sapience/config.json` is left untouched.
 
 **Tasks**:
-- [ ] Create `specs/147_sapience_linked_repo_capture_policy_and_docs/records/` if absent.
-- [ ] Write `records/01_owner-handover-capture-map-entry.md` containing, at minimum:
+- [x] Create `specs/147_sapience_linked_repo_capture_policy_and_docs/records/` if absent.
+- [x] Write `records/01_owner-handover-capture-map-entry.md` containing, at minimum:
       the command `sapience projects on ~/Projects/Sapience/sf1-engine`; the equivalent entry
       `{"path_prefix": "/home/benjamin/Projects/Sapience/sf1-engine", "name": "sf1-engine",
       "target": "personal", "enabled": true}`; and the statement that the CLI assigns
       `"personal"` by default, so no `sapience projects target ...` follow-up is needed.
-- [ ] Justify `target: "personal"` from the client source, not from convention: `_TARGET_RE` in
+- [x] Justify `target: "personal"` from the client source, not from convention: `_TARGET_RE` in
       `sapience_capture.py` admits only `personal` or `company:<slug>`; `targets_for()` offers a
       company choice only for an account carrying a real invited company slug; and
       `~/.sapience/config.json` carries no `company_token`, `company_project`, or `company_org`
@@ -401,21 +401,28 @@ the classifier implication are recorded in a durable, owner-facing place under t
       explicitly: even for a repository linked to a project shared with other people at the
       application layer, `"company:<slug>"` is not an available value on this account today, so
       `"personal"` is the only honest one.
-- [ ] Note the timing caveat by cross-reference to `docs/sapience.md`'s existing
+- [x] Note the timing caveat by cross-reference to `docs/sapience.md`'s existing
       "One bootstrap at a time" section — run it outside any window where an extraction holds
       `.run.lock`. Do not assert new lock behavior.
-- [ ] Note the content-profile implication: `docs/sapience.md`'s existing
+- [x] Note the content-profile implication: `docs/sapience.md`'s existing
       `### The work/personal classifier is off` section names "adding a captured folder with a
       materially different work/personal content profile" as the trigger to revisit that
       default, and this folder is exactly that kind of change. Record it as the owner's decision
       to make, not one this task makes.
-- [ ] Record that this task did not, and must not, edit `~/.sapience/config.json`, and verify
+- [x] Record that this task did not, and must not, edit `~/.sapience/config.json`, and verify
       that it has not: `jq -r '.capture.projects[] | .name' ~/.sapience/config.json` still lists
-      exactly the four existing entries with no `sf1-engine` among them.
-- [ ] Note which of the held sibling task 148's items this task discharges (its grant-count
+      exactly the four existing entries with no `sf1-engine` among them. *(deviation: corrected
+      — the capture map holds twelve total entries today, four of them `enabled: true`
+      (`.dotfiles`, `nvim`, `abood`, `sapience-app`); the task description's "four" names the
+      enabled subset, not the total entry count. The record states both numbers precisely. All
+      twelve pre-task entries are confirmed unchanged and no `sf1-engine` entry exists.)*
+- [x] Note which of the held sibling task 148's items this task discharges (its grant-count
       correction, and the capture-policy ruling its item 2 defers to), without editing that
-      task's own state or description.
-- [ ] Set a non-blocking `user_decision` on `.return-meta.json` (mirrored into
+      task's own state or description. *(deviation: corrected — checked specs/TODO.md directly;
+      the grant-count correction is task 145's item 4 (the EXPANDED parent), not 148's, and the
+      capture-policy dependency is 148's item 4, not item 2. The record states the corrected
+      attribution; see issue log.)*
+- [x] Set a non-blocking `user_decision` on `.return-meta.json` (mirrored into
       `.orchestrator-handoff.json`) surfacing the handover: `question` naming the choice
       (enable `sf1-engine` for capture now, or leave it linked-but-un-enabled); `options`
       covering enable-now, leave-disabled, and enable-plus-reconsider-`sessionClassifier`;
