@@ -37,8 +37,19 @@ the `home-manager-benjamin.service` run at every boot. The standalone switch the
 so the profile is intact after `scripts/update.sh` and stripped after the next reboot, and
 every absolute `~/.nix-profile/...` path held outside the Nix store dangles in between: Claude
 Code hook commands in a repo's `.claude/settings.local.json`, `.git/hooks/*` scripts, the MCP
-server registration in `~/.claude.json`. Check with `nix profile history`, which shows
-`home-manager-path` alternating between present and absent.
+server registration in `~/.claude.json`.
+
+Check after a boot, before any switch:
+
+```bash
+ls ~/.nix-profile/bin/python3
+journalctl -b -u home-manager-benjamin.service | grep -A4 installPackages
+```
+
+The healthy log shows a `nix profile remove` followed by an install (each activation replaces
+the element, so `nix profile history` records a removal and an addition per switch either
+way); the broken one shows the removal alone, and `nix profile history` ends on
+`home-manager-path: ε -> ∅`.
 
 Inside this repository, refer to the profile as `config.home.profileDirectory` rather than
 spelling either path out; it evaluates to the right directory under either setting.
@@ -50,8 +61,11 @@ the NixOS-integrated generation is activated again. Run `scripts/update.sh` to m
 
 - **Double evaluation cost**: Every `scripts/update.sh` run evaluates `home.nix` twice (once per path),
   building two activation derivations and two GC roots.
-- **Two GC roots**: `/nix/var/nix/gcroots/per-user/benjamin/home-manager` (standalone) and
-  the NixOS-managed profile root. Both must be included in GC analysis.
+- **Two sets of GC roots**: the user-level ones both instances write
+  (`~/.local/state/nix/profiles/home-manager-*-link` and `profile-*-link`, plus
+  `~/.local/state/home-manager/gcroots/current-home`), and the system profile under
+  `/nix/var/nix/profiles/system-*-link`, whose closure holds the NixOS-integrated generation.
+  Both must be included in GC analysis.
 - **Sync risk**: If one path is updated and the other is not, they diverge. `scripts/update.sh` mitigates
   this by running both atomically, but a partial failure can leave them out of sync.
 - **extraSpecialArgs unified**: The two paths pass the same set of arg *names*
