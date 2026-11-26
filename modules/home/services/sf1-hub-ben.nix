@@ -158,7 +158,7 @@ in
     claudeBin = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      example = "/etc/profiles/per-user/benjamin/bin/claude";
+      example = lib.literalExpression "\"${config.home.profileDirectory}/bin/claude\"";
       description = ''
         Absolute path to the claude CLI the runner drives, exported as SF1_CLAUDE_BIN. Worth
         setting rather than leaving to PATH resolution: packages/claude-code.nix is an npx
@@ -311,7 +311,7 @@ in
             ExecStart =
               let
                 script = pkgs.writeShellScript "sf1-hub-ben-guard-watch" ''
-                                export PATH="${config.home.homeDirectory}/.nix-profile/bin:/run/current-system/sw/bin:$PATH"
+                                export PATH="${config.home.profileDirectory}/bin:/run/current-system/sw/bin:$PATH"
                                 # Deliberately no `set -e`: every external call below is individually guarded so
                                 # a single race or missing tool can never trip the whole script into a `failed`
                                 # unit state. The script always reaches `exit 0`.

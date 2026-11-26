@@ -37,7 +37,7 @@
       ExecStart =
         let
           script = pkgs.writeShellScript "claude-session-reaper" ''
-            export PATH="${config.home.homeDirectory}/.nix-profile/bin:/run/current-system/sw/bin:$PATH"
+            export PATH="${config.home.profileDirectory}/bin:/run/current-system/sw/bin:$PATH"
             # Deliberately no `set -e`: every external call below is individually guarded so a
             # single race (unit disappearing mid-inspection) can never trip the whole script into
             # a `failed` unit state. The script always reaches `exit 0`.

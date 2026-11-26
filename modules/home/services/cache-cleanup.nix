@@ -13,7 +13,7 @@
       ExecStart =
         let
           script = pkgs.writeShellScript "cache-cleanup" ''
-            export PATH="${config.home.homeDirectory}/.nix-profile/bin:/run/current-system/sw/bin:$PATH"
+            export PATH="${config.home.profileDirectory}/bin:/run/current-system/sw/bin:$PATH"
             echo "cache-cleanup: starting"
             command -v pip >/dev/null 2>&1 && pip cache purge || true
             command -v uv  >/dev/null 2>&1 && uv cache clean || true

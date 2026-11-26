@@ -42,7 +42,13 @@ nixpkgs.lib.nixosSystem {
     {
       home-manager = {
         useGlobalPkgs = true;
-        useUserPackages = true;
+        # false, so this instance installs home.packages into ~/.nix-profile -- the same
+        # profile the standalone homeConfigurations path installs into. With true, packages
+        # go to /etc/profiles/per-user/<user> and every activation of this instance
+        # (each boot included) removes home-manager-path from ~/.nix-profile, leaving every
+        # ~/.nix-profile/... path dangling until the next standalone switch. See
+        # docs/dual-home-manager.md.
+        useUserPackages = false;
         users.${username} = import "${root}/home.nix";
         extraSpecialArgs = {
           inherit pkgs-unstable;

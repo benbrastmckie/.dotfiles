@@ -109,10 +109,9 @@ For detailed installation instructions, see [`docs/installation.md`](docs/instal
 2. Build system: `sudo nixos-rebuild switch --flake .#hostname`
 3. Apply user config: `home-manager switch --flake .#benjamin`
 
-> **Note**: Both commands evaluate `home.nix` — the NixOS rebuild manages
-> `/etc/profiles/per-user/`, while `home-manager switch` manages `~/.nix-profile/`
-> (which takes PATH priority). Run both to keep them in sync, or use `./scripts/update.sh`
-> which handles everything.
+> **Note**: Both commands evaluate `home.nix` and install its packages into the same
+> `~/.nix-profile/`; whichever ran last owns it. Run both to keep them in sync, or use
+> `./scripts/update.sh` which handles everything.
 
 ### USB Installer
 
@@ -209,9 +208,10 @@ sudo nixos-rebuild switch --flake .#hostname   # system + NixOS-integrated home-
 home-manager switch --flake .#benjamin         # standalone home-manager only (no sudo)
 ```
 
-Both commands install `home.nix` packages to separate profile paths. `scripts/update.sh` runs
-both in sequence to keep them in sync. For quick home-only changes, `home-manager switch`
-alone is sufficient since `~/.nix-profile/` takes PATH priority.
+Both commands install `home.nix` packages into the same `~/.nix-profile/`. `scripts/update.sh`
+runs both in sequence to keep them in sync. For quick home-only changes, `home-manager switch`
+alone is sufficient; the next boot or `nixos-rebuild switch` re-activates the NixOS-integrated
+generation, so follow up with `scripts/update.sh` to make the change stick.
 
 ### Local pre-push gate
 

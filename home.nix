@@ -1,4 +1,5 @@
 {
+  config,
   ...
 }:
 
@@ -153,7 +154,7 @@
     # Pinned rather than left to PATH: packages/claude-code.nix is an npx wrapper, so a bare
     # `claude` resolves into an ~/.npm/_npx/<hash>/ cache path that changes whenever the cache
     # is rebuilt. The profile path is stable across those rebuilds.
-    claudeBin = "/etc/profiles/per-user/benjamin/bin/claude";
+    claudeBin = "${config.home.profileDirectory}/bin/claude";
   };
 
   home = {

@@ -12,7 +12,7 @@ This flake runs two home-manager instances **in parallel** for the `benjamin` us
 
 | Path | Type | How Updated | Profile Location |
 |------|------|-------------|-----------------|
-| NixOS-integrated | `home-manager.nixosModules.home-manager` | `sudo nixos-rebuild switch --flake .#<host>` | `/etc/profiles/per-user/benjamin/` |
+| NixOS-integrated | `home-manager.nixosModules.home-manager` | `sudo nixos-rebuild switch --flake .#<host>`, and re-activated at every boot by `home-manager-benjamin.service` | `~/.nix-profile/` |
 | Standalone | `homeConfigurations.benjamin` | `home-manager switch --flake .#benjamin` | `~/.nix-profile/` |
 
 Both paths import `./home.nix` and receive the same `extraSpecialArgs`. `scripts/update.sh` runs both in sequence to keep them in sync.
@@ -23,8 +23,28 @@ The standalone path was introduced before NixOS-integrated home-manager was full
 It enables **quick, sudo-free home rebuilds** — useful when iterating on shell aliases or dotfiles
 without rebuilding the full NixOS system closure.
 
-`~/.nix-profile/` takes precedence over `/etc/profiles/per-user/benjamin/` in `PATH`, so the
-standalone profile is effectively the "active" one for interactive shell sessions.
+## One Profile, Two Writers
+
+Both instances install `home.packages` into the same user profile, `~/.nix-profile/`. The
+NixOS-integrated instance does so because `home-manager.useUserPackages = false` in
+`lib/mkHost.nix` (and the `iso` config in `flake.nix`); the standalone instance always does.
+Whichever instance activated last owns the profile's `home-manager-path` element.
+
+**`useUserPackages` must stay `false` while both instances exist.** With `true`, the
+NixOS-integrated instance installs packages to `/etc/profiles/per-user/benjamin/` and its
+activation script *removes* `home-manager-path` from `~/.nix-profile` on every run — including
+the `home-manager-benjamin.service` run at every boot. The standalone switch then puts it back,
+so the profile is intact after `scripts/update.sh` and stripped after the next reboot, and
+every absolute `~/.nix-profile/...` path held outside the Nix store dangles in between: Claude
+Code hook commands in a repo's `.claude/settings.local.json`, `.git/hooks/*` scripts, the MCP
+server registration in `~/.claude.json`. Check with `nix profile history`, which shows
+`home-manager-path` alternating between present and absent.
+
+Inside this repository, refer to the profile as `config.home.profileDirectory` rather than
+spelling either path out; it evaluates to the right directory under either setting.
+
+A home-only `home-manager switch` lasts until the next boot or `nixos-rebuild switch`, when
+the NixOS-integrated generation is activated again. Run `scripts/update.sh` to make it stick.
 
 ## Consequences of the Dual Setup
 

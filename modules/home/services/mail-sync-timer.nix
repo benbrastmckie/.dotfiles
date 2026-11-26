@@ -29,7 +29,7 @@
       ExecStart =
         let
           script = pkgs.writeShellScript "mail-sync-timer" ''
-            export PATH="${config.home.homeDirectory}/.nix-profile/bin:/run/current-system/sw/bin:$PATH"
+            export PATH="${config.home.profileDirectory}/bin:/run/current-system/sw/bin:$PATH"
             echo "mail-sync-timer: starting"
             mail-sync both
             echo "mail-sync-timer: done"

@@ -15,7 +15,7 @@
     };
     Service = {
       Type = "simple";
-      ExecStart = "${config.home.homeDirectory}/.nix-profile/bin/memory-monitor";
+      ExecStart = "${config.home.profileDirectory}/bin/memory-monitor";
       Restart = "on-failure";
       RestartSec = 10;
     };
@@ -33,7 +33,7 @@
     };
     Service = {
       Type = "simple";
-      ExecStart = "${config.home.homeDirectory}/.nix-profile/bin/process-memory-tracker";
+      ExecStart = "${config.home.profileDirectory}/bin/process-memory-tracker";
       Restart = "on-failure";
       RestartSec = 10;
     };

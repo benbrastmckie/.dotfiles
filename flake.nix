@@ -168,12 +168,13 @@
     in
     {
       # Two home-manager paths exist in parallel:
-      #   1. NixOS-integrated (below): manages /etc/profiles/per-user/<user>/
+      #   1. NixOS-integrated (below)
       #      Updated by: sudo nixos-rebuild switch --flake .#<host>
-      #   2. Standalone homeConfigurations (bottom of file): manages ~/.nix-profile/
+      #   2. Standalone homeConfigurations (bottom of file)
       #      Updated by: home-manager switch --flake .#benjamin
       # Both evaluate home.nix with the same overlays. update.sh runs both
-      # in sequence to keep them in sync. ~/.nix-profile/ takes PATH priority.
+      # in sequence to keep them in sync. Both install home.packages into the one
+      # ~/.nix-profile (useUserPackages = false), so whichever activated last owns it.
       nixosConfigurations = {
         nandi = mkHost {
           hostname = "nandi";
@@ -206,7 +207,8 @@
             {
               home-manager = {
                 useGlobalPkgs = true;
-                useUserPackages = true;
+                # Same profile as the standalone path; see lib/mkHost.nix.
+                useUserPackages = false;
                 users.${username} = import ./home.nix;
                 extraSpecialArgs = hmExtraSpecialArgs;
               };
@@ -236,7 +238,7 @@
         };
       };
 
-      # Standalone home-manager: manages ~/.nix-profile/
+      # Standalone home-manager: installs into ~/.nix-profile/, as the NixOS-integrated path does.
       # Enables quick home-only rebuilds without sudo (home-manager switch --flake .#benjamin).
       # Must stay in sync with the NixOS-integrated home-manager above — update.sh runs both.
       homeConfigurations = {
@@ -333,8 +335,8 @@
           # `nix flake check` traverses nixosConfigurations, so home.nix is evaluated -- but
           # only through the NixOS-integrated home-manager path. `homeConfigurations` is not a
           # standard flake output: Nix prints "checking flake output 'homeConfigurations'" and
-          # traverses nothing. scripts/update.sh builds that standalone path too (it owns
-          # ~/.nix-profile), so this check is what keeps a green CI from hiding a broken
+          # traverses nothing. scripts/update.sh builds that standalone path too (it
+          # activates last, so it is the generation ~/.nix-profile ends up on), so this check is what keeps a green CI from hiding a broken
           # `home-manager switch --flake .#benjamin`.
           #
           # unsafeDiscardStringContext is what keeps this an EVALUATION check. Reading .drvPath

@@ -78,11 +78,11 @@ if [ "$DO_NO_CHECK" = "1" ]; then
   echo "===> Note: --no-check is a no-op (import-from-derivation is always disabled)."
 fi
 
-# Rebuild NixOS configuration (includes NixOS-integrated home-manager -> /etc/profiles/per-user/)
+# Rebuild NixOS configuration (includes NixOS-integrated home-manager -> ~/.nix-profile/)
 echo "===> Rebuilding NixOS configuration..."
 sudo nixos-rebuild switch --flake ".#$HOSTNAME" --max-jobs "$MAX_JOBS" --option allow-import-from-derivation false
 
-# Rebuild standalone home-manager (-> ~/.nix-profile/, takes PATH priority)
+# Rebuild standalone home-manager (-> the same ~/.nix-profile/)
 # Both paths evaluate the same home.nix; running both keeps them in sync.
 echo "===> Rebuilding Home Manager configuration..."
 home-manager switch --flake .#benjamin --max-jobs "$MAX_JOBS" --option allow-import-from-derivation false

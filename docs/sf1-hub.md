@@ -25,7 +25,7 @@ grants consent or holds a credential is manual by design and cannot be automated
 |---------|-------|---------|
 | `services.sf1-hub-ben.enable` | `true` | CLI on PATH, unit declared |
 | `services.sf1-hub-ben.autoStart` | `false` (default) | Nothing starts at login; start it by hand |
-| `services.sf1-hub-ben.claudeBin` | `/etc/profiles/per-user/benjamin/bin/claude` | Pinned, not PATH-resolved |
+| `services.sf1-hub-ben.claudeBin` | `${config.home.profileDirectory}/bin/claude` (`~/.nix-profile/bin/claude`) | Pinned, not PATH-resolved |
 | Card repo | `~/Projects/Sapience/sapience-app` | Where cards run; named by `SF1_HUB_CARD_REPO` in the env file |
 | Consented repos | `sapience-app`, `sf1-engine` | Two markers, each typed by hand; the guard is attached in both |
 | Room | `oliver-ben` | Rules at `/v1/projects/oliver-ben/rules` |
@@ -81,7 +81,7 @@ sf1-hub-ben status          # version, no token, no consented repo, unit inactiv
 
 Both home-manager paths carry this module, since both import `home.nix` — see
 [dual-home-manager.md](dual-home-manager.md). `update.sh` runs them in sequence; either one
-alone also works, and `claudeBin` is pinned to the `/etc/profiles/per-user/` path so the unit
+alone also works, and `claudeBin` is pinned to the `~/.nix-profile/` path both instances install into, so the unit
 resolves the same binary whichever instance rendered it.
 
 ### 2. Token
@@ -395,8 +395,11 @@ re-pointing on every single re-vendor, because the derivation's output hash move
 content change. Both attached checkouts here instead name the generation-tracking profile path —
 `/home/benjamin/.nix-profile/bin/python3` and
 `/home/benjamin/.nix-profile/share/sf1-hub-ben/vendor/guard/guard.py` — which resolves through
-the active home-manager generation and so follows every future `home-manager switch` without
-edit. A `sf1-hub-ben attach` re-run writes a literal store path back into the hook command
+the active home-manager generation and so follows every future switch without edit. That path
+is present from boot onwards only because both home-manager instances install into
+`~/.nix-profile` (`useUserPackages = false`, see
+[dual-home-manager.md](dual-home-manager.md)); the hook fails closed, so a dangling
+interpreter path blocks every Bash, Write and Edit call in the attached checkout. A `sf1-hub-ben attach` re-run writes a literal store path back into the hook command
 (it does not know about the profile-path convention) and would need this same correction again.
 
 **Vendor-lineage drift.** `packages/sf1-hub-ben/vendor/guard/` here and the sf1-engine

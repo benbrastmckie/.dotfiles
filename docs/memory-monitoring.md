@@ -153,8 +153,8 @@ home-manager switch --flake .#benjamin
 
 `systemd.user.startServices = "sd-switch"` (set in `modules/home/misc.nix`) restarts the units
 automatically on activation, and removes units that are no longer declared. Run
-`sudo nixos-rebuild switch --flake .#hamsa` (or `./scripts/update.sh`) afterwards to keep
-`/etc/profiles/per-user/` in sync — see [dual-home-manager.md](dual-home-manager.md).
+`sudo nixos-rebuild switch --flake .#hamsa` (or `./scripts/update.sh`) afterwards so the
+NixOS-integrated generation, which is re-activated at every boot, carries the change too — see [dual-home-manager.md](dual-home-manager.md).
 
 ## Known Gaps
 
