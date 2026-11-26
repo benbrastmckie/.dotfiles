@@ -6,5 +6,13 @@
     "timestamp": "2026-11-26T01:58:00Z",
     "description_fingerprint": "ed27af867d1b80a9c101abb01c884641b22c1dd642c646eb9f334124d3f8374d",
     "obligation": "Phase 3 must add \"sapience_cli.py\" to optionalPayload in packages/sapience-flake/lib/wrappers.nix and correct packages/sapience-flake/README.md:325's \"ten\" to \"eleven\", leaving the two payload declarations in agreement at eleven files."
+  },
+  {
+    "question": "Should the sf1-engine repository be enabled for Sapience capture now, left linked-but-un-enabled, or enabled together with reconsidering the sessionClassifier default?",
+    "answer": "Leave it linked-but-un-enabled. No capture-map change is applied; hooks continue to exit through folder_allowed and sync continues to skip its transcripts. The handover record stays in place for a later owner decision.",
+    "cycle": 3,
+    "timestamp": "2026-11-26T02:19:48Z",
+    "description_fingerprint": "ed27af867d1b80a9c101abb01c884641b22c1dd642c646eb9f334124d3f8374d",
+    "obligation": "No edit to ~/.sapience/config.json's capture.projects and no change to programs.sapience.sessionClassifier results from this run."
   }
 ]
