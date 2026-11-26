@@ -1,7 +1,7 @@
 # Implementation Plan: Task #147
 
 - **Task**: 147 - Sapience linked repo capture policy and docs
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/147_sapience_linked_repo_capture_policy_and_docs/reports/01_linked-repo-capture-policy.md
