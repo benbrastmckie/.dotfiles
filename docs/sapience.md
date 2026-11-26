@@ -54,7 +54,8 @@ until you bootstrap, nothing re-reads one until you ask
 | `sapience-sync.service` | This repo | On-demand detached run; replaces the launchd plist |
 | `ollama.service` / `ollama-model-loader.service` | This repo | `modules/home/services/ollama.nix` |
 | `Sapience`, `sf1`, `Sapience Web` in the app grid | This repo | Three `.desktop` entries plus icons; CLI, chat, hosted interface |
-| `.projects[<abs path>].mcpServers.sapience` in `~/.claude.json` | The sapience extension (per repository) | Written by a `SessionStart` hook the first time a session starts in a repository whose sapience extension is active |
+| `.projects[<abs path>].mcpServers.sapience` in `~/.claude.json` | The sapience extension (per repository) | Written by a `SessionStart` hook the first time a session starts in a repository whose sapience extension is active; the same hook couples that repository's capture entry — see [Adding a repository](#adding-a-repository) |
+| `~/.claude/hooks/sapience-mcp-register-project.sh` and `~/.claude/scripts/setup-sapience-mcp.sh` | The sapience extension, via its own installer | The hook above and the writer it calls. Placed by `extensions/sapience/scripts/install-sapience-mcp-session-hook.sh` and by nothing else: **no repository's `.claude/` deploy updates them**, so a change to either in the source store needs that installer re-run or it degrades silently |
 | Token shape repair in `config.json` | This repo | Activation entry; the token it repairs is read by the per-project registration writer |
 | Five hooks and seven tool grants | The sapience extension (per repository) | Merged from `agent-system/extensions/sapience/settings-fragment.json` into each loaded repository's `.claude/settings.local.json`; one registration `SessionStart` entry lives in `config/claude/settings.json` instead — see [below](#why-the-hooks-live-in-the-repo) |
 
