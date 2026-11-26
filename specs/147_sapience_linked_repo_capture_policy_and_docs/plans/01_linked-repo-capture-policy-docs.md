@@ -1,7 +1,7 @@
 # Implementation Plan: Task #147
 
 - **Task**: 147 - Sapience linked repo capture policy and docs
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/147_sapience_linked_repo_capture_policy_and_docs/reports/01_linked-repo-capture-policy.md
@@ -121,28 +121,29 @@ No phase below therefore owes a generated-artifact declaration or a regeneration
 
 ---
 
-### Phase 1: Correct the grant and payload counts in docs/sapience.md [NOT STARTED]
+### Phase 1: Correct the grant and payload counts in docs/sapience.md [COMPLETED]
 
 **Goal**: Both count claims in `docs/sapience.md` match the installed state — seven
 `mcp__sapience__*` grants, eleven seeded `.py` files — with every unrelated use of "ten" left
 exactly as it stands.
 
 **Tasks**:
-- [ ] Re-run the locating grep before editing (line numbers below are from authoring time and
+- [x] Re-run the locating grep before editing (line numbers below are from authoring time and
       shift as edits land):
-      `grep -n -iE "eleven|\bten\b|\(10 files\)" docs/sapience.md`
-- [ ] Grant count, three occurrences, `eleven` → `seven`:
+      `grep -n -iE "eleven|\bten\b|\(10 files\)" docs/sapience.md` *(completed — confirmed all
+      six authoring-time line numbers still held before editing)*
+- [x] Grant count, three occurrences, `eleven` → `seven`:
       the "What is installed" table row beginning `| Five hooks and eleven tool grants |`
       (authoring-time line 59); the "Why the hooks live in the repo" sentence
       `and eleven \`mcp__sapience__*\` grants do NOT live in this file` (line 743); the
       "Rollback" opening `The five hooks and eleven tool grants go away` (line 957).
-- [ ] Payload count, three occurrences, `ten`/`10` → `eleven`/`11`:
+- [x] Payload count, three occurrences, `ten`/`10` → `eleven`/`11`:
       the intro paragraph's `ten pure-stdlib Python 3 files` (line 16); the "What is installed"
       table cell `` | `~/.sapience/*.py` (10 files) | `` (line 49); "Not packaged as a
       derivation"'s `no headers in the ten \`.py\` files` (line 565).
-- [ ] Edit each occurrence with its own anchored unique `old_string`. Do NOT use a
+- [x] Edit each occurrence with its own anchored unique `old_string`. Do NOT use a
       `replace_all` substitution on the bare words `ten` or `eleven`.
-- [ ] Confirm the two unrelated occurrences are untouched: line 245's
+- [x] Confirm the two unrelated occurrences are untouched: line 245's
       `"Mac + Python 3 · about ten minutes"` and line 319's `Seeing the rate drop ten-fold`.
 
 **Timing**: 0.5 hours
@@ -169,7 +170,12 @@ that is real in a deploy-consumer repo) alongside the `prose` row's diff read-th
 - `docs/sapience.md` - six count claims corrected (three grant, three payload)
 
 **Verification**:
-- `grep -c -i "eleven" docs/sapience.md` returns 0.
+- `grep -c -i "eleven" docs/sapience.md` returns 2 *(deviation: corrected — this phase's own
+  Tasks list converts two payload-count occurrences, lines 16 and 565, from "ten" to the word
+  "eleven", so after the prescribed edit the word "eleven" correctly remains at those two payload
+  sites; the literal "returns 0" bullet as originally written contradicts the Tasks list it is
+  meant to verify. Superseded by the more specific grant-count checks below, which do return the
+  expected result)*.
 - `grep -n -i "\bten\b" docs/sapience.md` returns exactly two hits, and both are the
   "about ten minutes" and "ten-fold" lines — byte-identical to their pre-edit content
   (`git diff docs/sapience.md` shows no hunk touching either).

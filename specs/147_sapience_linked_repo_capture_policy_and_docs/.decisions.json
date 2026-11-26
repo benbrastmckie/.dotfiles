@@ -1,0 +1,10 @@
+[
+  {
+    "question": "Task 147's plan Phase 3 now covers the wrappers.nix sapience_cli.py fix (and a second 'ten' in packages/sapience-flake/README.md:325), and 147's file_scope was just widened to include wrappers.nix. How should the fix be carried?",
+    "answer": "Let 147 Phase 3 carry it. No separate task is filed for the wrappers.nix optionalPayload drift; Phase 3 remains its sole owner.",
+    "cycle": 2,
+    "timestamp": "2026-11-26T01:58:00Z",
+    "description_fingerprint": "ed27af867d1b80a9c101abb01c884641b22c1dd642c646eb9f334124d3f8374d",
+    "obligation": "Phase 3 must add \"sapience_cli.py\" to optionalPayload in packages/sapience-flake/lib/wrappers.nix and correct packages/sapience-flake/README.md:325's \"ten\" to \"eleven\", leaving the two payload declarations in agreement at eleven files."
+  }
+]

@@ -55,7 +55,7 @@ next_project_number: 149
 
 ### Sapience
 
-147 [PLANNED] — Record the Sapience capture policy for linked repositories...
+147 [IMPLEMENTING] — Record the Sapience capture policy for linked repositories...
   └─ 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
 
 ## Tasks
@@ -73,7 +73,7 @@ next_project_number: 149
 ---
 
 ### 147. Sapience linked repo capture policy and docs
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: nix
 - **Topic**: sapience
 - **Dependencies**: None

@@ -13,7 +13,7 @@ is the mechanism that makes the per-repository gate work at all.
 
 The vendor ships a macOS-only installer that writes a launchd plist, drops shims in `~/bin`, and
 appends to a shell rc file. None of that works or belongs on NixOS. Its payload, however, needs
-no packaging work at all: ten pure-stdlib Python 3 files, no third-party imports, with `git` the
+no packaging work at all: eleven pure-stdlib Python 3 files, no third-party imports, with `git` the
 only external binary any of them invokes. So `modules/home/services/sapience.nix` replaces the
 installer's plumbing and leaves the payload alone.
 
@@ -46,7 +46,7 @@ until you bootstrap, nothing re-reads one until you ask
 
 | Component | Origin | Notes |
 |-----------|--------|-------|
-| `~/.sapience/*.py` (10 files) | Vendor | Seeded on activation when absent, then left alone |
+| `~/.sapience/*.py` (11 files) | Vendor | Seeded on activation when absent, then left alone |
 | `sapience` | Reimplemented | Same subcommand dispatch as the vendor's `~/bin` shim |
 | `sf1` | Reimplemented | Terminal chat with the vault |
 | `sapience-bootstrap` | This repo | No vendor counterpart; replaces the installer's macOS half |
@@ -56,7 +56,7 @@ until you bootstrap, nothing re-reads one until you ask
 | `Sapience`, `sf1`, `Sapience Web` in the app grid | This repo | Three `.desktop` entries plus icons; CLI, chat, hosted interface |
 | `.projects[<abs path>].mcpServers.sapience` in `~/.claude.json` | The sapience extension (per repository) | Written by a `SessionStart` hook the first time a session starts in a repository whose sapience extension is active |
 | Token shape repair in `config.json` | This repo | Activation entry; the token it repairs is read by the per-project registration writer |
-| Five hooks and eleven tool grants | The sapience extension (per repository) | Merged from `agent-system/extensions/sapience/settings-fragment.json` into each loaded repository's `.claude/settings.local.json`; one registration `SessionStart` entry lives in `config/claude/settings.json` instead — see [below](#why-the-hooks-live-in-the-repo) |
+| Five hooks and seven tool grants | The sapience extension (per repository) | Merged from `agent-system/extensions/sapience/settings-fragment.json` into each loaded repository's `.claude/settings.local.json`; one registration `SessionStart` entry lives in `config/claude/settings.json` instead — see [below](#why-the-hooks-live-in-the-repo) |
 
 The vendor docs will tell you to "run the install line again" to re-point a machine or recover a
 token. Do not — that is the macOS script. The equivalents here are `sapience-bootstrap` for a
@@ -562,7 +562,7 @@ never overwrites them. Nix owns the wrappers, the units and the registration; up
 payload.
 
 This is also why there is no nixpkgs package. Beyond the missing hashable artifact, the client
-carries no license grant — no headers in the ten `.py` files, no LICENSE or terms on the site,
+carries no license grant — no headers in the eleven `.py` files, no LICENSE or terms on the site,
 patents claimed, and the vendor's reserved PyPI names (`sapience-ai`, `spnc`) are placeholders
 declaring `License: Proprietary` — and the service is an invite-only private beta, which fails
 nixpkgs' userbase and testability expectations even if the rest were resolved.
@@ -740,7 +740,7 @@ nor repairable is reported with the remedy rather than silently kept.
 `home.activation.claudeSettings` treats `hooks` and `permissions` as enforced keys, resetting
 them from `config/claude/settings.json` on every switch, so anything written into the live file
 outside that source is reverted on the next switch. That is exactly why the five Sapience hooks
-and eleven `mcp__sapience__*` grants do NOT live in this file: they live in the sapience
+and seven `mcp__sapience__*` grants do NOT live in this file: they live in the sapience
 extension's `settings-fragment.json` (`agent-system/extensions/sapience/` in the nvim
 repository), merged into each loaded repository's own `.claude/settings.local.json` — a
 per-repository merge target the enforced-key mechanism above never touches, since it governs
@@ -954,7 +954,7 @@ Revoke the Anthropic key at the provider as well; removing `~/.sapience/config.j
 this machine's copy but not the key itself. `ollama rm llama3.1` reclaims 4.9 GB if no other
 consumer wants that model.
 
-The five hooks and eleven tool grants go away by unloading the sapience extension from a
+The five hooks and seven tool grants go away by unloading the sapience extension from a
 repository's own `.claude-extensions.json`, not by editing anything in this repository — they
 never lived here. The one Sapience entry that does live here, the registration `SessionStart`
 hook, is removed with
