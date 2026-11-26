@@ -190,32 +190,32 @@ that is real in a deploy-consumer repo) alongside the `prose` row's diff read-th
 
 ---
 
-### Phase 2: State the two-gate ruling, the enable procedure, and the resolver gap in docs/sapience.md [NOT STARTED]
+### Phase 2: State the two-gate ruling, the enable procedure, and the resolver gap in docs/sapience.md [COMPLETED]
 
 **Goal**: `docs/sapience.md` carries the owner's ruling, what a linked-but-un-enabled repository
 actually does, both enable routes, why `capture.projects` stays outside declarative management,
 and why the installed client has no repo-link resolver.
 
 **Tasks**:
-- [ ] Add a new `### Linked repositories and the capture map` subsection under
+- [x] Add a new `### Linked repositories and the capture map` subsection under
       `## Design decisions`, placed immediately before the existing
       `### The work/personal classifier is off` subsection (authoring-time line 668) so the
       content-profile cross-reference reads forward into it.
-- [ ] In that subsection, state the ruling: the two gates are independent. A repository link
+- [x] In that subsection, state the ruling: the two gates are independent. A repository link
       file (`.sapience/project.json`) decides only which hosted project a confirmed, bounded,
       project-tagged write is attributed to; the capture map (`capture.projects` in
       `~/.sapience/config.json`) decides whether anything leaves the folder at all via passive
       transcript extraction. A link file does not imply capture, and enabling a linked
       repository stays an explicit per-machine owner action.
-- [ ] State both directions as normal, unremarkable states: linked-without-capture, and
+- [x] State both directions as normal, unremarkable states: linked-without-capture, and
       capture-without-link.
-- [ ] State what a linked-but-un-enabled repository does today, concretely: an explicit
+- [x] State what a linked-but-un-enabled repository does today, concretely: an explicit
       `mcp__sapience__*` call still works (the connector's grant is unconditional); every
       Claude Code hook exits through `folder_allowed(cwd)` in `sapience_cli.py` and returns no
       request and no state; `sapience sync` and the sync unit skip that folder's transcripts
       entirely, because `source_skip`/`session_allowed` evaluate the capture map, not the link
       file.
-- [ ] State the enable procedure, both routes: tick or edit it in the app's own capture
+- [x] State the enable procedure, both routes: tick or edit it in the app's own capture
       settings, which this machine adopts on the next sync inside `capture_sync()` in
       `upload.py` (it polls `GET /v1/capture`, compares `panel_at` against the last-applied
       timestamp, and rewrites `config.json`'s `capture` key in place when the panel edit is
@@ -224,13 +224,13 @@ and why the installed client has no repo-link resolver.
       `sapience projects on <path>`, which writes a `path_prefix`/`name`/`target`/`enabled`
       entry. Cross-reference the existing `### One bootstrap at a time, and never during a
       switch` section for the timing caveat rather than restating lock behavior.
-- [ ] State why the module does not and should not write `capture.projects`:
+- [x] State why the module does not and should not write `capture.projects`:
       `~/.sapience/config.json` is vendor- and app-written mutable state under a two-way sync
       (`capture_sync()` both adopts a newer app-side edit and POSTs the machine's own copy
       back), so a declaratively written value has no stable convergence point — the same
       reasoning the existing `### Not packaged as a derivation` section already uses for the
       payload itself. Say plainly that no Nix option is added for it.
-- [ ] Add a bold-lead paragraph to `## Known gaps` (matching that section's existing
+- [x] Add a bold-lead paragraph to `## Known gaps` (matching that section's existing
       bold-lead-paragraph shape) recording why the installed client carries no repo-link
       resolver: the payload contains no reference to the link concept at all; the module pins
       no version and no hash (activation seeds files only when absent), and
@@ -239,10 +239,10 @@ and why the installed client has no repo-link resolver.
       deployed host does not yet serve the resolver, and any such capability arrives
       automatically the day it does, with no packaging change here. Note that the capability
       already exists today independent of the vendor CLI, in the extension's own shell layer.
-- [ ] Name no repository and no machine-specific path anywhere in these additions. Write the
+- [x] Name no repository and no machine-specific path anywhere in these additions. Write the
       enable procedure generically (`<path>`), exactly as the existing doc writes other
       path-taking commands.
-- [ ] If any `#anchor` cross-reference is added, confirm it resolves against an actual heading
+- [x] If any `#anchor` cross-reference is added, confirm it resolves against an actual heading
       in the file (the `prose` tier's named blind spot is a broken cross-reference).
 
 **Timing**: 1.0 hours

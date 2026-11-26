@@ -665,6 +665,41 @@ extraction, which runs on this machine. The rest of
 [Where your data goes](#where-your-data-goes) still holds: findings wait for `sapience review`
 before they enter the vault. The upload itself does not wait.
 
+### Linked repositories and the capture map
+
+A repository link file (`.sapience/project.json`) and the capture map (`capture.projects` in
+`~/.sapience/config.json`) are two independent gates, not one. The link file decides only which
+hosted project a confirmed, bounded, project-tagged write is attributed to. The capture map
+decides whether anything leaves the folder at all, via passive transcript extraction. A link
+file does not imply capture, and enabling a linked repository for capture stays an explicit
+per-machine owner action. Linked-without-capture and capture-without-link are both normal,
+unremarkable states — neither is a misconfiguration to reconcile.
+
+**What a linked-but-un-enabled repository does today.** An explicit `mcp__sapience__*` call still
+works: the connector's grant is unconditional and has nothing to do with the capture map. Every
+Claude Code hook, by contrast, exits through `folder_allowed(cwd)` in `sapience_cli.py` and
+returns no request and no state when the folder is outside the capture map. `sapience sync` and
+the sync unit skip that folder's transcripts entirely, because `source_skip()`/`session_allowed()`
+in `upload.py` evaluate the capture map, not the link file.
+
+**Enabling a repository for capture, two routes.** Tick or edit it in the app's own capture
+settings; this machine adopts that edit on the next sync, inside `capture_sync()` in
+`upload.py` — it polls `GET /v1/capture`, compares the panel's `panel_at` timestamp against the
+last-applied one, and rewrites `config.json`'s `capture` key in place when the panel edit is
+newer. That check runs on every `sapience sync`, every `sapience-sync.service` run, and as the
+last line of every `sapience projects ...` invocation. Or enable it locally, via
+`sapience projects on <path>`, which writes a `path_prefix`/`name`/`target`/`enabled` entry
+directly. Either route is subject to the timing rule in
+[One bootstrap at a time, and never during a switch](#one-bootstrap-at-a-time-and-never-during-a-switch):
+run it outside any window where an extraction holds `.run.lock`.
+
+**Why this module does not manage `capture.projects`.** `~/.sapience/config.json` is vendor- and
+app-written mutable state under a two-way sync: `capture_sync()` both adopts a newer app-side edit
+and POSTs the machine's own copy back, so a declaratively written value has no stable convergence
+point — the same reasoning
+[Not packaged as a derivation](#not-packaged-as-a-derivation) already uses for the payload
+itself. No `programs.sapience.*` Nix option is added for it.
+
 ### The work/personal classifier is off
 
 The client's `is_personal()` check makes one model call per not-yet-extracted session, asking
@@ -893,6 +928,17 @@ journalctl --user -u sapience-sync -n 50
 ```
 
 ## Known gaps
+
+**The installed client carries no repo-link resolver.** Nothing in the seeded payload references
+`project.json`, a project cid, or a `people`/`projects` endpoint. That is not a packaging choice
+made here: the module pins no version and no hash for the payload, seeding each file only when it
+is absent, and `sapience_upkeep.py`'s daily `auto_update()` refreshes whichever files the server
+serves by comparing a per-file sha256 against `GET /v1/client/version`. The client lags only
+because the deployed host does not yet serve the resolver, and whatever capability arrives there
+reaches this machine automatically the next time it self-updates, with no packaging change here.
+The underlying capability already exists today independent of the vendor CLI, in the extension's
+own shell layer — this gap is specific to the vendor client payload, not to repo-link support as
+a whole.
 
 **Most sessions here will be skipped, by two separate filters.** Expect coverage well below the
 session counts the folder picker shows.
