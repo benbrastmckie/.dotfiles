@@ -191,9 +191,33 @@ system, since it sends only what changed. See
 
 ### Adding a repository
 
-Loading the sapience extension into a repository grants the seven read-shaped
-`mcp__sapience__*` tools, merges the five Claude Code hooks, and registers the per-project MCP
-server on the next session start. It does **not** enable capture. One command does that:
+Loading the sapience extension into a repository is the whole procedure. At the next session
+start it grants the seven read-shaped `mcp__sapience__*` tools, merges the five Claude Code
+hooks, registers the per-project MCP server — and enables capture for that repository. Unloading
+the extension disables it again; activation is consent, in both directions.
+
+Capture enablement is coupled to activation by the same `SessionStart` hook that owns the MCP
+entry: it calls `$HOME/.claude/scripts/setup-sapience-mcp.sh --capture-set on|off`, keyed on the
+repository's own `.extensions.sapience.status`, which shells out to `sapience projects on|off
+<path>`. The vendor CLI stays the only writer of the `capture` key. The coupling keys on the
+parent checkout, so a linked worktree follows its checkout rather than acquiring an entry of its
+own, and its idempotence check matches the exact path rather than the longest prefix — a
+repository nested under an enabled parent still acquires its own entry.
+
+**The installed hook is what runs, and a repository deploy does not update it.** The hook and its
+writer live at stable user-level paths, placed there by
+`extensions/sapience/scripts/install-sapience-mcp-session-hook.sh` — not by any repository's
+`.claude/` deploy. A stale installed copy degrades silently: sessions keep registering MCP while
+capture never follows. Re-run the installer (idempotent; `--dry-run` first) after any change to
+the extension's hook or writer:
+
+```bash
+bash <source-store>/extensions/sapience/scripts/install-sapience-mcp-session-hook.sh --dry-run
+grep -c capture-set ~/.claude/hooks/sapience-mcp-register-project.sh   # 0 means stale
+```
+
+The manual route remains, for a folder that is not a repository with the extension loaded, or to
+override: tick it in the app's capture settings, or run the CLI directly.
 
 ```bash
 sapience projects on  ~/Projects/Example            # the whole tree below this path
@@ -201,9 +225,9 @@ sapience projects off ~/Projects/Example/private    # carve one subtree back out
 jq -r '.capture.projects[] | "\(.enabled)\t\(.path_prefix)"' ~/.sapience/config.json
 ```
 
-Without a capture entry, an explicit `mcp__sapience__*` call still works anywhere — no MCP tool
-handler consults the capture map — but the hooks exit through `folder_allowed(cwd)` and send
-nothing, and sync skips the folder's transcripts.
+Where no capture entry covers a folder, an explicit `mcp__sapience__*` call still works — no MCP
+tool handler consults the capture map — but the hooks exit through `folder_allowed(cwd)` and send
+nothing, and sync skips that folder's transcripts.
 
 Four things govern which directories an entry covers:
 
@@ -217,10 +241,13 @@ Four things govern which directories an entry covers:
   explicitly enabled.
 
 An entry survives `home-manager switch` (the module rewrites only `token`, `backend`, `host`,
-`auto_approve` and `hooks`), client self-updates and reboots. It is co-owned with the app's
-capture panel: `capture_sync()` replaces the whole `capture` key when the panel reports a newer
-edit, printing `applied the capture settings you changed in the app`. Run any of these commands
-outside a window where an extraction holds `.run.lock` — see
+`auto_approve` and `hooks`), client self-updates and reboots. It has two other co-owners, so a
+hand-made change is not necessarily the last word: the app's capture panel, whose newer edit
+`capture_sync()` adopts by replacing the whole `capture` key (printing `applied the capture
+settings you changed in the app`), and the activation coupling above, which re-asserts the
+enabled state of an active repository at every session start. Turning capture off for a
+repository whose extension stays loaded therefore does not hold — unload the extension instead.
+Run any manual command outside a window where an extraction holds `.run.lock` — see
 [One bootstrap at a time, and never during a switch](#one-bootstrap-at-a-time-and-never-during-a-switch).
 
 Capture is independent of linking a repository to a hosted project; see
