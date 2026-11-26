@@ -1,11 +1,42 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-11-25T18:05:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "phase_4_completed",
-    "details": "Phases 1-4 completed (docs count corrections, two-gate ruling and resolver gap, flake-mirror reconciliation, owner handover record); Phase 5 (consistency sweep) remaining"
+  "status": "implemented",
+  "summary": "Corrected both wrong count claims in docs/sapience.md against installed state (seven grants, eleven payload files), added the two-gate capture-policy ruling, enable procedure, and resolver-absence explanation, reconciled the standalone flake mirror's payload list and README count, and handed the owner a durable sf1-engine capture-map entry with its target value justified from client source. ~/.sapience/config.json was not touched.",
+  "artifacts": [
+    {
+      "type": "implementation",
+      "path": "docs/sapience.md",
+      "summary": "Six count claims corrected; new two-gate capture-policy subsection and Known-gaps resolver-absence paragraph added"
+    },
+    {
+      "type": "implementation",
+      "path": "packages/sapience-flake/lib/wrappers.nix",
+      "summary": "optionalPayload extended with sapience_cli.py, matching the live module's 7+4=11"
+    },
+    {
+      "type": "implementation",
+      "path": "packages/sapience-flake/README.md",
+      "summary": "License-evidence count corrected to eleven files with filename enumeration extended"
+    },
+    {
+      "type": "handoff",
+      "path": "specs/147_sapience_linked_repo_capture_policy_and_docs/records/01_owner-handover-capture-map-entry.md",
+      "summary": "Owner-facing sf1-engine capture-map entry, command, and target justification"
+    },
+    {
+      "type": "summary",
+      "path": "specs/147_sapience_linked_repo_capture_policy_and_docs/summaries/01_linked-repo-capture-policy-docs-summary.md",
+      "summary": "Implementation summary covering all five phases, deviations, and verification"
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Documented the Sapience linked-repo capture policy (link file and capture map are independent gates) in docs/sapience.md, corrected its grant and payload counts, reconciled the standalone flake mirror, and handed the owner a durable sf1-engine capture-map entry without editing ~/.sapience/config.json."
   },
+  "modified_files": [
+    "docs/sapience.md",
+    "packages/sapience-flake/lib/wrappers.nix",
+    "packages/sapience-flake/README.md",
+    "specs/147_sapience_linked_repo_capture_policy_and_docs/records/01_owner-handover-capture-map-entry.md"
+  ],
   "user_decision": {
     "question": "Should the sf1-engine repository be enabled for Sapience capture now, left linked-but-un-enabled, or enabled together with reconsidering the sessionClassifier default?",
     "options": [
@@ -16,10 +47,55 @@
     "recommended": "Leave it linked-but-un-enabled — no capture-map change; hooks and sync continue to skip it",
     "blocking": false
   },
+  "sapience_notes": [
+    {
+      "subject": "Sapience capture map and repo link file",
+      "predicate": "decision is",
+      "value": "A repository link file (.sapience/project.json) and the capture map (capture.projects in ~/.sapience/config.json) are independent gates by design: the link decides which hosted project a write is attributed to, the capture map decides whether anything leaves the folder at all. A link does not imply capture; enabling capture for a linked repo stays an explicit per-machine owner action, documented in docs/sapience.md's new 'Linked repositories and the capture map' section."
+    },
+    {
+      "subject": "Sapience linked-but-un-enabled repository behavior",
+      "predicate": "measured fact is",
+      "value": "A repository that is linked but absent from capture.projects still allows explicit mcp__sapience__* calls (the connector grant is unconditional), but every Claude Code hook exits through folder_allowed(cwd) in sapience_cli.py with no request and no state, and sapience sync / the sync unit skip that folder's transcripts entirely because source_skip()/session_allowed() in upload.py evaluate the capture map, not the link file."
+    },
+    {
+      "subject": "Sapience capture-map enablement routes",
+      "predicate": "measured fact is",
+      "value": "Enabling a repository for Sapience capture has exactly two routes: the app's own capture-settings panel (adopted on the next sync via capture_sync() in upload.py, which polls GET /v1/capture and compares panel_at against the last-applied timestamp), or locally via `sapience projects on <path>`, which writes a path_prefix/name/target/enabled entry directly and itself triggers the same capture_sync() check as its last step."
+    },
+    {
+      "subject": "Sapience capture.projects as a Nix option",
+      "predicate": "decision is",
+      "value": "No programs.sapience.* Nix option was added for capture.projects, and none should be: ~/.sapience/config.json's capture key is vendor- and app-written mutable state under a two-way sync (capture_sync() both adopts a newer app-side edit and POSTs the machine's own copy back), so a declaratively written value has no stable convergence point."
+    },
+    {
+      "subject": "Sapience client target field values",
+      "predicate": "measured fact is",
+      "value": "sapience_capture.py's _TARGET_RE admits only 'personal' or 'company:<slug>'; targets_for() offers the company choice only for an account whose invite carried a real company slug. This machine's ~/.sapience/config.json has no company_token/company_project/company_org key, so 'personal' is the only honest target value today for any entry, including one linked to a project shared with other people -- an account-state fact, not a convention."
+    },
+    {
+      "subject": "Sapience client repo-link resolver absence",
+      "predicate": "measured fact is",
+      "value": "The installed Sapience client payload (eleven .py files in ~/.sapience) contains zero references to project.json, project_cid, or a people/projects endpoint as of 2026-11-25. The home-manager module pins no version or hash and seeds files only when absent; sapience_upkeep.py's daily auto_update() refreshes by per-file sha256 against GET /v1/client/version, so the resolver arrives automatically the day the deployed host serves it, with no packaging change needed."
+    },
+    {
+      "subject": "docs/sapience.md count-claim drift pattern",
+      "predicate": "correction is",
+      "value": "Two independent count claims in docs/sapience.md had drifted from installed state in opposite directions: the tool-grant count overstated at eleven (real: seven, from the sapience extension's settings-fragment.json) and the payload-file count understated at ten (real: eleven .py files in ~/.sapience, matching requiredPayload 7 + optionalPayload 4). A bare grep for a stale count word can false-positive against a now-correct restatement of a different count using the same word (e.g. 'eleven' legitimately appearing in both a corrected payload claim and a to-be-corrected grant claim) -- narrow the pattern to the specific claim shape, not just the number word."
+    },
+    {
+      "subject": "sapience-flake standalone mirror drift",
+      "predicate": "measured fact is",
+      "value": "packages/sapience-flake (a standalone, vendor-shareable copy of modules/home/services/sapience.nix) is not kept in sync automatically -- it is a separate copy, not a symlink -- and had drifted from the live module's optionalPayload list (missing sapience_cli.py) and its own README's license-evidence file count and enumeration. Diffing the two files' payload-array literals is the reliable way to catch this drift; grepping the whole file for a filename-count pattern over-matches unrelated quoted strings in shell script bodies."
+    }
+  ],
   "metadata": {
     "session_id": "sess_1795657128_a51211",
     "agent_type": "nix-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "nix-implementation-agent"]
-  }
+    "delegation_path": ["orchestrator", "implement", "nix-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
+  },
+  "next_steps": "Task 148 (currently [HOLD]) can cite this task's docs/sapience.md ruling and task 145's grant-count fix directly once unheld. The owner may apply the sf1-engine capture-map entry from records/01_owner-handover-capture-map-entry.md at their discretion."
 }

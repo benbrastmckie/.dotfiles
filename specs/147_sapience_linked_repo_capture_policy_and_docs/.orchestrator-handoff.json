@@ -1,19 +1,49 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 147,
-  "phase": "plan",
-  "session_id": "sess_1795657128_a51211_147",
-  "dispatch_seq": 2,
-  "phases_completed": 0,
+  "phase": "implement",
+  "session_id": "sess_1795657128_a51211",
+  "dispatch_seq": 3,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Wrote a five-phase implementation plan from the research report. Phase 1 corrects six count claims in docs/sapience.md (three grant claims eleven -> seven, three payload claims ten -> eleven) while explicitly excluding the two unrelated uses of 'ten'; Phase 2 adds the two-gate ruling, the linked-but-un-enabled behavior, both enable routes, the no-Nix-option rationale, and a Known-gaps paragraph on the resolver's absence; Phase 3 reconciles packages/sapience-flake's payload list and README count as one atomic batch; Phase 4 writes the owner-facing sf1-engine capture-map handover record with its target value justified from the client source and a non-blocking user_decision; Phase 5 sweeps for consistency and defers the complete gate set to the orchestration close. All six docs correction targets and both flake-mirror targets were confirmed to exist at authoring time, and the suite selector was run over each phase's declared file set so every Tier Justification names a measured covering check.",
+  "summary": "Implemented all five phases of the plan. Corrected docs/sapience.md's two drifted count claims (grants eleven -> seven, payload ten -> eleven) and added a new design-decisions subsection stating the owner's two-gate capture ruling, the linked-but-un-enabled behavior, both enable routes, and the no-Nix-option rationale, plus a Known-gaps paragraph on the client's missing repo-link resolver. Reconciled the standalone packages/sapience-flake mirror's payload list and README license-evidence count against the live module, as one atomic-batch commit. Wrote an owner-facing handover record for enabling sf1-engine capture, with its target value justified from client source, without touching ~/.sapience/config.json. The complete gate set is deferred to this orchestration's batch-level close per the dispatch's own Batch Gate Deferral directive; the scoped narrowing checks this dispatch ran surfaced 2 pre-existing, unrelated failing suites (test-common-lib.sh, test-deploy-baseline-lib.sh -- deploy staleness and a gate-cache control test, neither referencing sapience files), logged via issue-record.sh rather than treated as a regression. A non-blocking user_decision surfaces the sf1-engine enablement choice for the owner's review.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/147_sapience_linked_repo_capture_policy_and_docs/plans/01_linked-repo-capture-policy-docs.md",
-      "summary": "Five-phase plan: docs count corrections, the two-gate capture ruling and enable procedure, flake-mirror payload reconciliation, and the owner handover record."
+      "type": "implementation",
+      "path": "docs/sapience.md",
+      "summary": "Six count claims corrected; new two-gate capture-policy subsection and Known-gaps resolver-absence paragraph added"
+    },
+    {
+      "type": "implementation",
+      "path": "packages/sapience-flake/lib/wrappers.nix",
+      "summary": "optionalPayload extended with sapience_cli.py, matching the live module's 7+4=11"
+    },
+    {
+      "type": "implementation",
+      "path": "packages/sapience-flake/README.md",
+      "summary": "License-evidence count corrected to eleven files with filename enumeration extended"
+    },
+    {
+      "type": "handoff",
+      "path": "specs/147_sapience_linked_repo_capture_policy_and_docs/records/01_owner-handover-capture-map-entry.md",
+      "summary": "Owner-facing sf1-engine capture-map entry, command, and target justification"
+    },
+    {
+      "type": "summary",
+      "path": "specs/147_sapience_linked_repo_capture_policy_and_docs/summaries/01_linked-repo-capture-policy-docs-summary.md",
+      "summary": "Implementation summary covering all five phases, deviations, and verification"
     }
   ],
-  "next_steps": "Run /orchestrate 147 to execute the plan"
+  "user_decision": {
+    "question": "Should the sf1-engine repository be enabled for Sapience capture now, left linked-but-un-enabled, or enabled together with reconsidering the sessionClassifier default?",
+    "options": [
+      "Enable now — run `sapience projects on ~/Projects/Sapience/sf1-engine` as handed over in records/01_owner-handover-capture-map-entry.md",
+      "Leave it linked-but-un-enabled — no capture-map change; hooks and sync continue to skip it",
+      "Enable it and also revisit `programs.sapience.sessionClassifier = false`, since sf1-engine's content profile may differ materially from this machine's four already-enabled folders"
+    ],
+    "recommended": "Leave it linked-but-un-enabled — no capture-map change; hooks and sync continue to skip it",
+    "blocking": false
+  },
+  "next_steps": "Task 148 (currently [HOLD]) can cite this task's docs/sapience.md ruling and task 145's grant-count fix directly once unheld. The owner may apply the sf1-engine capture-map entry from records/01_owner-handover-capture-map-entry.md at their discretion."
 }
