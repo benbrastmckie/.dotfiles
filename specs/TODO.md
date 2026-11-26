@@ -55,7 +55,7 @@ next_project_number: 149
 
 ### Sapience
 
-147 [RESEARCHED] — Record the Sapience capture policy for linked repositories...
+147 [PLANNED] — Record the Sapience capture policy for linked repositories...
   └─ 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
 
 ## Tasks
@@ -73,12 +73,13 @@ next_project_number: 149
 ---
 
 ### 147. Sapience linked repo capture policy and docs
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: nix
 - **Topic**: sapience
 - **Dependencies**: None
 - **Parent**: Task 145
 - **Research**: [147_sapience_linked_repo_capture_policy_and_docs/reports/01_linked-repo-capture-policy.md]
+- **Plan**: [147_sapience_linked_repo_capture_policy_and_docs/plans/01_linked-repo-capture-policy-docs.md]
 
 **Description**: Record the Sapience capture policy for linked repositories and correct docs/sapience.md against the installed state; nothing here waits on a vendor release. RULING (decided by the owner, not open for research): a repository link file (.sapience/project.json) does NOT imply capture. The link file and the capture map are independent gates: the link says which vault project a call belongs to, the capture map (capture.projects in ~/.sapience/config.json) says whether anything leaves the folder, and enabling a linked repository stays an explicit per-machine owner action. (1) Document that ruling in docs/sapience.md: the two gates, what a linked but un-enabled repository does (explicit MCP calls work, hooks exit through folder_allowed, sync skips its transcripts), and the procedure to enable one, either in the app's capture settings (adopted on the next sync by capture_sync in upload.py) or by adding a path_prefix/name/target/enabled entry to config.json while no extraction holds .run.lock. State that the module does not and should not write capture.projects: it is vendor- and app-written mutable state under a two-way sync, so no Nix option is added. (2) Prepare the entry for sf1-engine, which lives at ~/Projects/Sapience/sf1-engine and is absent from the map today (enabled: .dotfiles, ~/.config/nvim, abood, sapience-app). Establish from the client source what the entry's target field does (every existing entry says personal) and whether it should differ for a repository linked to a shared project, and note the docs' own warning that a folder with a different content profile changes the measured classifier cost. Applying the entry is the owner's action, not the task's: the task hands over the exact entry and the command, and does not edit ~/.sapience/config.json. (3) Correct the grant count: docs/sapience.md says eleven tool grants in three places (the What is installed table, the Why the hooks live in the repo section, and Rollback); the extension's settings-fragment.json grants seven. (4) Reconcile the payload file count: the docs say ten Python files, eleven are installed in ~/.sapience; check against requiredPayload and optionalPayload in modules/home/services/sapience.nix and its mirror packages/sapience-flake/modules/sapience.nix and correct whichever is wrong. (5) Record in the docs why the installed client lacks the repo-link resolver: the module pins nothing (it seeds files only when absent and the vendor's daily self-update reports current), so the client lags only because the deployed host does not yet serve the resolver. No machine-specific path may enter a committed file beyond what docs/sapience.md already carries. Done when docs/sapience.md states the ruling and the enable procedure, the two counts match the installed state, and the sf1-engine entry is handed to the owner with its target value justified.
 

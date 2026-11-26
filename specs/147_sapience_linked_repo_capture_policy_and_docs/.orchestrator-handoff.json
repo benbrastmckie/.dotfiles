@@ -1,0 +1,19 @@
+{
+  "status": "planned",
+  "task_number": 147,
+  "phase": "plan",
+  "session_id": "sess_1795657128_a51211_147",
+  "dispatch_seq": 2,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a five-phase implementation plan from the research report. Phase 1 corrects six count claims in docs/sapience.md (three grant claims eleven -> seven, three payload claims ten -> eleven) while explicitly excluding the two unrelated uses of 'ten'; Phase 2 adds the two-gate ruling, the linked-but-un-enabled behavior, both enable routes, the no-Nix-option rationale, and a Known-gaps paragraph on the resolver's absence; Phase 3 reconciles packages/sapience-flake's payload list and README count as one atomic batch; Phase 4 writes the owner-facing sf1-engine capture-map handover record with its target value justified from the client source and a non-blocking user_decision; Phase 5 sweeps for consistency and defers the complete gate set to the orchestration close. All six docs correction targets and both flake-mirror targets were confirmed to exist at authoring time, and the suite selector was run over each phase's declared file set so every Tier Justification names a measured covering check.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/147_sapience_linked_repo_capture_policy_and_docs/plans/01_linked-repo-capture-policy-docs.md",
+      "summary": "Five-phase plan: docs count corrections, the two-gate capture ruling and enable procedure, flake-mirror payload reconciliation, and the owner handover record."
+    }
+  ],
+  "next_steps": "Run /orchestrate 147 to execute the plan"
+}

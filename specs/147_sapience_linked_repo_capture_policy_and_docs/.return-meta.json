@@ -1,23 +1,22 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/147_sapience_linked_repo_capture_policy_and_docs/reports/01_linked-repo-capture-policy.md",
-      "summary": "Confirms the two-gate linked-repo/capture-map ruling against existing extension design docs, corrects the docs' grant count (eleven -> seven) and payload count (ten -> eleven) against settings-fragment.json and the installed payload, explains the repo-link resolver's absence from the vendor client via the module's unpinned-payload design, hands over the exact capture-map entry and sapience CLI command for the pending repository with its target value justified, and flags a separate packages/sapience-flake payload-list drift bug as an optional follow-up."
+      "type": "plan",
+      "path": "specs/147_sapience_linked_repo_capture_policy_and_docs/plans/01_linked-repo-capture-policy-docs.md",
+      "summary": "Five-phase plan correcting both count claims in docs/sapience.md, stating the two-gate capture ruling and enable procedure, reconciling the standalone flake mirror's payload list, and handing the sf1-engine capture-map entry to the owner."
     }
   ],
-  "next_steps": "Run /orchestrate 147 to create an implementation plan from this report's Recommendations.",
-  "dispatch_seq": 1,
   "metadata": {
     "session_id": "sess_1795657128_a51211_147",
-    "agent_type": "nix-research-agent",
-    "duration_seconds": 1200,
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "nix-research-agent"],
-    "findings_count": 6
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 3.25,
+    "dependency_waves": [[1, 3, 4], [2], [5]]
   },
-  "modified_files": [
-    "specs/147_sapience_linked_repo_capture_policy_and_docs/reports/01_linked-repo-capture-policy.md"
-  ]
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 147 to execute the plan",
+  "dispatch_seq": 2
 }
