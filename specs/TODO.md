@@ -1,18 +1,18 @@
 ---
-next_project_number: 147
+next_project_number: 149
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-11-25. Generated from state.json dependency graph.*
+*Updated 2026-11-26. Generated from state.json dependency graph.*
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,145 | -- | nixos-config, nix-infrastructure, services, ... |
-| 2 | 117,120 | 77,124 | nixos-config, desktop |
+| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,147 | -- | nixos-config, nix-infrastructure, services, ... |
+| 2 | 117,120,148 | 77,124,147 | nixos-config, desktop, sapience |
 | 3 | 78 | 120 | desktop |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -55,9 +55,33 @@ next_project_number: 147
 
 ### Sapience
 
-145 [NOT STARTED] — Bring this machine's Sapience client up to the repo-link...
+147 [NOT STARTED] — Record the Sapience capture policy for linked repositories...
+  └─ 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
 
 ## Tasks
+
+### 148. Sapience client repo link update and verification
+- **Status**: [HOLD]
+- **Held**: 2026-11-26
+- **Task Type**: nix
+- **Topic**: sapience
+- **Dependencies**: Task 147
+- **Parent**: Task 145
+
+**Description**: Bring this machine's Sapience client up to the repo-link feature once the vendor serves it, and verify it end to end. BLOCKED UNTIL the deployed host serves a client carrying the link resolver: today neither mcp.py nor sapience_cli.py fetched from the configured host contains resolve_repo_link or project_cid; the code exists only on sapience-app's integration branch, and the sapience-app task that ships it (repo_link_code_onto_release_line) is on hold. Entry check, to run before any work: fetch mcp.py from the host in ~/.sapience/config.json and grep for resolve_repo_link; if absent, stop and leave the task held. Once present: (1) Confirm the new client arrives by the existing route (the vendor's daily self-update, or `sapience update`; sapience_cli.py is outside the vendor's CLIENT_FILES and refreshes itself by digest) and that the installed mcp.py and sapience_cli.py carry the resolver. If the release adds or renames payload files, update requiredPayload/optionalPayload in both modules/home/services/sapience.nix and packages/sapience-flake/modules/sapience.nix. The module must keep seeding only when absent; do not pin the payload. (2) Verify project scoping in a linked repository on this machine: one must exist first (no .sapience/project.json exists under ~/Projects today), so either the owner links one with the client's own link tool or the task names that as its remaining owner action. Show that a sapience_search from that repository sends project_cid. (3) Re-check that the per-project MCP registration SessionStart hook still writes a correct ~/.claude.json entry after the payload update and that no machine path leaks into a committed file. (4) Confirm the documented capture policy still holds against the new client: a link file does not imply capture, so a linked repository absent from capture.projects must still send nothing from its hooks and be skipped by sync; if the new client changes that behaviour, report it rather than adapt to it. (5) Update docs/sapience.md for the feature as installed. Done when sapience_search in a linked repository on this machine sends project_cid, the registration hook is re-verified, and a session in an owner-enabled linked repository is extracted on the next owner-run sync.
+
+---
+
+### 147. Sapience linked repo capture policy and docs
+- **Status**: [NOT STARTED]
+- **Task Type**: nix
+- **Topic**: sapience
+- **Dependencies**: None
+- **Parent**: Task 145
+
+**Description**: Record the Sapience capture policy for linked repositories and correct docs/sapience.md against the installed state; nothing here waits on a vendor release. RULING (decided by the owner, not open for research): a repository link file (.sapience/project.json) does NOT imply capture. The link file and the capture map are independent gates: the link says which vault project a call belongs to, the capture map (capture.projects in ~/.sapience/config.json) says whether anything leaves the folder, and enabling a linked repository stays an explicit per-machine owner action. (1) Document that ruling in docs/sapience.md: the two gates, what a linked but un-enabled repository does (explicit MCP calls work, hooks exit through folder_allowed, sync skips its transcripts), and the procedure to enable one, either in the app's capture settings (adopted on the next sync by capture_sync in upload.py) or by adding a path_prefix/name/target/enabled entry to config.json while no extraction holds .run.lock. State that the module does not and should not write capture.projects: it is vendor- and app-written mutable state under a two-way sync, so no Nix option is added. (2) Prepare the entry for sf1-engine, which lives at ~/Projects/Sapience/sf1-engine and is absent from the map today (enabled: .dotfiles, ~/.config/nvim, abood, sapience-app). Establish from the client source what the entry's target field does (every existing entry says personal) and whether it should differ for a repository linked to a shared project, and note the docs' own warning that a folder with a different content profile changes the measured classifier cost. Applying the entry is the owner's action, not the task's: the task hands over the exact entry and the command, and does not edit ~/.sapience/config.json. (3) Correct the grant count: docs/sapience.md says eleven tool grants in three places (the What is installed table, the Why the hooks live in the repo section, and Rollback); the extension's settings-fragment.json grants seven. (4) Reconcile the payload file count: the docs say ten Python files, eleven are installed in ~/.sapience; check against requiredPayload and optionalPayload in modules/home/services/sapience.nix and its mirror packages/sapience-flake/modules/sapience.nix and correct whichever is wrong. (5) Record in the docs why the installed client lacks the repo-link resolver: the module pins nothing (it seeds files only when absent and the vendor's daily self-update reports current), so the client lags only because the deployed host does not yet serve the resolver. No machine-specific path may enter a committed file beyond what docs/sapience.md already carries. Done when docs/sapience.md states the ruling and the enable procedure, the two counts match the installed state, and the sf1-engine entry is handed to the owner with its target value justified.
+
+---
 
 ### 146. Add msmtp config and pin himalaya cli
 - **Status**: [COMPLETED]
@@ -73,7 +97,7 @@ next_project_number: 147
 ---
 
 ### 145. Sapience client payload with repo link and capture map
-- **Status**: [NOT STARTED]
+- **Status**: [EXPANDED]
 - **Task Type**: nix
 - **Topic**: sapience
 - **Dependencies**: None
