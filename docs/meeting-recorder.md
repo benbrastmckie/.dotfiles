@@ -101,12 +101,12 @@ silence is never decoded.
 ## Dictation and push-to-talk do not trigger it
 
 The predicate fires on *any* microphone capture, which is what makes it work across Zoom, Meet
-and Jitsi without special-casing — and it originally meant speech-to-text looked like a meeting.
-Measured: with `whisper-dictate` running, the predicate reported `call active (pw-cat)` and the
-recorder started 12 seconds later, capturing the room and the system audio until dictation
-stopped.
+and Jitsi without special-casing — and is also why speech-to-text reads as a meeting unless
+something says otherwise. Measured with no guard in place: with `whisper-dictate` running, the
+predicate reported `call active (pw-cat)` and the recorder started 12 seconds later, capturing
+the room and the system audio until dictation stopped.
 
-Two guards now prevent that, for two different kinds of capture.
+Three guards prevent that, covering two different kinds of capture.
 
 **Capture this configuration owns marks itself.** `whisper-dictate` tags its stream
 `media.role=dictation` and the predicate skips it, the same mechanism the recorder uses on its
@@ -120,14 +120,53 @@ put the property in different places, and the predicate checks both:
 
 Add the value to the ignore list in `lib/video-call-active.nix` if you introduce a new one.
 
-**Capture this configuration does not own cannot be marked.** Claude Code's hold-to-talk voice
-mode opens the microphone itself and cannot be told to tag anything. `sustainedSeconds` (30s)
-covers it: a call must be detected continuously for that long before recording starts, so a
-hold-to-talk press never produces a recording. A meeting trivially clears it.
+**Capture this configuration does not own is excluded by identity.** Claude Code's hold-to-talk
+voice mode opens the microphone itself and cannot be told to tag anything, so the in-band
+mechanism above has nothing to attach to. It can still be named: measured on a live dictation, it
+holds the capture under its own binary, `claude.exe`, with no `media.role` set. The predicate's
+`neverACall` list drops it on that basis, and both spellings of the executable are listed so a
+rename between them changes nothing.
 
-This is a different guard from `minimumSeconds`, and the difference matters: `minimumSeconds`
-discards a short recording *after* it has been written to disk, while `sustainedSeconds` stops
-it being made. For audio you would rather never capture, only the second one helps.
+That list is kept narrow on one specific ground — being in a call must be *impossible* for the
+named binary, not merely unusual. `ffmpeg` or `node` would be wrong entries for the same reason
+the daemon exclusion is written structurally rather than as a name blacklist: both are shared
+runtimes a genuine conferencing tool could be built on. Claude Code is not.
+
+Identity beats an out-of-band announcement here, and it is worth being explicit about why, since
+the announcement is the more obvious design. Whatever forwards the push-to-talk key does know the
+gesture is dictation and could say so through a stamp file. But that only covers dictation
+forwarded by that one component: the same voice mode used from a bare terminal would go
+unannounced, and the exclusion would have to be agreed by hand between two repositories that
+share no build. The binary is true of Claude Code everywhere, in one place.
+
+The failure mode to know about is a rename. If a future release calls the executable something
+else, dictation is recorded again. Two things make that visible rather than silent. The monitor
+logs the holder names on the tick that starts a recording, so an unwanted recording says what it
+blamed:
+
+```
+meeting-record-monitor: starting a recording -- call active (claude.exe), idle 4120ms within the 7200s cap
+```
+
+And `meeting-record-explain` answers the same question before anything is recorded. Run it while
+a dictation is live:
+
+```bash
+meeting-record-explain
+```
+
+`no call: nothing is capturing the microphone` is the correct answer during dictation. Anything
+naming a binary means that name needs adding to `neverACall`.
+
+**A capture nothing announces at all still has a backstop.** `sustainedSeconds` (30s) requires a
+call to be detected continuously for that long before recording starts, which no brief press
+satisfies and a meeting trivially clears. It bounds the unnamed case rather than excluding it: a
+dictation longer than the guard is still recorded, and `minimumSeconds` then transcribes it.
+Raising the floor is not the fix for a specific application — naming it is.
+
+`minimumSeconds` is not a substitute for any of the above, and the difference is the whole
+point: it discards a short recording *after* it has been written to disk, while the guards above
+stop one being made. For audio you would rather never capture, only the guards above help.
 
 The cost is the opening of a real meeting — up to `sustainedSeconds` plus one `interval`, so
 about 45 seconds. Set `sustainedSeconds = 0` to record from the first tick instead.

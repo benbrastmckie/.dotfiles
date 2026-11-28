@@ -86,10 +86,17 @@
 #   - `pw-record -P '{ media.role = ... }'` (native PipeWire clients) -> the NODE object.
 # Checking only one silently misses every consumer that uses the other API.
 #
-# Not every capture can be marked: an application that opens the microphone on its own, such as
-# Claude Code's hold-to-talk voice mode, cannot be told to tag itself from here. That is what
-# `sustainedSeconds` in services/meeting-recorder.nix is for -- a separate, app-agnostic guard
-# that a brief press cannot satisfy.
+# Not every capture can be marked. An application that opens the microphone on its own cannot be
+# told to tag itself from here, and Claude Code's hold-to-talk voice mode is the case in hand:
+# measured on a live dictation, it holds the capture under its own name with no `media.role` at
+# all. Marking is unavailable, but identity is not, so that capture is excluded by the binary
+# that owns it -- see `neverACall` in the filter below.
+#
+# A capture that announces nothing and cannot be named is left to `sustainedSeconds` in
+# services/meeting-recorder.nix: an app-agnostic floor on how long detection must persist before
+# a recording starts, which a brief press cannot satisfy. It bounds that case rather than
+# excluding it, so a long enough unnamed dictation is still recorded. Name it here instead when
+# one turns up; that is the fix, not a larger floor.
 { pkgs }:
 let
   # Upper bound on the carve-out, in seconds of continuous *real input* idleness (keyboard and
@@ -125,6 +132,23 @@ pkgs.writeShellScript "video-call-active" ''
   holders=$("$pw_dump" 2>/dev/null | "$jq" -r '
     . as $all
     | ["meeting-recorder", "dictation"] as $ignore
+    # Applications that capture the microphone and are never a call, excluded by identity
+    # because they cannot carry the marker above.
+    #
+    # This is a different test from the daemon exclusion further down, and the difference is
+    # worth keeping straight: that one drops captures owned by PipeWire itself, which are not
+    # applications at all. This one drops a real application whose microphone use is never a
+    # meeting. Keep it narrow on exactly that ground -- a name belongs here only if being in a
+    # call is impossible for it, never merely unusual. `ffmpeg` or `node` would be wrong for
+    # precisely the reason the daemon exclusion is written structurally: both are shared runtimes
+    # that a genuine conferencing tool could be built on.
+    #
+    # Both spellings of the Claude Code executable are listed so a rename between them does not
+    # silently reopen the hole. If a future release renames it further, dictation starts being
+    # recorded again -- which the holder names logged by the monitor in
+    # services/meeting-recorder.nix are there to make obvious on the first occurrence, and which
+    # the meeting-record-explain helper answers directly during a live dictation.
+    | ["claude", "claude.exe"] as $neverACall
     | [ $all[]
         | select(.type == "PipeWire:Interface:Node")
         | select(.info.props["media.class"] == "Stream/Input/Audio")
@@ -138,6 +162,7 @@ pkgs.writeShellScript "video-call-active" ''
         | ( $client.info.props["application.process.binary"] ) as $bin
         | select($bin != null)
         | select(["pipewire", "wireplumber", "pipewire-pulse"] | index($bin) | not)
+        | select($neverACall | index($bin) | not)
         | ( $client.info.props["media.role"] // "" ) as $clientrole
         | select($ignore | index($noderole) | not)
         | select($ignore | index($clientrole) | not)

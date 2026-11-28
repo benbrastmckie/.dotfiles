@@ -193,6 +193,17 @@ in
       (pkgs.writeShellScriptBin "meeting-transcribe-now" ''
         exec ${pkgs.systemd}/bin/systemctl --user start meeting-transcribe.service
       '')
+
+      # Answers "would this be recorded right now, and because of what?" in one word.
+      #
+      # It exists because the interesting question is always asked while something is holding
+      # the microphone, and the alternative is resolving the predicate's store path out of the
+      # monitor unit by hand -- which nobody does mid-dictation. Run it during a dictation: a
+      # named binary means the predicate counts that capture as a call, and the name is exactly
+      # what `neverACall` in lib/video-call-active.nix needs to contain.
+      (pkgs.writeShellScriptBin "meeting-record-explain" ''
+        exec ${videoCallActive} --explain
+      '')
     ];
 
     # Both directories exist before any unit runs. home.file would need a tracked file inside
@@ -322,14 +333,21 @@ in
                   systemctl=${pkgs.systemd}/bin/systemctl
                   date=${pkgs.coreutils}/bin/date
                   rm=${pkgs.coreutils}/bin/rm
-
                   # When the current run of call-detection began. In the runtime directory, so a
                   # reboot or a logout starts the count over rather than resuming a stale run.
                   seen="''${XDG_RUNTIME_DIR:-/tmp}/meeting-record-first-seen"
 
                   # start/stop are idempotent and silent on a no-op, so this runs every tick
                   # without logging churn -- systemd records only a real state transition.
-                  if ${videoCallActive}; then
+                  #
+                  # --explain costs nothing: the probe runs either way and the flag only decides
+                  # whether the predicate echoes what it found. Its output names the binaries
+                  # holding the microphone, which is the one question the journal could not
+                  # answer when two push-to-talk sessions turned up as transcripts -- the cause
+                  # had to be reproduced live because nothing had recorded it. Logged below on
+                  # the tick that STARTS a recording, a wrong recording now names whatever was
+                  # mistaken for a call, on its first occurrence.
+                  if explain="$(${videoCallActive} --explain 2>/dev/null)"; then
                     now="$("$date" +%s)"
                     [ -f "$seen" ] || printf '%s\n' "$now" > "$seen"
                     first="$(cat "$seen" 2>/dev/null)"
@@ -342,6 +360,11 @@ in
                         ;;
                     esac
                     if [ "$(( now - first ))" -ge ${toString cfg.sustainedSeconds} ]; then
+                      # One line per recording rather than per tick: `start` is idempotent and
+                      # runs again on every later tick of the same call.
+                      if ! "$systemctl" --user is-active --quiet meeting-record.service; then
+                        echo "meeting-record-monitor: starting a recording -- $explain"
+                      fi
                       exec "$systemctl" --user start meeting-record.service
                     fi
                     # Detected, but not yet sustained: record nothing and leave the stamp for
