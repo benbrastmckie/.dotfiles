@@ -37,9 +37,9 @@
     # (packages/whisper-ggml-models.nix) and no model is contacted over the network.
     #
     # Deliberately NOT routed through Meetily, which cannot be made to start recording from
-    # outside its GUI -- the module header states what was checked. Meetily still earns its keep
-    # on the other end, importing a retained .wav for its summaries and templates; see
-    # docs/meetily.md.
+    # outside its GUI -- the module header states what was checked. Meetily's audio import is
+    # not reachable from here either, since `audioRetentionDays = 0` below leaves no .wav to
+    # import; it stays a tool to point at audio recorded some other way. See docs/meetily.md.
     meetingRecorder = {
       enable = true;
 
@@ -47,11 +47,15 @@
       # tree, because these are documents to read, edit and move and home-manager has no
       # business owning their lifetime.
 
-      # Three days rather than 0. The ask was to discard audio once transcribed, but discarding
-      # it immediately also forecloses the Meetily import that makes the summaries reachable --
-      # the two goals are in direct tension, so this keeps the window just wide enough to notice
-      # a meeting mattered and act on it. Set to 0 to discard as soon as the transcript lands.
-      audioRetentionDays = 3;
+      # The recording is deleted the moment its transcript is written -- raw audio of a meeting
+      # is never kept on disk. The transcript is the artifact worth having; the audio is a
+      # by-product that is bulky (16 kHz stereo PCM, roughly 115 MB per hour) and far more
+      # sensitive than the text, since it carries the room as well as the call.
+      #
+      # The cost is Meetily's audio import, which needs a .wav to point at and so becomes
+      # unavailable for anything this records. Any positive value buys that back and keeps the
+      # audio for that many days; the deletion is immediate and unrecoverable at 0.
+      audioRetentionDays = 0;
     };
   };
 
