@@ -26,8 +26,9 @@ and exits 0, the tray offers stop/pause/resume but no start, and the only extern
 
 Unattended capture is handled instead by `modules/home/services/meeting-recorder.nix`, which
 records and transcribes locally into `~/Meetings` — see
-[meeting-recorder.md](meeting-recorder.md). Recordings it keeps can be imported here afterwards
-for Meetily's summaries and templates, which is the intended division of labour.
+[meeting-recorder.md](meeting-recorder.md). Its recordings cannot be imported here: it keeps no
+audio, deleting each recording once its transcript is written, and this app's import needs a file
+to point at. Meetily is for meetings it records itself, or audio captured some other way.
 
 ## How it captures a meeting
 

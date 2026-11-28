@@ -193,17 +193,6 @@ in
       (pkgs.writeShellScriptBin "meeting-transcribe-now" ''
         exec ${pkgs.systemd}/bin/systemctl --user start meeting-transcribe.service
       '')
-
-      # Answers "would this be recorded right now, and because of what?" in one word.
-      #
-      # It exists because the interesting question is always asked while something is holding
-      # the microphone, and the alternative is resolving the predicate's store path out of the
-      # monitor unit by hand -- which nobody does mid-dictation. Run it during a dictation: a
-      # named binary means the predicate counts that capture as a call, and the name is exactly
-      # what `neverACall` in lib/video-call-active.nix needs to contain.
-      (pkgs.writeShellScriptBin "meeting-record-explain" ''
-        exec ${videoCallActive} --explain
-      '')
     ];
 
     # Both directories exist before any unit runs. home.file would need a tracked file inside

@@ -27,7 +27,8 @@ do it. Meetily's recording is reachable only from its GUI. Verified against the 
 So no systemd unit can tell Meetily to record. Synthetic clicks through `ydotool` would mean
 clicking blind at fixed coordinates inside a webview, which is not worth building on.
 
-Meetily still has a role on the other end — see [Handing a recording to Meetily](#handing-a-recording-to-meetily).
+Meetily's audio import is not a route back in either, since this configuration keeps no audio
+to import — see [Audio is not kept](#audio-is-not-kept).
 
 ## How it decides a meeting is happening
 
@@ -148,11 +149,11 @@ blamed:
 meeting-record-monitor: starting a recording -- call active (claude.exe), idle 4120ms within the 7200s cap
 ```
 
-And `meeting-record-explain` answers the same question before anything is recorded. Run it while
-a dictation is live:
+And `video-call-active --explain` answers the same question before anything is recorded. Run it
+while a dictation is live:
 
 ```bash
-meeting-record-explain
+video-call-active --explain
 ```
 
 `no call: nothing is capturing the microphone` is the correct answer during dictation. Anything
@@ -203,24 +204,33 @@ filters, each logged with its reason:
 | Silence throughout | Transcribed, found empty, discarded — a muted call, or a capture stream that was not a meeting |
 | Transcript already exists | Skipped |
 
-That last one is load-bearing rather than an optimisation. With `audioRetentionDays > 0` the
-`.wav` deliberately outlives its transcript, so without the guard every hourly backstop pass
-would decode it again and overwrite the `.md`, discarding any edits made to it.
+That last one is load-bearing rather than an optimisation, and stays so whatever
+`audioRetentionDays` is set to. Any audio that outlives its transcript — a positive retention
+window, or a pass that wrote the `.md` but could not remove the `.wav` — would otherwise be
+decoded again by the next hourly backstop, overwriting the `.md` and discarding any edits made
+to it.
 
-Deleting a transcript is therefore the supported way to force a re-transcribe, which is what
-makes `meeting-transcribe-now` useful after changing `model`.
+Deleting a transcript is therefore the supported way to force a re-transcribe. That needs the
+audio to still be there, so at `audioRetentionDays = 0` it only works on a recording whose
+transcript has not yet been written.
 
-## Handing a recording to Meetily
+## Audio is not kept
 
-Meetily has `start_import_audio_command` and `validate_audio_file_command`, so a recording made
-here can be imported afterwards for its summaries, templates and speaker handling — without
-Meetily having been running during the call. Import from its UI; the audio is in
-`~/.local/share/meeting-recorder/staging`.
+`audioRetentionDays = 0` in `home.nix`: each recording is deleted the moment its transcript is
+written. The transcript is the artifact worth having, and the audio is a by-product that is both
+bulky — 16 kHz stereo PCM, roughly 115 MB per hour — and more sensitive than the text, since it
+carries the room as well as the call.
 
-`audioRetentionDays` (default 3) is what keeps that possible. **Note the tension**: setting it to
-`0` reclaims disk as soon as the transcript is written, and in exchange permanently forecloses
-Meetily's summaries for any meeting it did not record itself. The default keeps a window wide
-enough to notice a meeting mattered and act on it. Audio is roughly 115 MB per hour.
+What that forecloses is Meetily's audio import. Meetily has `start_import_audio_command` and
+`validate_audio_file_command`, so a recording could otherwise be handed to it afterwards for its
+summaries, templates and speaker handling, without Meetily having been running during the call.
+That needs a `.wav` to point at, and there is never one for longer than a transcription pass.
+
+Set `audioRetentionDays` to a positive number of days to buy that back; the audio then waits in
+`stagingDir` for that long and the aging sweep collects it. Two things to know before doing so:
+the sweep is compiled out entirely at `0`, so audio already on disk when the setting changes from
+positive to `0` has nothing to collect it and must be removed by hand; and at `0` the deletion is
+immediate and unrecoverable.
 
 ## Options
 
@@ -229,19 +239,21 @@ All under `services.meetingRecorder` in `home.nix`:
 | Option | Default | Notes |
 |--------|---------|-------|
 | `transcriptDir` | `~/Meetings` | Plain directory, not a Nix-managed tree |
-| `stagingDir` | `~/.local/share/meeting-recorder/staging` | Audio awaiting or retained after transcription |
+| `stagingDir` | `~/.local/share/meeting-recorder/staging` | Audio awaiting transcription |
 | `model` | `base.en` | Or `small.en` — better on crosstalk and poor mics, ~3x the decode time |
 | `microphone` | `null` | `null` resolves the default source at start; set to `mic_boosted` for the boosted filter chain |
 | `threads` | `8` | Well under this host's 24 cores; the unit is also `Nice`d |
 | `minimumSeconds` | `90` | Floor below which a recording is discarded after the fact |
 | `sustainedSeconds` | `30` | How long a call must hold before recording starts; blocks push-to-talk |
-| `audioRetentionDays` | `3` | `0` discards audio immediately after transcription |
+| `audioRetentionDays` | `3` | **Set to `0` in `home.nix`** — discards audio immediately after transcription |
 | `interval` | `15s` | How often to re-check the call state |
 
 ## Operating it
 
 ```bash
 # Is a call being detected right now, and why?
+# Names the binaries holding the microphone; run it during a dictation to check that
+# the capture is still excluded. Installed by services/video-call-keepalive.nix.
 video-call-active --explain
 
 # What is the recorder doing?
@@ -264,6 +276,12 @@ The monitor timer comes back on the next login or rebuild; to disable it durably
 **A short call was not recorded at all.** Expected: `sustainedSeconds` requires 30 seconds of
 continuous detection before recording starts, so nothing under roughly 45 seconds is captured.
 
+**Something was recorded that was not a meeting.** The monitor logs what it blamed on the tick
+it started, so the journal names the capture rather than needing the case reproduced:
+`journalctl --user -u meeting-record-monitor.service | grep 'starting a recording'`. If the name
+belongs to an application that is never in a call, add it to `neverACall` in
+`lib/video-call-active.nix`.
+
 **Nothing is being recorded.** Run `video-call-active --explain` during a call. If it reports
 nothing capturing the microphone, the conferencing app is not holding a capture stream the way
 the predicate expects; if it reports the idle cap exceeded, there has been no keyboard or pointer
@@ -276,8 +294,9 @@ input for two hours.
 in `modules/system/audio.nix`; [screen-recording.md](screen-recording.md) measures why that
 exists.
 
-**Transcripts are poor.** Switch `model` to `small.en`, delete the affected `.md` files, and run
-`meeting-transcribe-now` — but only within the retention window, since that needs the audio.
+**Transcripts are poor.** Switch `model` to `small.en` for future recordings. Re-transcribing
+an existing one is not possible at `audioRetentionDays = 0`: deleting the `.md` is what forces a
+re-decode, and the audio it would decode is already gone.
 
 **A transcription is pegging the CPU.** It should not be noticeable: the unit runs at `Nice = 15`
 with `CPUWeight = 20`. If it is, lower `threads`.

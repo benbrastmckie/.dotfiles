@@ -146,8 +146,9 @@ pkgs.writeShellScript "video-call-active" ''
     # Both spellings of the Claude Code executable are listed so a rename between them does not
     # silently reopen the hole. If a future release renames it further, dictation starts being
     # recorded again -- which the holder names logged by the monitor in
-    # services/meeting-recorder.nix are there to make obvious on the first occurrence, and which
-    # the meeting-record-explain helper answers directly during a live dictation.
+    # services/meeting-recorder.nix are there to make obvious on the first occurrence. This
+    # script is installed on PATH by services/video-call-keepalive.nix, so `video-call-active
+    # --explain` answers the same question directly during a live dictation.
     | ["claude", "claude.exe"] as $neverACall
     | [ $all[]
         | select(.type == "PipeWire:Interface:Node")
