@@ -34,6 +34,13 @@ _: {
   # nofail + a short device timeout keep a missing or renamed partition from
   # holding up boot: the mount is a convenience, nothing in the system's critical
   # path depends on it.
+  #
+  # Ownership of the mountpoint is deliberately NOT declared here. The directory
+  # that matters is the mounted filesystem's own root inode, so `chown` applied
+  # once to it persists across every boot. A systemd.tmpfiles `d` rule was tried
+  # and does not work for this: tmpfiles has no ordering relationship with this
+  # mount, so it chowns whichever directory is visible when it runs -- in
+  # practice the bare mountpoint underneath, which the mount then shadows.
   # ==========================================================================
   fileSystems."/storage" = {
     device = "/dev/disk/by-uuid/c7098d8f-61ba-4e3c-b43e-508fc8702a05";
@@ -44,11 +51,4 @@ _: {
       "x-systemd.device-timeout=5s"
     ];
   };
-
-  # Hand the mountpoint to the login user so it is writable without sudo. This
-  # runs at systemd-tmpfiles-setup time, after local-fs.target, so it applies to
-  # the mounted filesystem's root rather than the bare directory underneath.
-  systemd.tmpfiles.rules = [
-    "d /storage 0755 benjamin users - -"
-  ];
 }
