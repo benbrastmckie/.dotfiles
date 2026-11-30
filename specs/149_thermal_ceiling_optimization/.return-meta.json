@@ -1,0 +1,31 @@
+{
+  "status": "researched",
+  "started_at": "2026-11-30T22:44:05Z",
+  "dispatch_seq": 1,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/149_thermal_ceiling_optimization/reports/02_thermal-ceiling-research.md",
+      "summary": "Research report: hamsa is bound by the balanced profile's firmware power policy (25.0 W clamp stepping to 15.0 W), not by temperature at all-core load; corrects the seed report's frequency denominator and its max-jobs premise, argues the undervolting rejection, and reopens platform_profile=performance as a thresholded measurement."
+    }
+  ],
+  "next_steps": "Run /orchestrate 149 to create the implementation plan: extend the sampler with a power column, document a user-run profile A/B, write docs/thermal-ceiling.md, and edit Nix only if the A/B clears the 5% threshold.",
+  "user_decision": {
+    "question": "Measuring platform_profile=performance against balanced requires root sysfs writes and a quiet machine, which the agents cannot perform. How should the task get past that?",
+    "options": [
+      "User runs the documented A/B procedure; the docs verdict and any Nix change follow the measured result",
+      "Skip the A/B; land docs/thermal-ceiling.md with a no-change verdict that names the performance profile as untested"
+    ],
+    "recommended": "User runs the documented A/B procedure; the docs verdict and any Nix change follow the measured result",
+    "blocking": false,
+    "obligation": "The task description's requirement that no change (and no rejection of platform_profile=performance) lands without a measurement: the plan must ship a runnable A/B procedure and make the docs verdict conditional on whether it was run."
+  },
+  "metadata": {
+    "session_id": "sess_1796078467_2108bf_149",
+    "agent_type": "nix-research-agent",
+    "duration_seconds": 631,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "nix-research-agent"],
+    "findings_count": 9
+  }
+}
