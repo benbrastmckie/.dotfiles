@@ -4,13 +4,13 @@
     {
       "project_number": 149,
       "project_name": "thermal_ceiling_optimization",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "nix",
       "description": "Design and land a thermal-ceiling system optimization for hamsa in modules/system/power.nix, modules/system/nix.nix and hosts/hamsa/default.nix, with the rationale recorded in docs/. Grounded in the seed report at specs/149_thermal_ceiling_optimization/reports/01_thermal-ceiling-findings.md, which measured 96 minutes of real Lean workload and found the machine thermally bound rather than CPU-, memory- or IO-bound: 99C peak, 87 percent of build intervals above 90C, mean clock pinned at 50 percent of the 5.16 GHz ceiling, and memory stall of 0.000 percent across 575 samples. Evaluate thermal remediation (fan curve, repaste, cooling stand, sustained power limit), concurrency tuning (max-jobs 2 versus 4 under a fixed power budget), and the two options the seed report rejects (platform_profile performance, undervolting) with undervolting's silent-miscompile risk to Lean build artifacts argued explicitly rather than assumed. A measured no-change verdict is an acceptable outcome, but must be recorded in docs/ rather than left implicit.",
       "topic": "nixos-config",
       "dependencies": [],
       "created": "2026-11-30T22:31:28Z",
-      "last_updated": "2026-11-30T23:02:53Z",
+      "last_updated": "2026-11-30T23:24:13Z",
       "audit_verdict": {
         "proposal": {
           "id": "thermal_ceiling_optimization",
@@ -50,6 +50,11 @@
           "path": "specs/149_thermal_ceiling_optimization/plans/02_thermal-ceiling-plan.md",
           "type": "plan",
           "summary": "Four-phase implementation plan with a measurement decision gate and a no-change contingency branch."
+        },
+        {
+          "path": "docs/thermal-ceiling.md",
+          "type": "implementation",
+          "summary": "New rationale document: mechanism, evidence, no-change verdict, comparison procedure, options not taken"
         }
       ],
       "session_id": "sess_1796078467_2108bf",
@@ -67,7 +72,8 @@
         "specs/149_thermal_ceiling_optimization/reports/ab-balanced.csv",
         "specs/149_thermal_ceiling_optimization/reports/ab-measurement.md",
         "specs/149_thermal_ceiling_optimization/reports/ab-performance.csv"
-      ]
+      ],
+      "completion_summary": "Sampler and reporter now record package power and per-core-class clock; docs/thermal-ceiling.md records the 25 W / 15 W firmware-clamp mechanism and a measured no-change verdict, with the performance-profile comparison documented as an untested lever."
     },
     {
       "project_number": 148,

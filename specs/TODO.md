@@ -11,7 +11,7 @@ next_project_number: 150
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148,149 | -- | nixos-config, nix-infrastructure, services, ... |
+| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148 | -- | nixos-config, nix-infrastructure, services, ... |
 | 2 | 117,120 | 77,124 | nixos-config, desktop |
 | 3 | 78 | 120 | desktop |
 
@@ -24,7 +24,6 @@ next_project_number: 150
 125 [PARTIAL] — Contain every Claude Code session in its own systemd user...
 126 [NOT STARTED] — Run the flake formatter over the whole tree and commit the...
 133 [NOT STARTED] — Conduct systematic research, both locally (audit current...
-149 [IMPLEMENTING] — Design and land a thermal-ceiling system optimization for...
 
 ### Nix Infrastructure
 
@@ -61,12 +60,13 @@ next_project_number: 150
 ## Tasks
 
 ### 149. Thermal ceiling optimization
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: nix
 - **Topic**: nixos-config
 - **Dependencies**: None
 - **Research**: [149_thermal_ceiling_optimization/reports/02_thermal-ceiling-research.md]
 - **Plan**: [149_thermal_ceiling_optimization/plans/02_thermal-ceiling-plan.md]
+- **Summary**: [docs/thermal-ceiling.md]
 
 **Description**: Design and land a thermal-ceiling system optimization for hamsa in modules/system/power.nix, modules/system/nix.nix and hosts/hamsa/default.nix, with the rationale recorded in docs/. Grounded in the seed report at specs/149_thermal_ceiling_optimization/reports/01_thermal-ceiling-findings.md, which measured 96 minutes of real Lean workload and found the machine thermally bound rather than CPU-, memory- or IO-bound: 99C peak, 87 percent of build intervals above 90C, mean clock pinned at 50 percent of the 5.16 GHz ceiling, and memory stall of 0.000 percent across 575 samples. Evaluate thermal remediation (fan curve, repaste, cooling stand, sustained power limit), concurrency tuning (max-jobs 2 versus 4 under a fixed power budget), and the two options the seed report rejects (platform_profile performance, undervolting) with undervolting's silent-miscompile risk to Lean build artifacts argued explicitly rather than assumed. A measured no-change verdict is an acceptable outcome, but must be recorded in docs/ rather than left implicit.
 

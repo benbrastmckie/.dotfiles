@@ -1,7 +1,7 @@
 # Implementation Plan: Task #149
 
 - **Task**: 149 - Thermal-ceiling system optimization for hamsa
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None recorded. Unrecorded file overlap with task 117 on `modules/system/power.nix` (see Risks and Phase 3).
 - **Research Inputs**: specs/149_thermal_ceiling_optimization/reports/02_thermal-ceiling-research.md (primary); specs/149_thermal_ceiling_optimization/reports/01_thermal-ceiling-findings.md (seed, partly superseded)
