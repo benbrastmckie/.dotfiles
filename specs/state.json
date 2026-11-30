@@ -849,5 +849,16 @@
     "open_work_trailer": [
       "The packaging pair (41, 42) is waiting on upstream nixpkgs fixes rather than on anything in this repository, so neither appears in a batch above."
     ]
+  },
+  "roadmap_previous_batch": {
+    "session_id": "sess_1796078467_2108bf",
+    "recorded_at": "2026-11-30T23:25:04Z",
+    "tasks": [
+      {
+        "number": 149,
+        "title": "thermal_ceiling_optimization",
+        "outcome": "completed"
+      }
+    ]
   }
 }
