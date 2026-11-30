@@ -14,11 +14,13 @@
         "flakes"
       ];
       auto-optimise-store = true; # Optimize the Nix store automatically
-      # Resource limits to prevent OOM on heavy C++ builds (24-core / 30GB box).
-      # max-jobs * cores caps concurrent compile units at 12, within the ~26GB
-      # build budget (~2GB/unit for onnxruntime-class packages).
-      max-jobs = 2;
-      cores = 6;
+      # Resource limits to prevent OOM on heavy C++ builds. max-jobs * cores caps
+      # concurrent compile units; budget roughly 2GB per unit for
+      # onnxruntime-class packages. This default is sized for the smallest host
+      # the flake builds, so a host with more memory than cores raises it in its
+      # own hosts/<name>/default.nix rather than editing this shared module.
+      max-jobs = lib.mkDefault 2;
+      cores = lib.mkDefault 6;
       # HACL*/Aeneas project cache; serves the pinned aeneas/charon outputs so they are
       # fetched instead of compiled from source (see the aeneas flake input comment).
       substituters = [ "https://hacl.cachix.org" ];

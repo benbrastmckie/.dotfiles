@@ -412,10 +412,15 @@ in
   # 3. Critical: earlyoom terminates memory-hungry processes at 10% free
   #
   # 16GB swap provides buffer before earlyoom intervention, especially useful
-  # for memory spikes from development tools (Claude, Node.js, browsers).
+  # for memory spikes from development tools (Claude, Node.js, browsers). On a
+  # host with substantially more RAM than this it is a safety margin rather than
+  # working space, and swap stays at or near zero in ordinary use.
   #
-  # Note: For hibernation support, swap must be >= RAM size (32GB+).
-  # Current configuration is for memory safety only, not hibernation.
+  # Note: hibernation needs disk swap >= the RAM in use at hibernate-entry, and
+  # the zram device below cannot count toward that, being itself RAM. This
+  # configuration is for memory safety only. docs/no-sleep-agents.md records the
+  # independent blocker on the laptop hosts: suspend-to-idle is the only state
+  # the hardware offers, with nothing deeper to hibernate into.
   #
   # See: specs/25_configure_swap_space_nixos
   # ==========================================================================
@@ -434,6 +439,10 @@ in
   # Priority 5 ensures zram is used before the swapfile (priority -2).
   # The zstd algorithm offers best compression/speed ratio.
   #
+  # memoryPercent is a fraction of RAM, so the pool it yields varies by host. A
+  # host wanting a different absolute size sets its own value in
+  # hosts/<name>/default.nix rather than editing this shared module.
+  #
   # Swap hierarchy:
   # 1. zram (priority 5) - Fast, compressed RAM swap
   # 2. swapfile (priority -2) - Disk-based fallback
@@ -443,7 +452,7 @@ in
   zramSwap = {
     enable = true;
     algorithm = "zstd"; # Best compression/speed ratio
-    memoryPercent = 50; # Use up to 50% of RAM (16GB of 32GB)
+    memoryPercent = lib.mkDefault 50;
     priority = 5; # Higher than swapfile (-2)
   };
 
