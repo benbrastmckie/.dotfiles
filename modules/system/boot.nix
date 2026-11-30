@@ -8,6 +8,21 @@
     loader.efi.canTouchEfiVariables = true;
 
     # ==========================================================================
+    # /tmp - clear at boot
+    # ==========================================================================
+    # Agent and build scratch accumulates fast here: a measurement on this host
+    # found ~90,000 entries totalling 16 GB, of which only five were older than a
+    # week. That is live churn rather than stale junk, so the fix is to clear it
+    # at boot rather than to prune by age.
+    #
+    # A tmpfs /tmp was considered and rejected: 16 GB of measured usage would be
+    # 16 GB of RAM spent to hold build scratch, and the largest single entry is
+    # under 200 MB, so there is no latency-bound workload here that would repay
+    # the trade.
+    # ==========================================================================
+    tmp.cleanOnBoot = true;
+
+    # ==========================================================================
     # Suspend/Resume and NetworkManager Deadlock Fixes for Ryzen AI 300 Series
     # ==========================================================================
     # Problem: System fails to suspend due to MediaTek WiFi (mt7925e) timeout
