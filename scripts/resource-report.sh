@@ -52,9 +52,38 @@ total_rows=$(wc -l < "$CSV")          # includes the header line
 data_rows=$(( total_rows - 1 ))
 (( data_rows < 0 )) && data_rows=0
 
-# summarize_stream: headerless CSV rows on stdin, one labelled block out.
+# Frequency ceiling per core class, read from the host the report runs on. The
+# class with the highest cpuinfo_max_freq is "hi", every other CPU is "lo"; a
+# part with one core class has no "lo" CPUs. A single "fraction of max clock"
+# against the highest ceiling misstates every CPU that cannot reach it. Empty
+# when cpufreq is absent, in which case fractions are simply not printed.
+read -r HI_MAX HI_N LO_MAX LO_N < <(
+  cat /sys/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_max_freq 2>/dev/null | awk '
+    { mx[NR]=$1+0; if ($1+0>top) top=$1+0 }
+    END {
+      for (i=1;i<=NR;i++) if (mx[i]==top) hn++; else { ln++; if (mx[i]>lo) lo=mx[i] }
+      printf "%d %d %d %d\n", top, hn, lo, ln
+    }'
+)
+HI_MAX="${HI_MAX:-0}"; HI_N="${HI_N:-0}"; LO_MAX="${LO_MAX:-0}"; LO_N="${LO_N:-0}"
+
+# Package-power plateaus to count time at, in watts. The defaults are the two
+# firmware limits observed on hamsa under the balanced platform profile.
+PLATEAUS_W="${PLATEAUS_W:-25 15}"
+
+# summarize_stream: the capture's header line followed by data rows on stdin,
+# one labelled block out. Columns are looked up by header name, so a capture
+# lacking the later columns still reports; those lines read "not recorded".
 summarize_stream() {
-  awk -F, '
+  awk -F, -v hi_max="$HI_MAX" -v hi_n="$HI_N" -v lo_max="$LO_MAX" -v lo_n="$LO_N" \
+      -v plateaus="$PLATEAUS_W" '
+  function v(name) { return (name in col) ? $(col[name]) : "" }
+  function pct(a, b) { return b ? a/b*100 : 0 }
+  NR==1 {
+    for (i=1;i<=NF;i++) col[$i]=i
+    np_=split(plateaus, plat, " ")
+    next
+  }
   $2 ~ /^[0-9.]+$/ {
     n++
     cs+=$3; cf+=$4; ms+=$5; mf+=$6; ios+=$7; iof+=$8
@@ -74,8 +103,21 @@ summarize_stream() {
     if ($15>=90) hot90++
     if ($17>b_max) b_max=$17
     prof[$18]++; epp[$19]++; topc[$20]++
-    if ($17>=4) { bn++; bcs+=$3; bms+=$5; bios+=$7; bfr+=$14; bload+=$9; if ($15>bt_max) bt_max=$15 }
+    busy=($17>=4)
+    if (busy) { bn++; bcs+=$3; bms+=$5; bios+=$7; bfr+=$14; bload+=$9; if ($15>bt_max) bt_max=$15 }
     first=(first==""?$1:first); last=$1
+
+    w=v("pkg_power_w")
+    if (w!="") {
+      pn++; pw+=w; if (w>pw_max) pw_max=w
+      if (busy) bpn++
+      hit=0
+      for (i=1;i<=np_;i++) if (w>=plat[i]-0.5 && w<=plat[i]+0.5) { at[i]++; if (busy) bat[i]++; hit=1; break }
+      if (!hit) { other++; if (busy) bother++ }
+    }
+    f=v("fan_rpm");          if (f!="") { fn++; fan+=f; if (f>fan_max) fan_max=f }
+    h=v("busy_freq_hi_khz"); if (h!="") { hn++; hf+=h }
+    l=v("busy_freq_lo_khz"); if (l!="") { ln++; lf+=l }
   }
   END {
     if (!n) { print "  (no rows in this window)"; exit 0 }
@@ -90,9 +132,52 @@ summarize_stream() {
     printf "    load mean        %.2f / 24 threads\n", load/n
     printf "    MemAvailable min %.1f GiB\n", mem_min/1048576
     printf "    swap mean %.0f MiB, peak %.0f MiB\n", sw/n/1024, sw_max/1024
-    printf "    freq mean        %.2f GHz / 5.16 GHz  (%.0f%% of max)\n", fr/n/1e6, fr/n/5157895*100
+    # The all-CPU mean includes idle cores, so it is compared against the mean
+    # ceiling of every thread, never against the fastest core alone.
+    all_max=(hi_n+lo_n) ? (hi_n*hi_max+lo_n*lo_max)/(hi_n+lo_n) : 0
+    if (all_max)
+      printf "    freq mean        %.2f GHz, all CPUs idle included  (%.0f%% of the %.2f GHz all-thread mean ceiling)\n", fr/n/1e6, fr/n/all_max*100, all_max/1e6
+    else
+      printf "    freq mean        %.2f GHz, all CPUs idle included\n", fr/n/1e6
     printf "    temp peak        %d C   >=90C in %d/%d intervals   >=95C in %d/%d\n", t_max, hot90+0, n, hot95+0, n
     printf "    build procs peak %d\n", b_max
+
+    printf "\n  busy-thread clock by core class (threads >=50%% utilised)\n"
+    if (!("busy_freq_hi_khz" in col)) {
+      printf "    not recorded in this capture\n"
+    } else {
+      if (hn) {
+        printf "    hi class  %.2f GHz", hf/hn/1e6
+        if (hi_max) printf "  = %.0f%% of its %.2f GHz ceiling", hf/hn/hi_max*100, hi_max/1e6
+        printf "   (%d/%d intervals with a busy thread)\n", hn, n
+      } else printf "    hi class  no busy thread in this window\n"
+      if (ln) {
+        printf "    lo class  %.2f GHz", lf/ln/1e6
+        if (lo_max) printf "  = %.0f%% of its %.2f GHz ceiling", lf/ln/lo_max*100, lo_max/1e6
+        printf "   (%d/%d intervals with a busy thread)\n", ln, n
+      } else if (lo_n) printf "    lo class  no busy thread in this window\n"
+    }
+
+    printf "\n  package power\n"
+    if (!("pkg_power_w" in col)) {
+      printf "    not recorded in this capture\n"
+    } else if (!pn) {
+      printf "    no sensor reading in this window\n"
+    } else {
+      printf "    mean %.2f W   peak %.2f W   (%d/%d samples with a reading)\n", pw/pn, pw_max, pn, n
+      for (i=1;i<=np_;i++)
+        printf "    within 0.5 W of %g W : %5.1f%% of samples (%d/%d)\n", plat[i], pct(at[i], pn), at[i]+0, pn
+      printf "    elsewhere            : %5.1f%% of samples (%d/%d)\n", pct(other, pn), other+0, pn
+      if (bpn) {
+        printf "    BUSY intervals only  :"
+        for (i=1;i<=np_;i++) printf " %g W %.1f%%,", plat[i], pct(bat[i], bpn)
+        printf " elsewhere %.1f%%  (%d samples)\n", pct(bother, bpn), bpn
+      }
+    }
+    if (!("fan_rpm" in col)) printf "    fan                  : not recorded in this capture\n"
+    else if (fn) printf "    fan mean %d RPM, peak %d RPM\n", fan/fn, fan_max
+    else printf "    fan                  : no sensor reading in this window\n"
+
     if (bn) {
       printf "\n  BUSY intervals only (>=4 build procs): %d of %d\n", bn, n
       printf "    cpu some %.3f   memory some %.3f   io some %.3f\n", bcs/bn, bms/bn, bios/bn
@@ -117,7 +202,7 @@ summarize_stream() {
 
 if [[ "$MODE" == all ]]; then
   echo "=== whole capture: $(basename "$CSV") ($data_rows rows) ==="
-  tail -n +2 "$CSV" | summarize_stream 2>/dev/null
+  summarize_stream < "$CSV" 2>/dev/null
   exit 0
 fi
 
@@ -138,7 +223,7 @@ else
   # The summarizer writes its human block to stdout and one machine-readable
   # HIST line to stderr; capture them separately in a single pass.
   histfile=$(mktemp)
-  out=$(tail -n +$(( wm + 2 )) "$CSV" | summarize_stream 2>"$histfile")
+  out=$({ head -n 1 "$CSV"; tail -n +$(( wm + 2 )) "$CSV"; } | summarize_stream 2>"$histfile")
   printf '%s\n' "$out"
   if [[ -s "$histfile" ]]; then
     grep '^HIST' "$histfile" | cut -f2- >> "$HIST" 2>/dev/null || true

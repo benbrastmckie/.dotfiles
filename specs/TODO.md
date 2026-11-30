@@ -24,7 +24,7 @@ next_project_number: 150
 125 [PARTIAL] — Contain every Claude Code session in its own systemd user...
 126 [NOT STARTED] — Run the flake formatter over the whole tree and commit the...
 133 [NOT STARTED] — Conduct systematic research, both locally (audit current...
-149 [PLANNED] — Design and land a thermal-ceiling system optimization for...
+149 [IMPLEMENTING] — Design and land a thermal-ceiling system optimization for...
 
 ### Nix Infrastructure
 
@@ -61,7 +61,7 @@ next_project_number: 150
 ## Tasks
 
 ### 149. Thermal ceiling optimization
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: nix
 - **Topic**: nixos-config
 - **Dependencies**: None

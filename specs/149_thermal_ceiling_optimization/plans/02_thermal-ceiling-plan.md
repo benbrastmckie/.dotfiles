@@ -1,7 +1,7 @@
 # Implementation Plan: Task #149
 
 - **Task**: 149 - Thermal-ceiling system optimization for hamsa
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None recorded. Unrecorded file overlap with task 117 on `modules/system/power.nix` (see Risks and Phase 3).
 - **Research Inputs**: specs/149_thermal_ceiling_optimization/reports/02_thermal-ceiling-research.md (primary); specs/149_thermal_ceiling_optimization/reports/01_thermal-ceiling-findings.md (seed, partly superseded)
@@ -119,30 +119,33 @@ Phases within the same wave can execute in parallel. Phase 2 is a decision gate:
 cannot be run, Phase 3 is closed `[COMPLETED WITH EXCLUSIONS]` with a `#### Reasoned Exclusions`
 record citing Phase 2's measurement record, and Phase 4 proceeds.
 
-### Phase 1: Extend the sampler and reporter with power and per-class clock [NOT STARTED]
+### Phase 1: Extend the sampler and reporter with power and per-class clock [COMPLETED]
 
 **Goal**: Every future capture can answer "how long at 25 W, how long at 15 W, and how fast were
 the busy cores of each class".
 
 **Tasks**:
-- [ ] In `scripts/resource-sample.sh`, append columns strictly after the existing last column
+- [x] In `scripts/resource-sample.sh`, append columns strictly after the existing last column
   (`top_proc`), never between existing ones: package power in watts from the hwmon device named `amdgpu`
   (`power1_average`, microwatts), fan RPM from the `cros_ec` hwmon (`fan1_input`), and mean
   `scaling_cur_freq` of busy threads split by core class.
-- [ ] Derive core class from each CPU's `cpuinfo_max_freq` at start-up (highest value = Zen 5,
+- [x] Derive core class from each CPU's `cpuinfo_max_freq` at start-up (highest value = Zen 5,
   the rest = Zen 5c); do not hardcode CPU numbers. "Busy" is per-CPU utilisation over the interval
   from `/proc/stat` deltas at or above 50%; write an empty field for a class with no busy thread.
-- [ ] Every new sensor read degrades to an empty field when the path is missing; the script keeps
+- [x] Every new sensor read degrades to an empty field when the path is missing; the script keeps
   working on a host without these sensors.
-- [ ] In `scripts/resource-report.sh`, replace the hardcoded `5.16 GHz` denominator (line 93 at
+- [x] In `scripts/resource-report.sh`, replace the hardcoded `5.16 GHz` denominator (line 93 at
   the starting commit) with per-class ceilings read from sysfs, report busy-thread clock per class
   as a fraction of that class's ceiling, and add time-at-plateau lines: share of samples with
-  package power within 0.5 W of 25 W, within 0.5 W of 15 W, and elsewhere.
-- [ ] Reporter reads columns by header name and prints "not recorded" for the new lines when a
+  package power within 0.5 W of 25 W, within 0.5 W of 15 W, and elsewhere. *(deviation: altered — the scope
+  hypothesis missed a second hardcoded "5.16 GHz max" label at `scripts/resource-sample.sh:73`
+  in the `--summary` path; relabelled there too. Plateau wattages are overridable via
+  `PLATEAUS_W`, defaulting to 25 and 15.)*
+- [x] Reporter reads columns by header name and prints "not recorded" for the new lines when a
   capture lacks them.
-- [ ] Update `docs/resource-sampling.md`'s column description for the new columns and the
+- [x] Update `docs/resource-sampling.md`'s column description for the new columns and the
   per-class clock reporting. Leave its thermal-headroom narrative for Phase 4.
-- [ ] Run the sampler for at least 60 seconds at a short interval into a scratch file and run the
+- [x] Run the sampler for at least 60 seconds at a short interval into a scratch file and run the
   reporter on it and on `specs/149_thermal_ceiling_optimization/reports/capture-20261130.csv`.
 
 **Timing**: 1.5 hours

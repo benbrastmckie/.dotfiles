@@ -1,22 +1,22 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/149_thermal_ceiling_optimization/plans/02_thermal-ceiling-plan.md",
-      "summary": "Four-phase plan: extend the resource sampler with power and per-core-class clock, run a balanced-vs-performance A/B as a decision gate, conditionally set hamsa's AC platform profile, and record mechanism, verdict and rejected options in docs/thermal-ceiling.md."
-    }
-  ],
-  "next_steps": "Run /orchestrate 149 to execute the plan",
-  "memory_candidates": [],
-  "metadata": {
-    "session_id": "sess_1796078467_2108bf_149",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 5,
-    "dependency_waves": [[1], [2], [3], [4]]
+  "status": "in_progress",
+  "started_at": "2026-11-30T23:03:44Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "phase_1_completed",
+    "details": "Sampler and reporter extended; shellcheck check green",
+    "phases_completed": 1,
+    "phases_total": 4
   },
-  "dispatch_seq": 2
+  "metadata": {
+    "session_id": "sess_1796078467_2108bf",
+    "agent_type": "nix-implementation-agent",
+    "delegation_depth": 1,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "nix-implementation-agent"
+    ]
+  },
+  "dispatch_seq": 3
 }
