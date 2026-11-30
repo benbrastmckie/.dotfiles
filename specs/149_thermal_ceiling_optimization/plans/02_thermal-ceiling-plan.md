@@ -178,36 +178,36 @@ and by listing `/sys/class/hwmon/*/name` before editing.
 
 ---
 
-### Phase 2: Decision gate - balanced versus performance A/B [NOT STARTED]
+### Phase 2: Decision gate - balanced versus performance A/B [COMPLETED]
 
 **Goal**: A measured median wall-clock for each profile on a fixed Lean build, or a recorded
 reason the measurement was not run.
 
 **Tasks**:
-- [ ] Check preconditions and record each result in the measurement record:
+- [x] Check preconditions and record each result in the measurement record:
   (a) on AC (`/sys/class/power_supply/ACAD/online` is 1);
   (b) `powerprofilesctl set performance` succeeds without privileges and
   `/sys/firmware/acpi/platform_profile` then reads `performance`; restore `balanced` immediately
   and confirm the read-back;
   (c) no other `lean`/`lake` process is running and `load1` is below 2;
   (d) a Lean project is present on the host at a clean, pinned commit whose own modules rebuild in
-  roughly 2 to 8 minutes with dependencies already built.
-- [ ] If any precondition fails: write the measurement record stating which and why, include the
+  roughly 2 to 8 minutes with dependencies already built. *(deviation: altered — (a) PASS, (b) PASS with an EPP confound, (c) FAIL (`load1` 34.8, other sessions' builds), (d) not assessed because timing a build needs the quiet machine (c) denies)*
+- [x] If any precondition fails: write the measurement record stating which and why, include the
   full user-run procedure (arms, repetitions, sampler invocation, abort rule, the direct sysfs
-  write for a root shell), mark the gate "not run", and stop this phase there.
+  write for a root shell), mark the gate "not run", and stop this phase there. *(completed — gate recorded NOT RUN in `reports/ab-measurement.md`)*
 - [ ] Otherwise build in a copy or separate worktree of the project so the user's own build
   directory is untouched. For each arm (`balanced`, then `performance`): set the profile, confirm
   by read-back, run one unrecorded warm-up build to heat-soak, then three recorded repetitions,
   each a rebuild of the project's own modules from a removed build directory, timed with wall
-  clock, with `scripts/resource-sample.sh` writing one capture file per arm.
+  clock, with `scripts/resource-sample.sh` writing one capture file per arm. *(deviation: skipped — gate not run, precondition (c) failed)*
 - [ ] Abort an arm, restore `balanced`, and record the abort if the journal shows a thermal event
   or Tctl reads 100 C or more for 3 consecutive samples. Restore `balanced` on every exit path,
-  including interruption.
+  including interruption. *(deviation: skipped — gate not run, precondition (c) failed)*
 - [ ] Run `scripts/resource-report.sh` on each capture; record per arm: the three wall-clock
   times, the median, share of samples at 25 W and at 15 W, peak and mean temperature, and
-  busy-thread clock per class.
-- [ ] State the gate result: PASS if the `performance` median is at least 5% lower than the
-  `balanced` median with no abort; otherwise FAIL.
+  busy-thread clock per class. *(deviation: skipped — gate not run, precondition (c) failed)*
+- [x] State the gate result: PASS if the `performance` median is at least 5% lower than the
+  `balanced` median with no abort; otherwise FAIL. *(deviation: altered — result stated as NOT RUN rather than PASS/FAIL)*
 
 **Timing**: 1.5 hours
 
