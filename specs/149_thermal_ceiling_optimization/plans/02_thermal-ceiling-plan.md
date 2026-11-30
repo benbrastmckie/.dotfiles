@@ -238,28 +238,38 @@ under `specs/`, so a read-through of the measurement record against the capture 
 
 ---
 
-### Phase 3: CONDITIONAL - hamsa AC platform profile to performance [NOT STARTED]
+### Phase 3: CONDITIONAL - hamsa AC platform profile to performance [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: Only when Phase 2's gate is PASS: hamsa uses `performance` on AC; every other host is
 unchanged.
 
 **Tasks**:
-- [ ] If Phase 2's result is FAIL or NOT RUN, make no edit; close this phase
+- [x] If Phase 2's result is FAIL or NOT RUN, make no edit; close this phase
   `[COMPLETED WITH EXCLUSIONS]` with a `#### Reasoned Exclusions` table whose Evidence column cites
-  `reports/ab-measurement.md`.
+  `reports/ab-measurement.md`. *(completed — gate result is NOT RUN; no edit made)*
 - [ ] Before editing `modules/system/power.nix`, check `git status --short` and
   `git log -3 --oneline` for that file; if it carries uncommitted changes from another session,
-  stop and report rather than editing over them.
+  stop and report rather than editing over them. *(deviation: skipped — conditional on a PASS gate; gate NOT RUN)*
 - [ ] Add a new module declaring one option for the AC platform profile, typed as an enum of
   `low-power`, `balanced`, `performance`, default `balanced`, with a description pointing at
-  `docs/thermal-ceiling.md`; import it from `modules/system/default.nix`.
+  `docs/thermal-ceiling.md`; import it from `modules/system/default.nix`. *(deviation: skipped — conditional on a PASS gate; gate NOT RUN)*
 - [ ] In `modules/system/power.nix`, add `config` to the module arguments and replace the literal
   `balanced` in the AC udev rule (line 150 at the starting commit) and in the AC branch of
   `init-power-profile`'s `ExecStart` (line 234) with the option value. Leave the battery branch
-  (`low-power`) and all GPU lines untouched.
+  (`low-power`) and all GPU lines untouched. *(deviation: skipped — conditional on a PASS gate; gate NOT RUN)*
 - [ ] In `hosts/hamsa/default.nix`, set the option to `performance` with a comment giving the
-  measured medians and pointing at `docs/thermal-ceiling.md`. No task number in the comment.
-- [ ] Run the checks below.
+  measured medians and pointing at `docs/thermal-ceiling.md`. No task number in the comment. *(deviation: skipped — conditional on a PASS gate; gate NOT RUN)*
+- [ ] Run the checks below. *(deviation: skipped — conditional on a PASS gate; gate NOT RUN)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Pre-edit `git status`/`git log` check on `modules/system/power.nix` as a gate for editing it | No edit to the file is made, so there is nothing to protect; the check was still run for the record | `git status --short -- modules/ hosts/` empty at phase time; `reports/ab-measurement.md` gate result NOT RUN |
+| New module declaring the AC platform-profile option, imported from `modules/system/default.nix` | Phase goal applies "only when Phase 2's gate is PASS"; the gate was not run | `reports/ab-measurement.md`: "Gate result: NOT RUN", precondition (c) FAIL (`load1` 34.82) |
+| Replace the two literal `balanced` AC sites in `modules/system/power.nix` with the option value | Same condition; an unmeasured `performance` default is exactly what the plan's 5% rule forbids | `reports/ab-measurement.md` gate result NOT RUN |
+| Set the option to `performance` in `hosts/hamsa/default.nix` with the measured medians | No medians exist to cite; no arm was built | `reports/ab-measurement.md`: no wall-clock time recorded |
+| Run the phase's Nix checks (`statix`/`deadnix`/`nixfmt` builds, per-host `udev.extraRules` evaluation, `nixos-rebuild build --flake .#hamsa`) | They verify an edit that was not made; no `.nix` file is touched by this phase | `git diff --stat HEAD -- modules/ hosts/` empty |
 
 **Timing**: 0.75 hours
 

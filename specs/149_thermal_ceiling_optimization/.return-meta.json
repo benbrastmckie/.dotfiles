@@ -3,9 +3,9 @@
   "started_at": "2026-11-30T23:03:44Z",
   "artifacts": [],
   "partial_progress": {
-    "stage": "phase_2_completed",
-    "details": "A/B gate NOT RUN (machine not quiet); measurement record written",
-    "phases_completed": 2,
+    "stage": "phase_3_completed",
+    "details": "Closed with exclusions: gate NOT RUN, no Nix edit",
+    "phases_completed": 3,
     "phases_total": 4
   },
   "metadata": {
