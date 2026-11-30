@@ -51,4 +51,76 @@ _: {
       "x-systemd.device-timeout=5s"
     ];
   };
+
+  # ==========================================================================
+  # Model and app caches, bind-mounted from /storage
+  # ==========================================================================
+  # These four trees are large, regenerable, and grow without a ceiling: the
+  # ProtonMail Bridge message cache, the VoxCPM HuggingFace download, the Meetily
+  # store, and the whisper models. Keeping them on /storage holds the root
+  # filesystem's working set down, and a bind mount does it without asking each
+  # application to learn a new path -- every one of them still sees its own XDG
+  # directory where it expects it.
+  #
+  # depends ties each mount to /storage so it cannot be ordered before the
+  # filesystem it reads from. nofail keeps a failure non-fatal: the application
+  # then sees the empty mountpoint and recreates what it needs, rather than the
+  # boot stalling.
+  #
+  # Ollama's weights are bind-mounted here with the rest rather than redirected
+  # through the OLLAMA_MODELS variable its home-manager module exposes. That
+  # variable lives in modules/home/services/ollama.nix, which home.nix enables
+  # for every host, while /storage exists on hamsa alone -- setting it there
+  # would hand garuda and nandi a models path that is not on their disks. Host
+  # knowledge belongs in the host file.
+  # ==========================================================================
+  fileSystems."/home/benjamin/.local/share/protonmail" = {
+    device = "/storage/cache/protonmail";
+    fsType = "none";
+    options = [
+      "bind"
+      "nofail"
+    ];
+    depends = [ "/storage" ];
+  };
+
+  fileSystems."/home/benjamin/.local/state/voxcpm" = {
+    device = "/storage/cache/voxcpm";
+    fsType = "none";
+    options = [
+      "bind"
+      "nofail"
+    ];
+    depends = [ "/storage" ];
+  };
+
+  fileSystems."/home/benjamin/.local/share/com.meetily.ai" = {
+    device = "/storage/cache/com.meetily.ai";
+    fsType = "none";
+    options = [
+      "bind"
+      "nofail"
+    ];
+    depends = [ "/storage" ];
+  };
+
+  fileSystems."/home/benjamin/.local/share/whisper" = {
+    device = "/storage/cache/whisper";
+    fsType = "none";
+    options = [
+      "bind"
+      "nofail"
+    ];
+    depends = [ "/storage" ];
+  };
+
+  fileSystems."/home/benjamin/.ollama/models" = {
+    device = "/storage/cache/ollama/models";
+    fsType = "none";
+    options = [
+      "bind"
+      "nofail"
+    ];
+    depends = [ "/storage" ];
+  };
 }
