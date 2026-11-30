@@ -152,7 +152,9 @@ Tuned for desktop responsiveness with zram:
 
 **Check swap status**: `swapon --show` and `zramctl`
 
-> Note: Hibernation is not supported — it requires swap ≥ RAM (32GB+).
+> Note: Hibernation is not supported. It requires disk swap at least as large as the RAM in
+> use at hibernate-entry — 64GB+ on this host — and the zram device does not count toward
+> that, being itself RAM. See `no-sleep-agents.md` for the independent hardware blocker.
 
 ## Key Integration Points
 

@@ -55,6 +55,12 @@ gpu                AMD Radeon 890M Graphics
 gpu memory         15.3 GiB free of 15.3 GiB
 ```
 
+The memory figure in that capture is not a constant to check against: the GTT ceiling tracks
+about half of installed RAM, so it moves whenever the memory does. What matters is that the
+first three lines are populated at all -- a `torch.version.hip` of `None` is the failure this
+section is about. Read the current ceiling from
+`/sys/class/drm/card*/device/mem_info_gtt_total`.
+
 ### 4. Record a reference clip
 
 Any format torchaudio reads will do, but 16 kHz mono is what the model wants and costs nothing
@@ -190,8 +196,10 @@ a compile or a busy agent session lands in the slow cluster.
 ### Memory
 
 The model allocates through GTT, which is system RAM, not a separate pool. `rocminfo` reports a
-15.3 GiB pool, but it is the same 30 GB the rest of the system is using, so **do not treat that
-figure as headroom**. A benchmark run here was killed by Claude Code's background-shell reaper
+31 GiB pool, but it is the same 64 GB the rest of the system is using, so **do not treat that
+figure as headroom**. The GTT ceiling tracks about half of installed RAM, so it moves whenever
+the memory does -- read it from
+`/sys/class/drm/card*/device/mem_info_gtt_total` rather than trusting a figure written down here. A benchmark run here was killed by Claude Code's background-shell reaper
 when the system went critically low with the model resident and an agent session running. Close
 what you can before a long job: a minute of audio means 8-30 minutes of sustained 25 W load on
 an already-85 °C laptop.
@@ -314,7 +322,7 @@ flag's real effect is unresolved. Upstream's naming is a warning that the path i
 if it regresses, expect wrong audio or a crash rather than silent slowness.
 
 `PYTORCH_HIP_ALLOC_CONF=expandable_segments:True` reads plausibly, since the GPU has 0.5 GiB of
-real VRAM and reaches ~15.3 GiB through GTT. ROCm's allocator rejects it outright with
+real VRAM and reaches tens of GiB through GTT (~31 GiB on this host). ROCm's allocator rejects it outright with
 `expandable_segments not supported on this platform`. It is not set.
 
 ### The two-instance nixpkgs arrangement
@@ -361,9 +369,9 @@ quality disappoints, LoRA is the next step and it does not fit at upstream's def
 | VoxCPM2 (2B) | ~20 GB VRAM | ~40 GB |
 | VoxCPM1.5 (750M) | ~12 GB | ~24 GB |
 
-Upstream's figures are at `batch_size=16`, `max_batch_tokens=8192`. This GPU reaches ~15.3 GiB,
-so VoxCPM2 LoRA needs a reduced `batch_size` and raised `grad_accum_steps` to fit, while
-VoxCPM1.5's fits as published. The dataset is a JSONL manifest of `{"audio", "text"}` with an
+Upstream's figures are at `batch_size=16`, `max_batch_tokens=8192`. This GPU reaches ~31 GiB
+through GTT, which covers VoxCPM1.5's LoRA as published and leaves VoxCPM2's ~40 GB short, so
+VoxCPM2 still needs a reduced `batch_size` and raised `grad_accum_steps` to fit. The dataset is a JSONL manifest of `{"audio", "text"}` with an
 optional same-speaker `ref_audio`; upstream suggests 5-50 clips of 3-30 seconds for
 single-speaker cloning, 1-3 epochs, with `ref_audio` on 30-50% of samples.
 
