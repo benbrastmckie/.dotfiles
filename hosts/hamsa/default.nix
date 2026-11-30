@@ -20,4 +20,35 @@ _: {
   # regenerates it only if its local vault is reset, at which point re-export
   # protonmail-bridge-ca.pem from the running Bridge and rebuild.
   security.pki.certificateFiles = [ ./protonmail-bridge-ca.pem ];
+
+  # ==========================================================================
+  # /storage - second half of the internal NVMe
+  # ==========================================================================
+  # The SN850X carries a 466 GB ext4 partition (partition label "storage") that
+  # the install-time partitioning created but never mounted, while the root
+  # filesystem on the first half runs past 90% full. Mounting it here makes that
+  # capacity usable without repartitioning. The Framework Laptop 13 AMD Ryzen AI
+  # 300 mainboard has a single M.2 2280 slot, so this partition is the only
+  # internal expansion available short of replacing the drive.
+  #
+  # nofail + a short device timeout keep a missing or renamed partition from
+  # holding up boot: the mount is a convenience, nothing in the system's critical
+  # path depends on it.
+  # ==========================================================================
+  fileSystems."/storage" = {
+    device = "/dev/disk/by-uuid/c7098d8f-61ba-4e3c-b43e-508fc8702a05";
+    fsType = "ext4";
+    options = [
+      "defaults"
+      "nofail"
+      "x-systemd.device-timeout=5s"
+    ];
+  };
+
+  # Hand the mountpoint to the login user so it is writable without sudo. This
+  # runs at systemd-tmpfiles-setup time, after local-fs.target, so it applies to
+  # the mounted filesystem's root rather than the bare directory underneath.
+  systemd.tmpfiles.rules = [
+    "d /storage 0755 benjamin users - -"
+  ];
 }
