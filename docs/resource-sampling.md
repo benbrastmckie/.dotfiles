@@ -15,8 +15,11 @@ kernel's own CPU pressure figure `some avg10` read **11.91 and 0.51 within minut
 other** — the same machine, two opposite conclusions, depending only on when the sample landed.
 
 Peak temperature has the same hazard in a sharper form. A reading taken between builds showed
-80–81 °C and suggested comfortable thermal headroom. Sampling across actual Lean builds found
-**99 °C, with 87% of intervals above 90 °C** — reversing the conclusion entirely.
+80–81 °C. Sampling across 97 minutes of actual Lean builds found a peak of **99 °C, with 87% of
+intervals at or above 90 °C**. Those figures are what was measured, and they are not by
+themselves a statement about what limits the machine: the hottest readings come from phases
+with few busy threads, and under all-core load the package is held to a firmware power limit
+below its peak temperature. [thermal-ceiling.md](thermal-ceiling.md) gives the mechanism.
 
 So the unit of evidence is a window, not an instant.
 

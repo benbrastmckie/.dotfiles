@@ -45,6 +45,7 @@ This directory contains comprehensive documentation for the NixOS configuration 
 - **[memory-monitoring.md](memory-monitoring.md)** - Three-tier memory monitoring (earlyoom, aggregate logging, per-process attribution), log schemas, and analysis recipes
 - **[wifi.md](wifi.md)** - **CRITICAL:** WiFi configuration requirements and troubleshooting
 - **[ryzen-ai-300.md](ryzen-ai-300.md)** - AMD Ryzen AI 300 series hardware support and installation guide
+- **[thermal-ceiling.md](thermal-ceiling.md)** - What limits hamsa under sustained build load (firmware power clamps at 25 W and 15 W, two core classes), the measured evidence, and why the power configuration is unchanged
 
 ## Reading Order
 

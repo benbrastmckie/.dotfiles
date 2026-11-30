@@ -1,14 +1,34 @@
 {
-  "status": "planned",
-  "dispatch_seq": 2,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase, fully sequential plan (5 hours): sampler extension, a balanced-vs-performance A/B decision gate with a 5% wall-clock threshold, a conditional hamsa-only AC profile change, and docs/thermal-ceiling.md recording the verdict and rejected options. nix flake check was measured green at bfbaa58 at plan time, so criteria are absolute. modules/system/nix.nix is deliberately left unchanged; no user_decision raised.",
+  "summary": "Sampler and reporter extended with package power, fan speed and per-core-class busy clock; docs/thermal-ceiling.md records the 25 W / 15 W firmware-clamp mechanism and a no-change verdict. The balanced-vs-performance A/B gate was NOT RUN (host loaded by other sessions, load1 34.8), so phase 3 closed with exclusions and no .nix file changed. Scoped checks: shellcheck, statix, deadnix green; nixfmt red solely on another session's overlays/gradio-pillow.nix; verify-touched exit 1 on agent-system fallback suites unrelated to the touched docs paths. Full gate deferred to batch close.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/149_thermal_ceiling_optimization/plans/02_thermal-ceiling-plan.md",
-      "summary": "Four-phase implementation plan with a measurement decision gate and a no-change contingency branch."
+      "type": "implementation",
+      "path": "docs/thermal-ceiling.md",
+      "summary": "New rationale document: mechanism, evidence, no-change verdict, comparison procedure, options not taken"
+    },
+    {
+      "type": "implementation",
+      "path": "scripts/resource-sample.sh",
+      "summary": "Sampler with package power, fan RPM and per-class busy-thread clock columns"
+    },
+    {
+      "type": "implementation",
+      "path": "scripts/resource-report.sh",
+      "summary": "Reporter with header-name column lookup, per-class ceilings and time-at-plateau shares"
+    },
+    {
+      "type": "report",
+      "path": "specs/149_thermal_ceiling_optimization/reports/ab-measurement.md",
+      "summary": "A/B gate record: NOT RUN, preconditions, EPP confound, user-run procedure"
+    },
+    {
+      "type": "summary",
+      "path": "specs/149_thermal_ceiling_optimization/summaries/02_thermal-ceiling-summary.md",
+      "summary": "Implementation summary with verification results"
     }
   ],
   "blockers": []

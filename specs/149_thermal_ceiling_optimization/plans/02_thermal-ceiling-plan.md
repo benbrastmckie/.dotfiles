@@ -307,38 +307,38 @@ evaluating each host's `config.services.udev.extraRules` plus `nix build --no-li
 
 ---
 
-### Phase 4: Record the verdict in docs/thermal-ceiling.md [NOT STARTED]
+### Phase 4: Record the verdict in docs/thermal-ceiling.md [COMPLETED]
 
 **Goal**: The rationale, the measurements and the verdict are stated in `docs/`, consistent with
 whatever Phases 2 and 3 actually produced.
 
 **Tasks**:
-- [ ] Write `docs/thermal-ceiling.md` with these sections: the mechanism (two core classes and
+- [x] Write `docs/thermal-ceiling.md` with these sections: the mechanism (two core classes and
   their ceilings; the 25 W clamp; the 15 W step-down; temperature highest at low thread counts),
   each with the evidence behind it and how much capture time that evidence spans; the measured
   arms from `reports/ab-measurement.md` (figures copied into the document, not referenced by
   `specs/` path); the verdict; and one subsection per option not taken.
-- [ ] Options not taken, each argued on its own merits: custom fan curve; repaste; a lower
+- [x] Options not taken, each argued on its own merits: custom fan curve; repaste; a lower
   sustained limit; `nix.settings.max-jobs` 2 versus 4; undervolting. The undervolting subsection
   must carry the full argument: availability on this board, the silent-wrong-result failure shape,
   why trusted build caches and `.olean` artifacts make that undetectable, what adequate validation
   would cost, and bounded payoff against unbounded downside. Statements about lake and Lean
   internals that the research did not verify against source are worded as such.
-- [ ] Verdict wording follows the gate: PASS states the adopted setting and the measured gain;
+- [x] Verdict wording follows the gate: PASS states the adopted setting and the measured gain;
   FAIL states that `performance` was measured and not adopted, with the figures; NOT RUN states a
   no-change verdict, names the profile comparison as the one untested lever, includes the
   procedure to run it, and does not claim `performance` was rejected on data.
-- [ ] Include the elevated-chassis trial as an untested zero-cost option with how to measure it.
-- [ ] Add a link to `docs/thermal-ceiling.md` in `docs/README.md` next to the existing
+- [x] Include the elevated-chassis trial as an untested zero-cost option with how to measure it.
+- [x] Add a link to `docs/thermal-ceiling.md` in `docs/README.md` next to the existing
   `ryzen-ai-300.md` entry (line 47 at the starting commit).
-- [ ] In `docs/resource-sampling.md`, correct the passage that reads the 99 C / 87% figure as an
+- [x] In `docs/resource-sampling.md`, correct the passage that reads the 99 C / 87% figure as an
   all-load thermal conclusion: state the figure as measured and point to `docs/thermal-ceiling.md`
   for the mechanism. State the current understanding only; no "previously" or "no longer" wording.
 - [ ] If Phase 3 landed an edit, check the comment block above the udev rules in
   `modules/system/power.nix` (line 134 at the starting commit, "can draw 45W+") against the
   measured 25 W and correct it only if this plan's measurements contradict it; otherwise leave the
-  file alone.
-- [ ] Check all three documents for task numbers, `specs/` paths, and draft-history wording.
+  file alone. *(deviation: skipped — conditional on Phase 3 editing `modules/system/power.nix`; it did not)*
+- [x] Check all three documents for task numbers, `specs/` paths, and draft-history wording.
 
 **Timing**: 1.25 hours
 
@@ -370,15 +370,34 @@ corrected here and the script added to this phase's touched files in the summary
   deferred to the orchestration close under `/orchestrate`; in a standalone run, execute it here
   and require exit 0.
 
+**Verification notes (this dispatch)**:
+- Full tier deferred to the batch stage per the dispatch's Batch Gate Deferral; `nix flake check`
+  was NOT run here.
+- Scoped discharge: `verify-touched.sh --task-dir ... docs/thermal-ceiling.md docs/README.md
+  docs/resource-sampling.md` ran twice and exited 1 both times. No map or class row reaches the
+  `docs/` paths (recorded OWED in `records/full-sweep-owed.jsonl`, deferred to the once-per-batch
+  close, not forgiven); the fallback set it ran reported agent-system suites failing (run 1 tail:
+  `test-common-lib.sh`, `test-lint-postflight-boundary.sh`,
+  `test-return-meta-status-vocabulary.sh`, `test-task-lookup-lib.sh`; `test-check-task-references.sh`,
+  `test-check-record-versioning.sh` and `test-record-version-patterns.sh` passed). Those suites
+  exercise `.claude/scripts/**`, which this task does not touch; they are reported, not waived.
+- `nix build --no-link` of `shellcheck`, `statix`, `deadnix`: exit 0 each. `nixfmt`: exit 1, sole
+  log line `./overlays/gradio-pillow.nix: not formatted` — a file another live session has staged
+  and is editing (`AM` in `git status`), outside this task's files. This task touched no `.nix`
+  file. *(deviation: the phase criterion "nixfmt exits 0" is not met on the shared tree for a
+  reason outside this task's territory)*
+- Wording grep over the two documents: no hit. Relative links resolve. Document verdict (no
+  change; profile comparison not run) matches `reports/ab-measurement.md` (NOT RUN).
+
 ## Testing & Validation
 
-- [ ] `nix flake check` exits 0 at the end of the task (orchestration close, or Phase 4 if standalone).
-- [ ] Sampler produces the new columns on hamsa; reporter handles both new and existing captures.
-- [ ] `reports/ab-measurement.md` states PASS, FAIL or NOT RUN, and the document's verdict agrees.
+- [ ] `nix flake check` exits 0 at the end of the task (orchestration close, or Phase 4 if standalone). *(deferred to the orchestration close; not run in this dispatch)*
+- [x] Sampler produces the new columns on hamsa; reporter handles both new and existing captures.
+- [x] `reports/ab-measurement.md` states PASS, FAIL or NOT RUN, and the document's verdict agrees.
 - [ ] If Phase 3 ran: hamsa's rendered udev rules select `performance` on AC, other hosts still
-  select `balanced`, and `nixos-rebuild build --flake .#hamsa` succeeds.
-- [ ] `/sys/firmware/acpi/platform_profile` reads `balanced` when the task's measurement work ends.
-- [ ] No task numbers or draft-history wording in `docs/`, `scripts/`, `modules/` or `hosts/` edits.
+  select `balanced`, and `nixos-rebuild build --flake .#hamsa` succeeds. *(not applicable — Phase 3 closed with exclusions)*
+- [x] `/sys/firmware/acpi/platform_profile` reads `balanced` when the task's measurement work ends.
+- [x] No task numbers or draft-history wording in `docs/`, `scripts/`, `modules/` or `hosts/` edits.
 
 ## Artifacts & Outputs
 

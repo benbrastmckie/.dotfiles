@@ -1,22 +1,95 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "started_at": "2026-11-30T23:03:44Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "phase_3_completed",
-    "details": "Closed with exclusions: gate NOT RUN, no Nix edit",
-    "phases_completed": 3,
-    "phases_total": 4
+  "summary": "Extended the resource sampler and reporter with package power, fan speed and per-core-class busy clock, and wrote docs/thermal-ceiling.md recording the mechanism (25 W and 15 W firmware clamps, two core classes) and a no-change verdict. The balanced-vs-performance A/B gate was NOT RUN because the host was loaded by other sessions (load1 34.8), so phase 3 closed with exclusions and no .nix file changed. Scoped checks: shellcheck/statix/deadnix green; nixfmt red solely on another session's overlays/gradio-pillow.nix; verify-touched exit 1 on agent-system fallback suites unrelated to the touched docs.",
+  "artifacts": [
+    {
+      "type": "implementation",
+      "path": "docs/thermal-ceiling.md",
+      "summary": "New rationale document: mechanism, evidence, no-change verdict, comparison procedure, options not taken"
+    },
+    {
+      "type": "implementation",
+      "path": "scripts/resource-sample.sh",
+      "summary": "Sampler with package power, fan RPM and per-class busy-thread clock columns"
+    },
+    {
+      "type": "implementation",
+      "path": "scripts/resource-report.sh",
+      "summary": "Reporter with header-name column lookup, per-class ceilings and time-at-plateau shares"
+    },
+    {
+      "type": "report",
+      "path": "specs/149_thermal_ceiling_optimization/reports/ab-measurement.md",
+      "summary": "A/B gate record: NOT RUN, preconditions, EPP confound, user-run procedure"
+    },
+    {
+      "type": "summary",
+      "path": "specs/149_thermal_ceiling_optimization/summaries/02_thermal-ceiling-summary.md",
+      "summary": "Implementation summary with verification results"
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Sampler and reporter now record package power and per-core-class clock; docs/thermal-ceiling.md records the 25 W / 15 W firmware-clamp mechanism and a measured no-change verdict, with the performance-profile comparison documented as an untested lever."
   },
+  "modified_files": [
+    "docs/README.md",
+    "docs/resource-sampling.md",
+    "docs/thermal-ceiling.md",
+    "scripts/resource-report.sh",
+    "scripts/resource-sample.sh",
+    "specs/149_thermal_ceiling_optimization/reports/ab-measurement.md",
+    "specs/149_thermal_ceiling_optimization/reports/capture-sampler-verify.csv",
+    "specs/149_thermal_ceiling_optimization/reports/capture-uncontrolled.csv"
+  ],
+  "memory_candidates": [],
+  "sapience_notes": [
+    {
+      "subject": "hamsa package power limits under the balanced platform profile",
+      "predicate": "measured fact is",
+      "value": "On hamsa (Framework 13, Ryzen AI 9 HX 370, BIOS 03.04, kernel 7.2.6) under platform_profile=balanced, package power (amdgpu hwmon power1_average) pins at 25 W under load and steps down to 15 W; in an 8.6-minute capture on 2026-11-30, 31 of 99 samples were at 25 W and 23 at 15 W. Sustained all-core load is power-clamped at 87-96 C, not temperature-limited.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "hamsa 15 W step-down trigger",
+      "predicate": "finding is",
+      "value": "Three observed 15 W episodes (57 s, 52 s, and one in a 60 s capture) each began right after temperature reached 95-96 C at 25 W and ended on return to 81-82 C. Consistent with a temperature-triggered step-down of about a minute; the trigger itself (amd-pmf, EC sensors, or a time budget) is not established and the evidence is under 10 minutes.",
+      "confidence": 0.6
+    },
+    {
+      "subject": "powerprofilesctl versus the Nix udev rule on hamsa",
+      "predicate": "measured fact is",
+      "value": "powerprofilesctl set performance works unprivileged on hamsa but changes two settings: platform_profile to performance AND energy_performance_preference from balance_performance to performance. The udev rule and init-power-profile unit in modules/system/power.nix write only /sys/firmware/acpi/platform_profile, so an A/B driven through powerprofilesctl does not measure what a config change would apply.",
+      "confidence": 0.9
+    },
+    {
+      "subject": "hamsa thermal-ceiling verdict",
+      "predicate": "decision is",
+      "value": "No change to modules/system/power.nix, modules/system/nix.nix or hosts/hamsa/default.nix. The balanced-vs-performance A/B was not run (host loaded by other sessions), so performance on AC is an untested lever with a 5% median wall-clock adoption threshold, not a rejected one. Undervolting is rejected on silent-wrong-result grounds; a fan curve cannot help because the fan already holds about 6200-6380 RPM in every sample. Rationale lives in docs/thermal-ceiling.md.",
+      "ko_type": "decision",
+      "confidence": 0.9
+    },
+    {
+      "subject": "Frequency-ceiling denominator on Zen 5 / Zen 5c parts",
+      "predicate": "correction is",
+      "value": "On the HX 370 only 8 of 24 threads have a 5.16 GHz cpuinfo_max_freq; the other 16 top out at 3.29 GHz, giving a 3.91 GHz all-thread mean ceiling. A 2.56 GHz all-CPU mean is 66% of ceiling, not 50%. scripts/resource-sample.sh now records busy-thread clock per class (busy_freq_hi_khz, busy_freq_lo_khz) because an all-CPU mean also averages idle cores.",
+      "confidence": 0.9
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796078467_2108bf",
+    "duration_seconds": 1196,
     "agent_type": "nix-implementation-agent",
     "delegation_depth": 1,
     "delegation_path": [
       "orchestrator",
       "implement",
       "nix-implementation-agent"
-    ]
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   },
+  "next_steps": "Batch close runs nix flake check (expect nixfmt red until the other session formats overlays/gradio-pillow.nix). User follow-up: run the profile comparison on a quiet machine per docs/thermal-ceiling.md.",
   "dispatch_seq": 3
 }
