@@ -1,19 +1,19 @@
 ---
-next_project_number: 149
+next_project_number: 150
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-11-26. Generated from state.json dependency graph.*
+*Updated 2026-11-30. Generated from state.json dependency graph.*
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148 | -- | nixos-config, nix-infrastructure, services, ... |
 | 2 | 117,120 | 77,124 | nixos-config, desktop |
-| 3 | 78 | 120 | desktop |
+| 3 | 78,149 | 117,120 | nixos-config, desktop |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -21,6 +21,7 @@ next_project_number: 149
 
 124 [PARTIAL] — Fix the battery-backstop wake-mark resume hook, which has...
   └─ 117 [PARTIAL] — Configure laptop lid-close to blank screen but not sleep...
+    └─ 149 [NOT STARTED] — Design and land a thermal-ceiling system optimization for...
 125 [PARTIAL] — Contain every Claude Code session in its own systemd user...
 126 [NOT STARTED] — Run the flake formatter over the whole tree and commit the...
 133 [NOT STARTED] — Conduct systematic research, both locally (audit current...
@@ -58,6 +59,17 @@ next_project_number: 149
 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
 
 ## Tasks
+
+### 149. Thermal ceiling optimization
+- **Status**: [NOT STARTED]
+- **Task Type**: nix
+- **Topic**: nixos-config
+- **Dependencies**: Task 117
+- **Research**: [149_thermal_ceiling_optimization/reports/01_thermal-ceiling-findings.md]
+
+**Description**: Design and land a thermal-ceiling system optimization for hamsa in modules/system/power.nix, modules/system/nix.nix and hosts/hamsa/default.nix, with the rationale recorded in docs/. Grounded in the seed report at specs/149_thermal_ceiling_optimization/reports/01_thermal-ceiling-findings.md, which measured 96 minutes of real Lean workload and found the machine thermally bound rather than CPU-, memory- or IO-bound: 99C peak, 87 percent of build intervals above 90C, mean clock pinned at 50 percent of the 5.16 GHz ceiling, and memory stall of 0.000 percent across 575 samples. Evaluate thermal remediation (fan curve, repaste, cooling stand, sustained power limit), concurrency tuning (max-jobs 2 versus 4 under a fixed power budget), and the two options the seed report rejects (platform_profile performance, undervolting) with undervolting's silent-miscompile risk to Lean build artifacts argued explicitly rather than assumed. A measured no-change verdict is an acceptable outcome, but must be recorded in docs/ rather than left implicit.
+
+---
 
 ### 148. Sapience client repo link update and verification
 - **Status**: [HOLD]

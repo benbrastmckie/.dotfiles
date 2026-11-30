@@ -1,6 +1,55 @@
 {
-  "next_project_number": 149,
+  "next_project_number": 150,
   "active_projects": [
+    {
+      "project_number": 149,
+      "project_name": "thermal_ceiling_optimization",
+      "status": "not_started",
+      "task_type": "nix",
+      "description": "Design and land a thermal-ceiling system optimization for hamsa in modules/system/power.nix, modules/system/nix.nix and hosts/hamsa/default.nix, with the rationale recorded in docs/. Grounded in the seed report at specs/149_thermal_ceiling_optimization/reports/01_thermal-ceiling-findings.md, which measured 96 minutes of real Lean workload and found the machine thermally bound rather than CPU-, memory- or IO-bound: 99C peak, 87 percent of build intervals above 90C, mean clock pinned at 50 percent of the 5.16 GHz ceiling, and memory stall of 0.000 percent across 575 samples. Evaluate thermal remediation (fan curve, repaste, cooling stand, sustained power limit), concurrency tuning (max-jobs 2 versus 4 under a fixed power budget), and the two options the seed report rejects (platform_profile performance, undervolting) with undervolting's silent-miscompile risk to Lean build artifacts argued explicitly rather than assumed. A measured no-change verdict is an acceptable outcome, but must be recorded in docs/ rather than left implicit.",
+      "topic": "nixos-config",
+      "dependencies": [
+        117
+      ],
+      "created": "2026-11-30T22:31:28Z",
+      "last_updated": "2026-11-30T22:34:15Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "thermal_ceiling_optimization",
+          "project_number": null,
+          "title": "Design and land a thermal-ceiling system optimization for hamsa in modules/system/power.nix, modules/system/nix.nix and hosts/hamsa/default.nix, with the rationale recorded in docs/. Grounded in the seed report at specs/149_thermal_ceiling_optimization/reports/01_thermal-ceiling-findings.md, which measured 96 minutes of real Lean workload and found the machine thermally bound rather than CPU-, memory- or IO-bound: 99C peak, 87 percent of build intervals above 90C, mean clock pinned at 50 percent of the 5.16 GHz ceiling, and memory stall of 0.000 percent across 575 samples. Evaluate thermal remediation (fan curve, repaste, cooling stand, sustained power limit), concurrency tuning (max-jobs 2 versus 4 under a fixed power budget), and the two options the seed report rejects (platform_profile performance, undervolting) with undervolting's silent-miscompile risk to Lean build artifacts argued explicitly rather than assumed. A measured no-change verdict is an acceptable outcome, but must be recorded in docs/ rather than left implicit."
+        },
+        "verdict_counts": {
+          "covered-by-closed": 1,
+          "overlaps-open": 1,
+          "scope-blind": 116
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 117,
+            "project_name": "laptop_lid_close_no_sleep_headless",
+            "shared_paths": [
+              "modules/system/power.nix"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.010266346409138715
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 116
+      },
+      "artifacts": [
+        {
+          "path": "specs/149_thermal_ceiling_optimization/reports/01_thermal-ceiling-findings.md",
+          "type": "report",
+          "summary": "seed report: 96 min measured capture showing hamsa is thermally bound"
+        }
+      ]
+    },
     {
       "project_number": 148,
       "project_name": "sapience_client_repo_link_update_and_verification",
