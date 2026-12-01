@@ -22,10 +22,21 @@
 _final: prev: {
   python3 = prev.python3.override {
     packageOverrides = _pySelf: pySuper: {
+      # The `// { inherit (pySuper.gradio) override; }` is load-bearing, not tidying.
+      # gradio's own `passthru.sans-reverse-dependencies` calls `gradio.override` on the
+      # package set's `gradio` -- that is, on this overridden one -- and the result of
+      # `overridePythonAttrs` here has no `override` attribute, so evaluating gradio at all
+      # fails with "attribute 'override' missing". Re-attaching the original restores it.
+      # That variant is built without the relaxed bound, which is harmless: it sets
+      # `doInstallCheck = false`, so pythonRuntimeDepsCheckHook never runs on it.
       # deadnix: skip
-      gradio = pySuper.gradio.overridePythonAttrs (old: {
-        pythonRelaxDeps = (old.pythonRelaxDeps or [ ]) ++ [ "pillow" ];
-      });
+      gradio =
+        (pySuper.gradio.overridePythonAttrs (old: {
+          pythonRelaxDeps = (old.pythonRelaxDeps or [ ]) ++ [ "pillow" ];
+        }))
+        // {
+          inherit (pySuper.gradio) override;
+        };
     };
   };
 }

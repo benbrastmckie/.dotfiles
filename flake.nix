@@ -13,6 +13,11 @@
     # both features and change the command tree. Move it only once the email wrappers in
     # modules/home/email/agent-tools/ are ported to the newer CLI.
     nixpkgs-himalaya.url = "github:NixOS/nixpkgs/567a49d1913ce81ac6e9582e3553dd90a955875f";
+    # Frozen on purpose, same as nixpkgs-himalaya above: an exact revision `nix flake update`
+    # cannot move. It exists only to supply `zotero` (overlays/zotero-pin.nix) from the last
+    # revision whose Firefox ESR base compiles; current nixos-26.05 cannot build
+    # firefox-esr-140 at all. Same zotero version, so nothing user-visible differs.
+    nixpkgs-zotero.url = "github:NixOS/nixpkgs/1e8bc658fc985ef27ccd66d107d767b32bb7ef98";
     # NOTE: this input floats on leanprover/lean4's default branch and is NOT the toolchain
     # source for the Comparator proof-verification packaging (packages/comparator.nix,
     # packages/lean-toolchain-bin.nix). That packaging fetches a specific, pinned release
@@ -63,6 +68,7 @@
       nixpkgs,
       nixpkgs-unstable,
       nixpkgs-himalaya,
+      nixpkgs-zotero,
       home-manager,
       niri,
       lectic,
@@ -89,6 +95,9 @@
         };
       };
 
+      # Declared ahead of pkgs-rocm because that instance consumes it; see the note there.
+      gradioPillowOverlay = import ./overlays/gradio-pillow.nix;
+
       # A second nixpkgs instance with ROCm as the build default, for the one consumer that
       # needs torch, torchaudio and torchcodec to agree on a single ROCm torch
       # (overlays/voxcpm-rocm.nix explains why `torchWithRocm` alone cannot do that).
@@ -104,6 +113,11 @@
           allowUnfree = true;
           rocmSupport = true;
         };
+        # The sole exception to the "no overlays" rule above: gradioPillowOverlay is
+        # self-contained -- it curries no package set and references nothing outside the
+        # fixed point -- so it cannot re-enter the cycle this instance exists to avoid.
+        # Without it `voxcpm`'s python env fails to build at all. See the overlay's header.
+        overlays = [ gradioPillowOverlay ];
       };
 
       # Import overlays from dedicated files
@@ -113,6 +127,8 @@
       pythonPackagesOverlay = import ./overlays/python-packages.nix;
       # himalaya-pin overlay is curried: it needs the frozen package set partially applied
       himalayaPinOverlay = import ./overlays/himalaya-pin.nix nixpkgs-himalaya.legacyPackages.${system};
+      # zotero-pin overlay is curried the same way, with its own frozen package set
+      zoteroPinOverlay = import ./overlays/zotero-pin.nix nixpkgs-zotero.legacyPackages.${system};
       # voxcpm-rocm overlay is curried the same way, with the rocmSupport package set above
       voxcpmRocmOverlay = import ./overlays/voxcpm-rocm.nix pkgs-rocm;
 
@@ -127,6 +143,7 @@
           unstablePackagesOverlay
           pythonPackagesOverlay
           himalayaPinOverlay
+          zoteroPinOverlay
           voxcpmRocmOverlay
         ];
       };
