@@ -269,38 +269,45 @@ code live out of the mutable checkout, starts at login, and restarts on failure.
 
 ---
 
-### Phase 2: The Embedder Environment and Its ONNX Models [NOT STARTED]
+### Phase 2: The Embedder Environment and Its ONNX Models [COMPLETED]
 
 **Goal**: `~/.sapience/sf1/embed-venv/bin/python` exists, can run the index server under `-I`, and
 the three quantized ONNX models are present under `~/.sapience/sf1/embed-models`.
 
 **Tasks**:
 
-- [ ] Create `packages/sf1-embed-python.nix`: a `python3.withPackages` environment with `numpy`,
+- [x] Create `packages/sf1-embed-python.nix`: a `python3.withPackages` environment with `numpy`,
       `onnxruntime`, `tokenizers` and `huggingface-hub`. Comment that it is deliberately
       torch-free, matching `setup-embed.sh`'s own stated design, because `local_index.py:116`
       spawns the index server on this interpreter.
-- [ ] Register it in `overlays/unstable-packages.nix` as `sf1-embed-python`.
-- [ ] In `modules/home/services/sf1-local-memory.nix`, materialize the interpreter declaratively:
+- [x] Register it in `overlays/unstable-packages.nix` as `sf1-embed-python`.
+- [x] In `modules/home/services/sf1-local-memory.nix`, materialize the interpreter declaratively:
       `home.file` placing a store symlink to `${pkgs.sf1-embed-python}/bin/python` at
       `.sapience/sf1/embed-venv/bin/python`. Comment why no real venv is needed (a nixpkgs
       environment's `bin/python` resolves its own `site-packages` through a foreign-path symlink
       and under `-I`) and why the default path is used rather than an `SF1_EMBED_*` override from
       `sf1-dev` (the daily `sf1` profile reads the same path, so provisioning is shared and the
       multi-hundred-megabyte model download happens once).
-- [ ] Add a `systemd.user.services.sf1-embed-models` oneshot to the same module:
+- [x] Add a `systemd.user.services.sf1-embed-models` oneshot to the same module:
       `Type = "oneshot"`, `RemainAfterExit = true`, `Restart = "on-failure"` with a
       `RestartSec`, `Install.WantedBy = [ "default.target" ]`, running
       `${pkgs.sf1-embed-python}/bin/python` over a `huggingface_hub.snapshot_download` call for
       each of the three repos with the same `allow_patterns` list `setup-embed.sh` uses, into
       `${cfg.embedHome}/embed-models/<name>`. Skip any model whose directory already holds its
-      files, so a re-run is a no-op.
-- [ ] Record in the module's comments why this is a oneshot unit rather than a `home.activation`
+      files, so a re-run is a no-op. *(deviation: altered — the oneshot's `ExecStart` is a
+      `writeShellScript` wrapper around the python snapshot-download call rather than a bare
+      `${pkgs.sf1-embed-python}/bin/python -c ...` one-liner, to export `SF1_EMBED_MODELS_ROOT`
+      and `mkdir -p` the root first; folded into the module's existing `systemd.user = { services
+      = { ... }; };` tree alongside `sf1-local-store` rather than reopening `systemd.user.services`
+      as a second dotted path, per Phase 1's statix note)*
+- [x] Record in the module's comments why this is a oneshot unit rather than a `home.activation`
       step (a rebuild must not block on, or fail from, a multi-hundred-megabyte network fetch) and
       rather than a fixed-output derivation (a HuggingFace snapshot filtered by `allow_patterns`
       has no single stable hash, and per-file hashes would need re-pinning on every upstream
       change).
-- [ ] Apply the configuration and let the oneshot run.
+- [x] Apply the configuration and let the oneshot run. *(completed — all three models fetched on
+      the first run, completing in roughly 5 seconds; `systemctl --user show -p Result
+      sf1-embed-models` reports `success`)*
 
 **Timing**: 2 hours
 
@@ -315,6 +322,9 @@ the three quantized ONNX models are present under `~/.sapience/sf1/embed-models`
 `allow_patterns` `['tokenizer*', '*config*.json', 'special_tokens*', 'onnx/model_quantized*']`.
 Confirm by re-reading that script in the checkout at implementation time — it is mutable and may
 have moved since this plan was written — and reconcile any difference before hardcoding the list.
+**Confirmed at implementation time (2026-12-05)**: `sf1-v2/bin/setup-embed.sh` in the checkout
+still names exactly these three repos and this exact `allow_patterns` list, unchanged from the
+plan's own text — no reconciliation was needed.
 
 **Files to modify**:
 

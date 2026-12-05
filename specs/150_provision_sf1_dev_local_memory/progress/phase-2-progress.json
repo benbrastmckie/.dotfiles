@@ -1,0 +1,11 @@
+{
+  "phase": 2,
+  "phase_name": "The Embedder Environment and Its ONNX Models",
+  "started_at": "2026-12-05T07:30:00Z",
+  "last_updated": "2026-12-05T07:30:00Z",
+  "objectives": [
+    {"id": 1, "description": "The Embedder Environment and Its ONNX Models — file changes", "status": "completed", "files_touched": ["packages/sf1-embed-python.nix", "overlays/unstable-packages.nix", "modules/home/services/sf1-local-memory.nix"]}
+  ],
+  "current_objective": 1,
+  "handoff_count": 0
+}
