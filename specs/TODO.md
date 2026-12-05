@@ -11,7 +11,7 @@ next_project_number: 151
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148,150 | -- | nixos-config, nix-infrastructure, services, ... |
+| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148 | -- | nixos-config, nix-infrastructure, services, ... |
 | 2 | 117,120 | 77,124 | nixos-config, desktop |
 | 3 | 78 | 120 | desktop |
 
@@ -56,12 +56,11 @@ next_project_number: 151
 ### Sapience
 
 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
-150 [IMPLEMENTING] — Bring the local memory that sf1-dev (packages/sf1-dev.nix)...
 
 ## Tasks
 
 ### 150. Provision sf1 dev local memory
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: nix
 - **Topic**: sapience
 - **Dependencies**: None

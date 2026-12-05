@@ -1,16 +1,95 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-12-04T23:11:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "nix-implementation-agent started, parsing delegation context and plan"
+  "status": "implemented",
+  "summary": "Provisioned sf1-dev's local memory declaratively across all 6 plan phases: a Nix-built REST KO store and a torch-free embedder environment, with engram's own code read live from the mutable sf1-engine checkout through a site-packages symlink. SF1_ENGINE_PY now redirects real sessions and the plugin test suite to a complete engine python, eliminating every ModuleNotFoundError the suite previously hit; one real paid morning-brief build succeeded, so SF1_BRIEF no longer forces off. Two phases (3 and 6) closed COMPLETED WITH EXCLUSIONS for a single, fully evidenced root cause -- engram-api 5.6.0 implements no /changes route the local index's sync depends on -- reported honestly rather than claimed.",
+  "artifacts": [
+    {
+      "type": "implementation",
+      "path": "packages/sf1-engine-python.nix",
+      "summary": "New; the engine Python environment, deps from Nix, engram's own code read live from the checkout via a site-packages symlink"
+    },
+    {
+      "type": "implementation",
+      "path": "packages/sf1-embed-python.nix",
+      "summary": "New; the deliberately torch-free embedder environment"
+    },
+    {
+      "type": "implementation",
+      "path": "modules/home/services/sf1-local-memory.nix",
+      "summary": "New; the sf1-local-store and sf1-embed-models systemd.user units, plus the embedder interpreter home.file symlink"
+    },
+    {
+      "type": "implementation",
+      "path": "packages/sf1-dev.nix",
+      "summary": "Exports SF1_ENGINE_PY; python3 in runtimeInputs; SF1_BRIEF=off default dropped after one real brief build succeeded"
+    },
+    {
+      "type": "implementation",
+      "path": "docs/sf1-dev-memory.md",
+      "summary": "New; durable design record of the arrangement, the accepted version gap, and the measured outcomes"
+    },
+    {
+      "type": "plan",
+      "path": "specs/150_provision_sf1_dev_local_memory/plans/01_provision-sf1-dev-memory.md",
+      "summary": "All 6 phases annotated complete or completed-with-exclusions, with per-phase evidence tables"
+    },
+    {
+      "type": "summary",
+      "path": "specs/150_provision_sf1_dev_local_memory/summaries/01_provision-sf1-dev-memory-summary.md",
+      "summary": "Full implementation summary"
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Provisioned sf1-dev's local KO store and embedder declaratively via two Nix Python environments with engram's code read live from the mutable checkout; both systemd.user units are active, enabled, and survive a from-clean re-apply. SF1_ENGINE_PY redirect verified against the real plugin suite (876 tests, 846 pass, 0 ModuleNotFoundError); SF1_BRIEF=off dropped after one real brief build succeeded. The embedder+index half of the acceptance criterion is structurally unreachable on this host (engram-api 5.6.0 lacks a /changes route) and is reported as a decided, evidenced exclusion rather than fixed or hidden."
   },
+  "modified_files": [
+    "docs/README.md",
+    "docs/sf1-dev-memory.md",
+    "home.nix",
+    "modules/home/default.nix",
+    "modules/home/services/sf1-local-memory.nix",
+    "overlays/unstable-packages.nix",
+    "packages/sf1-dev.nix",
+    "packages/sf1-embed-python.nix",
+    "packages/sf1-engine-python.nix"
+  ],
   "metadata": {
     "session_id": "sess_1796448054_1aea0d",
     "agent_type": "nix-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "nix-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "nix-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   },
-  "dispatch_seq": 3
+  "dispatch_seq": 3,
+  "next_steps": "A person should perform the live reboot confirmation this dispatch could not run (systemctl --user is-enabled and the default.target.wants symlinks already confirm the mechanical proxy). Closing the embedder+index gap means either engram's 6.7.6 wheel landing externally, or a /changes route being added to the checkout's own engram-api -- neither is scoped here.",
+  "sapience_notes": [
+    {
+      "subject": "Nix python3.sitePackages already includes lib/",
+      "value": "python3.sitePackages evaluates to \"lib/python3.13/site-packages\" (the leading lib/ is already included). A runCommand symlink target written as \"$out/lib/${python3.sitePackages}/<module>\" silently doubles the prefix to lib/lib/..., so python3.withPackages installs the path but `import <module>` fails with ModuleNotFoundError even though the derivation builds successfully with no error. The correct target is \"$out/${python3.sitePackages}/<module>\"."
+    },
+    {
+      "subject": "python3.withPackages accepts a non-buildPythonPackage derivation as a module",
+      "value": "A plain pkgs.runCommand output is accepted by python3.withPackages (ps: [ ... myRunCommandOutput ]) as long as it carries passthru = { pythonModule = python3; requiredPythonModules = [ ]; }. Verified against nixpkgs' own python-packages-base.nix: hasPythonModule checks only `drv.pythonModule == python`, and requiredPythonModules recurses on that same passthru field -- there is no requirement that the derivation itself be built via buildPythonPackage. This is the mechanism that lets a live symlink into a mutable, non-Nix-store checkout participate in an ordinary Nix python environment."
+    },
+    {
+      "subject": "A nixpkgs python env's bin/python resolves site-packages through a foreign-path symlink and under -I",
+      "value": "Placing a bare store symlink (via home.file) at a third-party tool's hardcoded venv path (e.g. ~/.sapience/sf1/embed-venv/bin/python -> a nixpkgs python3.withPackages environment's bin/python) is a complete substitute for a real venv, including under python's -I isolated-mode flag. sys.prefix resolution follows the symlink to the real store environment, so site-packages is found correctly even though the invocation path is nowhere under that store path. No python3.12, no pip, and no activation script are needed."
+    },
+    {
+      "subject": "sapience_lab_mcp.py's require_engine() crashes Store() construction unconditionally on a kwargs mismatch",
+      "value": "In the sf1-engine checkout, Store.__init__ -> engine(lab) -> require_engine(eng) inspects engram.server.ko_write's signature via inspect.signature and raises LabGuardError immediately if event_date/no_cross_supersede are missing -- before any operation is attempted, not lazily on first write. Empirically reproduced: `SF1_LAB_STORE_DIR=<tmp> python -I sapience_lab_mcp.py --worker` crashes at startup against engram 5.6.0 with zero input processed. Any test or session component that constructs a Store or spawns this script as a worker/MCP-server subprocess fails for this one reason, with symptoms ranging from a hard crash to a silently-degraded (caught-and-nulled) MCP preload -- a single root cause masquerading as many distinct symptoms."
+    },
+    {
+      "subject": "sf1-engine's local_index.py structurally depends on a /changes REST endpoint engram-api 5.6.0 does not implement",
+      "value": "local_index.py's fetch_live() -- the hybrid index's only source of its live KO row set -- calls LocalStore.get(\"/changes\", ...) unconditionally; the checkout's own docs/memory-store.md documents this as by-design (\"local_index.py: Reads only /changes and /list\"). engram-api 5.6.0's full do_GET/do_POST route dispatch (mcp-ko-server/src/engram/api.py) implements no /changes or /v1/changes route at all (confirmed by reading every case; a repo-wide grep for \"changes\" across api.py and server.py returns zero matches). This makes the index's hybrid state permanently unreachable against this engram version, independent of KO count, wait time, or model availability -- a previously undocumented facet of the known engram 5.6.0-vs-6.7.6 version gap (issue #26), distinct from the already-known ko_write kwargs facet."
+    },
+    {
+      "subject": "sf1-engine's picker (sapience_pick.py) is architecturally independent of the engram Python package",
+      "value": "Unlike local_index.py and sapience_lab_mcp.py, sapience_pick.py never imports engram.server; it reads the lab ko.db directly over read-only sqlite3 (file:...?mode=ro). This means fixing the engram-version-gap failures in the SF-1 plugin test suite (ModuleNotFoundError, LabGuardError) does not touch the picker's own behavior at all -- its test failures (test/pickerrace1105.test.ts, 7 of 27 in a measured re-run) are independent of SF1_ENGINE_PY and trace to the picker's handling of a deliberately partial/migrating sqlite schema instead."
+    }
+  ]
 }

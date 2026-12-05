@@ -1,15 +1,27 @@
 {
-  "status": "planned",
-  "dispatch_seq": 2,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "phase": "implement",
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Wrote a 6-phase, 9.5-hour plan for provisioning the sf1-dev local memory declaratively. It adopts the research report's two core decisions (Nix-built dependency environments; engram's code left in the mutable checkout) but replaces the report's PYTHONPATH mechanism with a site-packages symlink, because the index server and health check are spawned with python's -I flag, which ignores PYTHONPATH. Two design assumptions were tested empirically at plan time rather than assumed: a nixpkgs python env resolves its site-packages both under -I and through a foreign-path symlink, and the engram symlink chain terminates at the mutable checkout (version 5.6.0 read live). A mechanism neither the task description nor the research report accounted for is now a dedicated phase: an empty KO store cannot reach the stated acceptance criterion, because the index returns ready:false on an empty row set and the doctor requires index mode 'hybrid'.",
+  "plan_markers_verified": true,
+  "summary": "Provisioned sf1-dev's local memory declaratively: a REST KO store and a torch-free embedder, both Nix-built, with engram's own code read live from the mutable sf1-engine checkout through a site-packages symlink. Both systemd.user units are active/enabled and survive a from-clean re-apply; SF1_ENGINE_PY now redirects real sessions and the plugin suite to the complete engine python, eliminating every prior ModuleNotFoundError; the morning brief was exercised once (a real paid call) and succeeded, so SF1_BRIEF no longer forces off. Two phases (3 and 6) close COMPLETED WITH EXCLUSIONS for one fully evidenced, non-revisitable root cause: engram-api 5.6.0 implements no /changes route that the local index's live-row sync depends on, so the embedder+index half of the acceptance criterion is structurally unreachable on this host and is reported honestly rather than claimed.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/150_provision_sf1_dev_local_memory/plans/01_provision-sf1-dev-memory.md",
-      "summary": "Six sequential phases: engine python env plus KO store unit; torch-free embedder env plus ONNX model oneshot; store seeding to reach a hybrid index; SF1_ENGINE_PY redirect plus plugin-suite re-run; conditional SF1_BRIEF gate; durability verification and a docs/ record."
+      "summary": "All 6 phases annotated complete (4) or completed-with-exclusions (2), each with a Reasoned Exclusions table or Residual Failure Classification as evidence."
+    },
+    {
+      "type": "summary",
+      "path": "specs/150_provision_sf1_dev_local_memory/summaries/01_provision-sf1-dev-memory-summary.md",
+      "summary": "Full implementation summary: what changed, decisions, plan deviations, impacts, follow-ups."
+    },
+    {
+      "type": "implementation",
+      "path": "docs/sf1-dev-memory.md",
+      "summary": "Durable design record: the two Python environments, the version gap and what it blocks, the morning-brief fix, durability."
     }
   ]
 }

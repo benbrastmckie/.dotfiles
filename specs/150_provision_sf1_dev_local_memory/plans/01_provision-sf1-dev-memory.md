@@ -1,7 +1,7 @@
 # Implementation Plan: Task #150
 
 - **Task**: 150 - Provision the SF-1 dev local memory (KO store and embedder) for sf1-dev
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/150_provision_sf1_dev_local_memory/reports/01_provision-sf1-dev-memory.md
