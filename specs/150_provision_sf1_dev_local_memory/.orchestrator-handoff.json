@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "dispatch_seq": 2,
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Wrote a 6-phase, 9.5-hour plan for provisioning the sf1-dev local memory declaratively. It adopts the research report's two core decisions (Nix-built dependency environments; engram's code left in the mutable checkout) but replaces the report's PYTHONPATH mechanism with a site-packages symlink, because the index server and health check are spawned with python's -I flag, which ignores PYTHONPATH. Two design assumptions were tested empirically at plan time rather than assumed: a nixpkgs python env resolves its site-packages both under -I and through a foreign-path symlink, and the engram symlink chain terminates at the mutable checkout (version 5.6.0 read live). A mechanism neither the task description nor the research report accounted for is now a dedicated phase: an empty KO store cannot reach the stated acceptance criterion, because the index returns ready:false on an empty row set and the doctor requires index mode 'hybrid'.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/150_provision_sf1_dev_local_memory/plans/01_provision-sf1-dev-memory.md",
+      "summary": "Six sequential phases: engine python env plus KO store unit; torch-free embedder env plus ONNX model oneshot; store seeding to reach a hybrid index; SF1_ENGINE_PY redirect plus plugin-suite re-run; conditional SF1_BRIEF gate; durability verification and a docs/ record."
+    }
+  ]
+}

@@ -1,20 +1,30 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/150_provision_sf1_dev_local_memory/reports/01_provision-sf1-dev-memory.md",
-      "summary": "Research on provisioning sf1-dev's local KO store and embedder: recommends a Nix-built Python dependency environment with engram's own code read live from the mutable checkout via PYTHONPATH, root-causes all 27 failing opencode-plugin tests to one missing-engram-module cause, and documents an external engram version gap (5.6.0 vendored vs 6.7.6 expected) as a non-blocking risk."
+      "type": "plan",
+      "path": "specs/150_provision_sf1_dev_local_memory/plans/01_provision-sf1-dev-memory.md",
+      "summary": "Six-phase, 9.5-hour plan provisioning the sf1-dev local KO store and embedder declaratively via two Nix python environments, with engram's code read live from the mutable checkout through a site-packages symlink."
     }
   ],
-  "next_steps": "Run /orchestrate 150 to create an implementation plan from this research.",
-  "dispatch_seq": 1,
+  "next_steps": "Run /orchestrate 150 to execute the plan",
   "metadata": {
     "session_id": "sess_1796448054_1aea0d_150",
-    "agent_type": "nix-research-agent",
-    "duration_seconds": 1800,
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "nix-research-agent"],
-    "findings_count": 5
-  }
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 9.5,
+    "dependency_waves": 6
+  },
+  "memory_candidates": [
+    {
+      "content": "When a Nix-built python environment must supply dependencies for code that stays in a mutable checkout, PYTHONPATH is unusable if any consumer spawns python with -I (isolated mode implies -E, so PYTHONPATH is ignored). The working mechanism is a runCommand whose output holds lib/${python.sitePackages}/<module> as an absolute symlink to the checkout, carrying passthru = { pythonModule = python3; requiredPythonModules = []; } so python3.withPackages accepts it. Verified: import succeeds under -I, the module's version is read live from the checkout, and the environment's bin/python also resolves its own site-packages when invoked through a symlink at a foreign path (sys.prefix resolves through the symlink). This makes a declarative home.file store symlink a complete substitute for a real venv at a third-party tool's hardcoded venv path.",
+      "category": "PATTERN",
+      "source_artifact": "specs/150_provision_sf1_dev_local_memory/plans/01_provision-sf1-dev-memory.md",
+      "confidence": 0.88,
+      "suggested_keywords": ["nix", "python", "withPackages", "mutable-checkout", "isolated-mode", "site-packages-symlink"]
+    }
+  ],
+  "dispatch_seq": 2
 }

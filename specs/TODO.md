@@ -56,16 +56,17 @@ next_project_number: 151
 ### Sapience
 
 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
-150 [RESEARCHED] — Bring the local memory that sf1-dev (packages/sf1-dev.nix)...
+150 [PLANNED] — Bring the local memory that sf1-dev (packages/sf1-dev.nix)...
 
 ## Tasks
 
 ### 150. Provision sf1 dev local memory
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: nix
 - **Topic**: sapience
 - **Dependencies**: None
 - **Research**: [150_provision_sf1_dev_local_memory/reports/01_provision-sf1-dev-memory.md]
+- **Plan**: [150_provision_sf1_dev_local_memory/plans/01_provision-sf1-dev-memory.md]
 
 **Description**: Bring the local memory that `sf1-dev` (packages/sf1-dev.nix) runs on to a working state on this NixOS host, declaratively.
 
