@@ -6,13 +6,19 @@
 #
 # The Anthropic key is read at run time from the sops-nix secret (modules/system/secrets.nix)
 # into this one process's environment, so it reaches neither the Nix store, argv, nor shell
-# history. bun and the engine Python come from the OpenCode pin the launcher resolves itself
-# (SF1_OPENCODE_ROOT, default ~/coretx-worktrees/sf1-opencode), which stays outside Nix.
+# history. bun comes from the OpenCode pin the launcher resolves itself (SF1_OPENCODE_ROOT,
+# default ~/coretx-worktrees/sf1-opencode), which stays outside Nix. The engine Python is
+# SF1_ENGINE_PY below, from sf1-engine-python (packages/sf1-engine-python.nix) -- the launcher's
+# own OpenCode-pinned default, ~/coretx-worktrees/sf1-opencode/lab/venv/bin/python, stays
+# incomplete by design (it has no engram installed), so without this export the picker and the
+# archive writer fail on `from engram import server` even when `sf1-dev doctor`'s own lines read
+# `ok`.
 #
 # Overrides (all optional):
 #   SF1_DEV_CHECKOUT   the sf1-engine checkout   (default ~/Projects/Sapience/sf1-engine)
 #   SF1_DEV_KEY_FILE   the Anthropic key file    (default /run/secrets/anthropic_api_key)
-#   SF1_TASK_WORKFLOW, SF1_WORK_TO_CC, SF1_SHADOW, SF1_PICKER, SF1_BRIEF   an explicit value wins
+#   SF1_TASK_WORKFLOW, SF1_WORK_TO_CC, SF1_SHADOW, SF1_PICKER, SF1_BRIEF, SF1_ENGINE_PY
+#     an explicit value wins
 #
 # SF1_WORK_TO_CC, SF1_SHADOW and SF1_PICKER default to off here because the launcher's daily
 # profile turns them on, and a Claude Code worker started that way would inherit the API key.
@@ -20,10 +26,18 @@
 # SF1_BRIEF defaults to off because the launcher builds the morning brief by spawning
 # /usr/bin/python3, a path NixOS does not have; the failed spawn is unhandled and kills the
 # launcher at startup.
+#
+# Note: SF1_ENGINE_PY's default below binds to sf1-engine-python's own default checkout
+# (~/Projects/Sapience/sf1-engine), not to whatever SF1_DEV_CHECKOUT is set to at run time --
+# the engram symlink's target is a Nix build-time input (packages/sf1-engine-python.nix), while
+# SF1_DEV_CHECKOUT is a shell-level override read here at run time. Pointing both at a moved
+# checkout needs a rebuild of sf1-engine-python (or modules/home/services/sf1-local-memory.nix's
+# `checkout` module option, for the store unit's own copy of the same environment).
 {
   writeShellApplication,
   nodejs_24,
   git,
+  sf1-engine-python,
 }:
 
 writeShellApplication {
@@ -54,6 +68,7 @@ writeShellApplication {
     export SF1_SHADOW="''${SF1_SHADOW:-off}"
     export SF1_PICKER="''${SF1_PICKER:-off}"
     export SF1_BRIEF="''${SF1_BRIEF:-off}"
+    export SF1_ENGINE_PY="''${SF1_ENGINE_PY:-${sf1-engine-python}/bin/python}"
 
     exec bash "$launcher" "$@"
   '';

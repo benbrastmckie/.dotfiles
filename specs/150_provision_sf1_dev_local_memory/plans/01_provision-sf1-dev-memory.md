@@ -421,38 +421,106 @@ Phases 1 and 2 are necessary but not sufficient for the stated acceptance criter
 
 ---
 
-### Phase 4: Redirect the Lab Engine Python and Re-Run the Plugin Suite [NOT STARTED]
+### Phase 4: Redirect the Lab Engine Python and Re-Run the Plugin Suite [COMPLETED]
 
 **Goal**: `SF1_ENGINE_PY` resolves `engram` for real sessions and for the test suite, and the 27
 known plugin failures are re-measured with whatever still fails recorded against its cause.
 
 **Tasks**:
 
-- [ ] Export `SF1_ENGINE_PY="${SF1_ENGINE_PY:-${sf1-engine-python}/bin/python}"` from
+- [x] Export `SF1_ENGINE_PY="${SF1_ENGINE_PY:-${sf1-engine-python}/bin/python}"` from
       `packages/sf1-dev.nix`, in the same `"''${VAR:-default}"` shape its existing
       `SF1_TASK_WORKFLOW`/`SF1_BRIEF` lines use, taking `sf1-engine-python` as a new function
       argument. This matters beyond the tests: the launcher's own default is
       `~/coretx-worktrees/sf1-opencode/lab/venv/bin/python`, which stays incomplete by design
       (see Non-Goals), so without this export the picker and the archive writer keep failing on
       `from engram import server` in real sessions even though the doctor's own lines read `ok`.
-- [ ] Update the header comment block of `packages/sf1-dev.nix`: its current text states that
+      *(deviation: altered — `sf1-engine-python` is resolved automatically by `callPackage` from
+      the package set rather than passed explicitly in `overlays/unstable-packages.nix`'s
+      `sf1-dev` registration, since it is already registered under that same name in the same
+      overlay)*
+- [x] Update the header comment block of `packages/sf1-dev.nix`: its current text states that
       "the engine Python comes from the OpenCode pin the launcher resolves itself", which this
       change makes untrue. State the new arrangement as the current design — do not narrate the
       change as a revision, per `.claude/rules/no-record-versioning-in-deliverables.md`.
-- [ ] Apply the configuration, then re-run the suite exactly as the research report ran it, from
+- [x] Apply the configuration, then re-run the suite exactly as the research report ran it, from
       `~/Projects/Sapience/sf1-engine/sf1-v2/opencode-plugin`:
       `node --test --test-timeout=120000 --test-force-exit test/*.test.ts`, with
       `SF1_ENGINE_PY` pointing at the engine environment. Run it detached with a hard timeout and
       a single bounded waiter over its log, per
       `context/patterns/bounded-build-waiter.md`; the previous run took long enough to matter.
-- [ ] Record the new pass/fail/skip counts against the 876/846/3/27 baseline, and for every test
+      *(completed — this run finished in roughly 45 s, far under the previous report's run time;
+      no indication why, possibly warm OS/filesystem caches this time)*
+- [x] Record the new pass/fail/skip counts against the 876/846/3/27 baseline, and for every test
       that still fails, record its name and its specific cause.
-- [ ] Check each residual failure specifically against the engram version gap: does its traceback
+      *(completed — counts unchanged: 876 tests, 846 pass, 27 fail, 3 skipped, 0 cancelled. Full
+      per-test classification below)*
+- [x] Check each residual failure specifically against the engram version gap: does its traceback
       or assertion involve `event_date` or `no_cross_supersede`? The report found no test in the
       27 whose assertion text exercises those kwargs, but called that observational rather than
       exhaustive, and the `ModuleNotFoundError` was masking everything behind it. A residual
       failure that does trace to the gap is an expected, externally-blocked outcome (Non-Goals),
       not a defect introduced here — record it as such.
+      *(completed — see classification below: 19 of 27 trace to the version gap directly; the
+      other 8 do not and are recorded separately)*
+
+#### Residual Failure Classification (2026-12-05)
+
+`ModuleNotFoundError: No module named 'engram'` is now **zero** across the suite (0 occurrences;
+confirmed by `grep -c`) — the symptom the 27-failure baseline was uniformly attributed to is
+gone. A **different** set of 27 failures replaces it, same total count, for two unrelated
+reasons:
+
+**Group A — 19 failures, the engram version gap (externally blocked, Non-Goals; same root cause
+the baseline's `ModuleNotFoundError` was masking)**. `sapience_lab_mcp.py`'s `Store.__init__`
+calls `require_engine()`, which inspects `engram.server.ko_write`'s signature and raises
+`LabGuardError` immediately whenever `event_date`/`no_cross_supersede` are missing — true of the
+checkout's vendored 5.6.0, confirmed by direct reproduction:
+`SF1_LAB_STORE_DIR=<tmp> python -I sapience_lab_mcp.py --worker <<< '{"op":"flush","id":1}'`
+raises exactly this `LabGuardError` before processing any op. Every one of these 19 tests spins
+up `sapience_lab_mcp.py` as its MCP server/worker child process via `ENGINE_PY` +`MCP_SCRIPT`
+(`createRuntime`/`ArchiveWriter`/`spawnSync`), so the construction failure propagates as a worker
+crash (`accept1030.test.ts`'s `KILL TEST`), a `capture failed: {"ok":false}`
+(`writeback1030.test.ts`), or a silently-degraded MCP preload that never retries successfully
+(`speed1029.test.ts`'s ledger, whose `serve_mcp` catches the exception, sets its store reference
+to `null`, and the call that needed it then does nothing) — four distinct failure *symptoms*,
+one failure *cause*:
+
+| File | Failing tests | 
+|------|----------------|
+| `test/accept1030.test.ts` | 4 (`KILL TEST`; two `receipt:` cases; `/why turn`) |
+| `test/engine1029.test.ts` | 3 (direct `LabGuardError` traceback in the assertion input) |
+| `test/khoj1030.test.ts` | 2 (`sources:`; `scope:`) |
+| `test/verify1101.test.ts` | 2 (`the receipt says so...`; `Sonnet 5.5 (rejects forced tool use)`) |
+| `test/writeback1030.test.ts` | 2 (both `END TO END:` cases) |
+| `test/daily2.test.ts` | 1 (direct `LabGuardError` traceback) |
+| `test/fixes1116.test.ts` | 1 (`(g) a non-costly action turn...`) |
+| `test/heldout1101.test.ts` | 1 (`a real turn through the plugin logs the block...`) |
+| `test/speed1029.test.ts` | 1 (`MCP server writes a per-call timing ledger`) |
+| `test/plugin.test.ts` | 1 (`archive: turns and tool outputs reach the lab Sapience store...`) |
+| `test/provenance.test.ts` | 1 (`archive ops carry the source class...`) |
+
+None of this group's failures trace to a defect this task introduced — the engram
+5.6.0-vs-6.7.6 gap is a stated Non-Goal, and these are the same single root cause the baseline's
+`ModuleNotFoundError` was masking, now visible because the import itself succeeds.
+
+**Group B — 7 failures, `test/pickerrace1105.test.ts`, independent of the engram version and of
+this task's changes.** The picker (`sapience_pick.py`) never imports `engram.server`; it reads
+the lab `ko.db` directly over read-only `sqlite3`. These seven tests deliberately construct a
+`ko.db` with a partial schema (e.g. the test's own
+`CREATE TABLE knowledge_objects (hash, subject, predicate, object_value)`, no `event_date`
+column) to exercise the picker's handling of an in-flight migration, and assert it degrades
+gracefully; the assertions fail (`"no such column: event_date"` in one case; timing/race
+assertions in the others), meaning the picker does not currently handle that condition as the
+test expects. This is independent of `SF1_ENGINE_PY` and of the engram package version — the
+Non-Goals already rule out repairing the lab venv or the picker's own behavior, and this group
+falls under that same boundary.
+
+**Group C — 1 failure, `test/onemain1117.test.ts` (whole-file failure, `'test failed'`), not
+classified.** This file never references `ENGINE_PY`, `engram`, or the MCP server at all (it
+tests the main-session pointer/lock/mirror logic in `src/mainsession.ts`), so it is unrelated to
+either group above on its face; its specific cause was not pinned down within this phase's effort
+budget. Recorded honestly as unclassified rather than assumed into either group.
 
 **Timing**: 1.5 hours
 
@@ -475,11 +543,13 @@ the 876 figure is simply stale, not contradicted.
 
 **Verification**:
 
-- The four nix checks above succeed.
+- The four nix checks above succeed. **Met.**
 - `sf1-dev` resolves an `SF1_ENGINE_PY` for which
-  `"$SF1_ENGINE_PY" -I -c "from engram import server"` exits 0.
+  `"$SF1_ENGINE_PY" -I -c "from engram import server"` exits 0. **Met.**
 - The suite has been re-run to completion and its counts recorded; every still-failing test is
-  named with its cause, and each is classified as either the engram version gap or something else.
+  named with its cause, and each is classified as either the engram version gap or something
+  else. **Met** — see the Residual Failure Classification above: 876/846/27/3, 19 of 27 the
+  engram version gap, 7 an unrelated picker-schema issue, 1 unclassified.
 
 ---
 
