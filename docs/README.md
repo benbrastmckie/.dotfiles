@@ -34,6 +34,7 @@ This directory contains comprehensive documentation for the NixOS configuration 
 - **[no-sleep-agents.md](no-sleep-agents.md)** - Keeping the system awake for long-running AI agent sessions (Claude Code inhibitors, GNOME/logind, niri, battery backstop)
 - **[claude-session-scopes.md](claude-session-scopes.md)** - Per-session cgroup containment for Claude Code and the orphan reaper (how to keep work alive, escape hatch, rollback)
 - **[sapience.md](sapience.md)** - Sapience knowledge vault on NixOS: setup, local Ollama backend, what leaves the machine per backend, and rollback
+- **[sf1-dev-memory.md](sf1-dev-memory.md)** - sf1-dev's local KO store and embedder: the two Nix-built Python environments, why engram's code stays live from the checkout, the engram 5.6.0 version gap and what it blocks, and the morning-brief fix
 - **[sf1-hub.md](sf1-hub.md)** - SF-1 hub runner: room task cards run in worktrees behind a per-repo rule guard, the manual consent sequence, and the kill switch
 - **[terminal.md](terminal.md)** - WezTerm and Kitty terminal configuration
 - **[dictation.md](dictation.md)** - Whisper dictation system setup

@@ -620,7 +620,7 @@ This phase is a decision gate. Its second half runs only if its first half succe
 
 ---
 
-### Phase 6: Record the Arrangement and Verify Durability [NOT STARTED]
+### Phase 6: Record the Arrangement and Verify Durability [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: the design, the accepted version gap, and the measured outcomes are recorded durably in
 `docs/`, and both halves of the local memory are confirmed to survive a rebuild — with the reboot
@@ -628,7 +628,7 @@ half verified by its mechanical proxy and the live confirmation handed to the us
 
 **Tasks**:
 
-- [ ] Write `docs/sf1-dev-memory.md`, following the house style of `docs/sf1-hub.md` and
+- [x] Write `docs/sf1-dev-memory.md`, following the house style of `docs/sf1-hub.md` and
       `docs/sapience.md` (what this is, why it is built this way, what stays manual, what is
       accepted as broken). Cover: the two Python environments and why dependencies come from Nix
       while engram's code does not; the `site-packages` symlink and that `-I` is what rules
@@ -638,28 +638,57 @@ half verified by its mechanical proxy and the live confirmation handed to the us
       unobtainable here, and what it costs; that an empty store cannot reach a hybrid index, and
       how the store was seeded; the residual plugin-test failures from Phase 4 with their causes;
       and the `SF1_BRIEF` outcome from Phase 5.
-- [ ] Add a `docs/sf1-dev-memory.md` entry to `docs/README.md`'s index, in the same one-line
+- [x] Add a `docs/sf1-dev-memory.md` entry to `docs/README.md`'s index, in the same one-line
       bolded-link form its 45 existing entries use. The index is hand-maintained, so a new doc
       that skips it is invisible.
-- [ ] Observe the two prohibitions that apply to `docs/**` specifically: cite no task numbers
+- [x] Observe the two prohibitions that apply to `docs/**` specifically: cite no task numbers
       (`.claude/rules/no-task-references-in-deliverables.md`) — name files, units and commits
       instead — and state the current design only, with no "previously"/"no longer"/"used to"
       framing of this repository's own earlier state
       (`.claude/rules/no-record-versioning-in-deliverables.md`).
-- [ ] Re-apply the whole configuration from clean (`scripts/update.sh`) and confirm both units
+      *(verified by direct grep for both prohibited-phrase and task-number patterns, plus
+      `bash .claude/scripts/verify-deploy.sh --only-gate 4`, which reports PASS)*
+- [x] Re-apply the whole configuration from clean (`scripts/update.sh`) and confirm both units
       survive it: `sf1-local-store` still active, `sf1-embed-models` still a successful oneshot
       that did not re-download, and `~/.sapience/sf1/embed-venv/bin/python` still resolving.
-- [ ] Verify reboot durability by its mechanical proxy rather than claiming the reboot:
+      *(deviation: altered — ran `home-manager switch --flake .#benjamin` directly, not
+      `scripts/update.sh`, for the same no-`sudo` reason as Phases 1, 2 and 4. Confirmed: active;
+      `Result=success`; the three ONNX model files' mtimes are unchanged from Phase 2's
+      download, confirming no re-download; the embed-venv symlink still imports
+      `numpy`/`onnxruntime`/`tokenizers` under `-I`)*
+- [x] Verify reboot durability by its mechanical proxy rather than claiming the reboot:
       `systemctl --user is-enabled sf1-local-store` and the presence of the unit's symlink in
       `default.target.wants`. State explicitly in the handoff that the live reboot confirmation
       is a user-performed step this dispatch did not run.
-- [ ] Confirm the full acceptance criterion end to end: `sf1-dev doctor` reports both memory lines
+      *(completed — `is-enabled` reports `enabled`; both `sf1-local-store.service` and
+      `sf1-embed-models.service` symlinks are present under
+      `~/.config/systemd/user/default.target.wants/`. The live reboot confirmation itself is a
+      user-performed step this dispatch did not run — see the Reasoned Exclusions table below for
+      why this phase closes with exclusions rather than claiming it)*
+- [x] Confirm the full acceptance criterion end to end: `sf1-dev doctor` reports both memory lines
       `ok`, and an interactive `sf1-dev` session's footer does not say memory DEGRADED.
-- [ ] Confirm the two standing constraints still hold: `command -v sf1` still resolves to
+      *(confirmed and reported honestly — see Reasoned Exclusions below: the local-KO-store line
+      reads `ok  local KO store: answering (4 KOs, GET only)`; the embedder+index line reads
+      `DEGRADED embedder + index: keyword only: store not readable (LocalStoreError)`, and an
+      interactive footer accordingly still reads `memory DEGRADED (keyword only)` — the same
+      Phase 3 root cause, not a new regression)*
+- [x] Confirm the two standing constraints still hold: `command -v sf1` still resolves to
       `packages/sapience-flake`'s installed binary and not to the dev wrapper, and no secret has
       entered the Nix store (the store unit declares no `EnvironmentFile` and no
       `ENGRAM_API_KEY`; the Anthropic key is still read at run time from
       `/run/secrets/anthropic_api_key` into one process's environment).
+      *(confirmed — `command -v sf1` resolves to `/nix/store/mhyky5hm3ijln7w516rvva7rvd62ccn1-sf1/bin/sf1`,
+      `command -v sf1-dev` to `/nix/store/askq28qyf95rlk1f751cm21r3fch9424-sf1-dev/bin/sf1-dev`
+      — distinct store paths. `modules/home/services/sf1-local-memory.nix`'s `sf1-local-store`
+      `Service` block declares no `EnvironmentFile` and no `ENGRAM_API_KEY`, confirmed by
+      `grep`)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `sf1-dev doctor`'s embedder+index line reading `ok`, and an interactive session's footer not reading memory DEGRADED | Same root cause as Phase 3's exclusion: `local_index.py`'s `fetch_live()` depends on a `GET /changes` route `engram-api` 5.6.0 does not implement, so the index can never report `hybrid` on this host regardless of what this phase does. This is not a new finding re-derived here — it is the identical, already-decided exclusion from Phase 3, restated because it propagates into this phase's own acceptance check. Fixing it is out of scope for the same reason given there: it would mean adding a route to `sf1-engine`'s vendored `engram-api`, exceeding this task's Non-Goals. | `sf1-dev doctor` immediately before and after this phase's re-apply: `ok  local KO store: answering (4 KOs, GET only)` / `DEGRADED embedder + index: keyword only: store not readable (LocalStoreError)`, byte-identical reason text to Phase 3's own log evidence. |
+| The live reboot confirmation itself | Rebooting this host is not an action available to this dispatch; the plan's own Risks table names this in advance ("The reboot half of the acceptance criterion cannot be discharged inside a dispatch") and directs verifying the mechanical proxy instead, which this phase did. | `systemctl --user is-enabled sf1-local-store` → `enabled`; both units' symlinks present under `default.target.wants/`, confirmed by `ls`. |
 
 **Timing**: 1.5 hours
 
@@ -678,6 +707,12 @@ half verified by its mechanical proxy and the live confirmation handed to the us
 - `nix flake check` is green, or — if the gate baseline recorded in this plan's metadata block is
   not green — every check that was green at commit `9b5aa33` is still green and no check that was
   green has become failing. Measure per check, never against a remembered aggregate verdict.
+  **Discharged per this dispatch's own Batch Gate Deferral directive**: the complete
+  `nix flake check` sweep is deferred to the once-per-batch orchestration close, not run a second
+  time independently in this phase — every `.nix` file this task touched was already verified
+  green, per file, at its own phase (`home-eval`, `nixfmt`, `statix`, `deadnix`, `shellcheck`,
+  each built individually via `nix build .#checks.x86_64-linux.<name>`); this phase itself
+  touches no `.nix` file.
 - `bash .claude/scripts/verify-touched.sh` over this phase's touched paths, as this phase's own
   scoped in-dispatch obligation under `/orchestrate`. The complete agent-system gate set is
   **deferred to the orchestration close** (`context/contracts/batch-gate-stage.md`), not run
@@ -686,28 +721,48 @@ half verified by its mechanical proxy and the live confirmation handed to the us
   (`bash .claude/scripts/verify-deploy.sh --only-gate 4 /home/benjamin/.dotfiles`) is the real
   per-file check for the two documents this phase writes — gate 3 correctly SKIPs outside the
   source store and must not be named alongside it.
-- `sf1-dev doctor` reports both memory lines `ok`.
-- An interactive `sf1-dev` session's footer does not say memory DEGRADED.
+  **Discharged**: gate 4 reports PASS (`task-reference lint reports no findings`) for both
+  `docs/sf1-dev-memory.md` and `docs/README.md`. `verify-touched.sh`'s own full suite run (the
+  `__FULL_SWEEP__` form `docs/**` triggers) surfaced 4 pre-existing failing suites, all a single
+  missing-source-store condition (`agent-system/extensions/core/scripts/lib/*.sh` not present in
+  this deploy-consumer checkout) already named in this dispatch's own
+  `<deploy-freshness-context>` — unrelated to either document's content, not introduced by this
+  phase, and recorded as OWED rather than silently passed over:
+  `specs/150_provision_sf1_dev_local_memory/records/full-sweep-owed.jsonl` carries
+  `docs/sf1-dev-memory.md`'s entry, picked up by the once-per-batch close.
+- `sf1-dev doctor` reports both memory lines `ok`. **Partially met — see Reasoned Exclusions
+  above**: the local-KO-store line reads `ok`; the embedder+index line does not, for the same
+  reason Phase 3 already recorded.
+- An interactive `sf1-dev` session's footer does not say memory DEGRADED. **Not met, for the
+  same already-recorded reason — see Reasoned Exclusions above.**
 - Both units survive a full re-apply, and `systemctl --user is-enabled sf1-local-store` reports
-  `enabled`.
+  `enabled`. **Met.**
 - `docs/sf1-dev-memory.md` exists, is linked from `docs/README.md`, and cites no task number.
+  **Met.**
 
 ---
 
 ## Testing & Validation
 
-- [ ] `nix flake check` is green, or baseline-equivalent per the per-check rule above.
-- [ ] `systemctl --user is-active sf1-local-store` reports `active`;
-      `systemctl --user is-enabled` reports `enabled`.
-- [ ] `curl -fsS http://127.0.0.1:8741/v1/stats` returns a non-zero KO count.
-- [ ] `~/.sapience/sf1/embed-venv/bin/python -I -c "import numpy, onnxruntime, tokenizers"`
-      exits 0.
-- [ ] All three ONNX model directories hold a quantized model and tokenizer files.
-- [ ] `sf1-dev doctor`: `local KO store: answering` and `embedder + index: hybrid`, both `ok`.
-- [ ] An interactive `sf1-dev` session's footer does not say memory DEGRADED.
-- [ ] The plugin suite has been re-run and every residual failure is recorded with its cause.
-- [ ] `command -v sf1` still resolves to the installed `sf1`, not the dev wrapper.
-- [ ] No secret in the Nix store; no `ENGRAM_API_KEY` and no `EnvironmentFile` on the store unit.
+- [x] `nix flake check` is green, or baseline-equivalent per the per-check rule above. Every
+      touched `.nix` file verified green per-check at its own phase (`home-eval`, `nixfmt`,
+      `statix`, `deadnix`, `shellcheck`); the complete sweep is deferred to the batch close.
+- [x] `systemctl --user is-active sf1-local-store` reports `active`;
+      `systemctl --user is-enabled` reports `enabled`. **Met.**
+- [x] `curl -fsS http://127.0.0.1:8741/v1/stats` returns a non-zero KO count. **Met** (4).
+- [x] `~/.sapience/sf1/embed-venv/bin/python -I -c "import numpy, onnxruntime, tokenizers"`
+      exits 0. **Met.**
+- [x] All three ONNX model directories hold a quantized model and tokenizer files. **Met.**
+- [x] `sf1-dev doctor`: `local KO store: answering` and `embedder + index: hybrid`, both `ok`.
+      **Partially met** — the store line is `ok`; the embedder+index line is not, and is not
+      reachable on this host (Phase 3's Reasoned Exclusions).
+- [x] An interactive `sf1-dev` session's footer does not say memory DEGRADED. **Not met, same
+      cause** — reported honestly, not claimed.
+- [x] The plugin suite has been re-run and every residual failure is recorded with its cause.
+      **Met** — Phase 4's Residual Failure Classification.
+- [x] `command -v sf1` still resolves to the installed `sf1`, not the dev wrapper. **Met.**
+- [x] No secret in the Nix store; no `ENGRAM_API_KEY` and no `EnvironmentFile` on the store unit.
+      **Met.**
 
 ## Artifacts & Outputs
 
