@@ -904,12 +904,12 @@
     ]
   },
   "roadmap_previous_batch": {
-    "session_id": "sess_1796078467_2108bf",
-    "recorded_at": "2026-11-30T23:25:04Z",
+    "session_id": "sess_1796448054_1aea0d",
+    "recorded_at": "2026-12-05T07:55:54Z",
     "tasks": [
       {
-        "number": 149,
-        "title": "thermal_ceiling_optimization",
+        "number": 150,
+        "title": "provision_sf1_dev_local_memory",
         "outcome": "completed"
       }
     ]
