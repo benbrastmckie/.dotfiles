@@ -6,6 +6,7 @@
     wezterm # GPU-accelerated terminal emulator
     zulip-term # Terminal UI client for Zulip chat
     slidev # Presentation slides from Markdown (sli.dev)
+    sf1-dev # SF-1 checkout under development, task engine on (packages/sf1-dev.nix)
     # sioyek is installed via configuration.nix (Wayland wrapper, CSD disabled)
 
     # GNOME Shell Extensions

@@ -127,6 +127,22 @@ building Markdown-based presentation slides without pinning a nixpkgs version.
 
 **Wired via**: `overlays/unstable-packages.nix` (`slidev = final.callPackage ../packages/slidev.nix { };`).
 
+### sf1-dev.nix
+`writeShellApplication` wrapper giving an `sf1-dev` command that launches the SF-1 checkout under
+development (`SF1_DEV_CHECKOUT`, default `~/Projects/Sapience/sf1-engine`) with the task engine
+on. It wraps the mutable checkout rather than a store copy, so the checked-out branch is what
+runs. The Anthropic key is read at run time from the sops-nix secret
+(`/run/secrets/anthropic_api_key`, overridable with `SF1_DEV_KEY_FILE`) into the process
+environment only. Distinct from the installed `sf1` of `packages/sapience-flake`.
+
+```bash
+sf1-dev doctor          # what is configured; never prints the key
+cd <project> && sf1-dev --new
+```
+
+**Wired via**: `overlays/unstable-packages.nix` (`sf1-dev = final.callPackage ../packages/sf1-dev.nix { };`).
+Installed from `modules/home/packages/dev-tools.nix`.
+
 ### loogle.nix
 Wrapper script for the Lean 4 Mathlib search tool that provides lazy installation and caching.
 
