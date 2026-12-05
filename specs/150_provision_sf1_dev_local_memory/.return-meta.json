@@ -1,0 +1,20 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/150_provision_sf1_dev_local_memory/reports/01_provision-sf1-dev-memory.md",
+      "summary": "Research on provisioning sf1-dev's local KO store and embedder: recommends a Nix-built Python dependency environment with engram's own code read live from the mutable checkout via PYTHONPATH, root-causes all 27 failing opencode-plugin tests to one missing-engram-module cause, and documents an external engram version gap (5.6.0 vendored vs 6.7.6 expected) as a non-blocking risk."
+    }
+  ],
+  "next_steps": "Run /orchestrate 150 to create an implementation plan from this research.",
+  "dispatch_seq": 1,
+  "metadata": {
+    "session_id": "sess_1796448054_1aea0d_150",
+    "agent_type": "nix-research-agent",
+    "duration_seconds": 1800,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "nix-research-agent"],
+    "findings_count": 5
+  }
+}
