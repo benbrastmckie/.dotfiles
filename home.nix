@@ -161,6 +161,14 @@
     claudeBin = "${config.home.profileDirectory}/bin/claude";
   };
 
+  # SF-1 dev local memory (modules/home/services/sf1-local-memory.nix). Starts the local KO
+  # store sf1-dev's doctor checks for, loopback-only and credential-free: no EnvironmentFile,
+  # no ENGRAM_API_KEY. engram's own code is read live from the mutable checkout -- see
+  # packages/sf1-engine-python.nix's header for why. See docs/sf1-dev-memory.md.
+  services.sf1-local-memory = {
+    enable = true;
+  };
+
   home = {
     username = "benjamin";
     homeDirectory = "/home/benjamin";

@@ -56,12 +56,12 @@ next_project_number: 151
 ### Sapience
 
 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
-150 [PLANNED] — Bring the local memory that sf1-dev (packages/sf1-dev.nix)...
+150 [IMPLEMENTING] — Bring the local memory that sf1-dev (packages/sf1-dev.nix)...
 
 ## Tasks
 
 ### 150. Provision sf1 dev local memory
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: nix
 - **Topic**: sapience
 - **Dependencies**: None

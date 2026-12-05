@@ -1,7 +1,7 @@
 # Implementation Plan: Task #150
 
 - **Task**: 150 - Provision the SF-1 dev local memory (KO store and embedder) for sf1-dev
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/150_provision_sf1_dev_local_memory/reports/01_provision-sf1-dev-memory.md
@@ -10,10 +10,19 @@
 - **Type**: nix
 - **Lean Intent**: false
 - **Starting Commit**: 9b5aa33
-- **Gate Baseline (`nix flake check` at 9b5aa33)**: measured per check, 2026-12-04. `statix`,
-  `deadnix`, `nixfmt`, `shellcheck`: **GREEN** (each built individually via
-  `nix build .#checks.x86_64-linux.<name>`). `home-eval`: **re-measurement in flight at
-  plan-close; see the note below.**
+- **Gate Baseline (`nix flake check` at 9b5aa33)**: **FULLY GREEN**, measured 2026-12-04 two
+  independent ways. A whole-gate run printed `all checks passed!` and exited 0, covering the
+  `nixosConfigurations` traversal (garuda, hamsa, iso, nandi) and `devShells` as well as the
+  checks. Each `checks.x86_64-linux` output was additionally built on its own via
+  `nix build .#checks.x86_64-linux.<name>` and is green individually: `statix`, `deadnix`,
+  `nixfmt`, `shellcheck`, `home-eval`. Because the baseline is green across the whole gate,
+  Phase 6's criterion may be read **absolutely** — `nix flake check` green, full stop — and its
+  baseline-relative phrasing is retained only so that if a check does fail, it is attributed to
+  the right one rather than to the aggregate. Measurement note
+  for the implementer: `home-eval` needed roughly 20 minutes on this host, most of it one
+  `cache.nixos.org` source fetch, so budget for it rather than assuming a 5-minute timeout
+  suffices — a `timeout`-killed run exits 124 and logs `error: interrupted by the user`, which
+  must not be mistaken for a check failure.
 
 ## Overview
 
@@ -170,21 +179,23 @@ No pair of phases is both file-disjoint and order-free.
 
 ---
 
-### Phase 1: The Engine Python Environment and the KO Store Unit [NOT STARTED]
+### Phase 1: The Engine Python Environment and the KO Store Unit [COMPLETED]
 
 **Goal**: 127.0.0.1:8741 answers `GET /v1/stats` from a `systemd.user` service that runs engram's
 code live out of the mutable checkout, starts at login, and restarts on failure.
 
 **Tasks**:
 
-- [ ] Re-run the closure pre-check before writing anything:
+- [x] Re-run the closure pre-check before writing anything:
       `nix build --dry-run --impure --expr 'with (builtins.getFlake "/home/benjamin/.dotfiles").inputs.nixpkgs.legacyPackages.x86_64-linux; python3.withPackages (ps: [ ps.sentence-transformers ])'`.
       **Decision gate**: if it reports substantially more than the plan-time measurement
       (1 derivation built, 4 paths fetched, 15.4 MiB), stop and record the new figure before
       committing to the heavy environment; the fallback is an environment without
       `sentence-transformers` plus a recorded note of which engram code paths degrade, since
       `engram/server.py` imports it lazily and the GET-only REST surface does not embed.
-- [ ] Create `packages/sf1-engine-python.nix`: a `python3.withPackages` environment holding
+      *(completed — re-measured identical: 1 derivation, 4 paths, 15.4 MiB; proceeded with the
+      heavy environment)*
+- [x] Create `packages/sf1-engine-python.nix`: a `python3.withPackages` environment holding
       `sentence-transformers` plus an `engramLive` entry — a `runCommand` whose output contains
       `lib/${python3.sitePackages}/engram` as a symlink to
       `<checkout>/mcp-ko-server/src/engram`, carrying
@@ -192,28 +203,42 @@ code live out of the mutable checkout, starts at login, and restarts on failure.
       accepts it. Take the checkout path as a function argument with the default
       `/home/benjamin/Projects/Sapience/sf1-engine`. Comment that the symlink is what keeps the
       checkout the source of the code that runs, and that `-I` is why `PYTHONPATH` is not used.
-- [ ] Register it in `overlays/unstable-packages.nix` as `sf1-engine-python`, in the same
+      *(deviation: altered — the symlink target is `$out/${python3.sitePackages}/engram`, not
+      `$out/lib/${python3.sitePackages}/engram`: `python3.sitePackages` already evaluates to
+      `lib/python3.13/site-packages`, so the literal text as written doubles the `lib/` prefix
+      and the module silently fails to import under the doubled path. Verified after the fix:
+      `import engram` succeeds under `-I`, reports `5.6.0`, and `readlink` terminates at the
+      checkout)*
+- [x] Register it in `overlays/unstable-packages.nix` as `sf1-engine-python`, in the same
       `final.callPackage` shape the existing `sf1-dev` entry uses.
-- [ ] Create `modules/home/services/sf1-local-memory.nix` declaring
+- [x] Create `modules/home/services/sf1-local-memory.nix` declaring
       `options.services.sf1-local-memory` with `enable`, `checkout` (str, default
       `"${config.home.homeDirectory}/Projects/Sapience/sf1-engine"`), `port` (port, default
       `8741`) and `embedHome` (str, default `"${config.home.homeDirectory}/.sapience/sf1"`), each
       with `type`, `default` and `description` per `.claude/rules/nix.md`. Follow
       `docs/how-to-add-service.md`.
-- [ ] In that module's `config`, declare `systemd.user.services.sf1-local-store` with
+- [x] In that module's `config`, declare `systemd.user.services.sf1-local-store` with
       `ExecStart = "${pkgs.sf1-engine-python}/bin/python -m engram.api --host 127.0.0.1 --port ${toString cfg.port}"`,
       `Restart = "on-failure"`, a non-trivial `RestartSec`, `Type = "simple"`, an explicit
       `Environment` carrying `KO_DB_PATH`, and `Install.WantedBy = [ "default.target" ]` so it
       starts at login. Declare no `EnvironmentFile` and no `ENGRAM_API_KEY`: the store is
       loopback-only. Use the single `systemd.user = { services = { ... }; };` tree shape
       `sf1-hub-ben.nix` documents, to stay clear of statix's `repeated_keys` lint.
-- [ ] Add `./services/sf1-local-memory.nix` to `modules/home/default.nix`'s `imports`, beside the
+      *(deviation: altered — `ExecStart` runs `pkgs.sf1-engine-python.override { inherit (cfg)
+      checkout; }` rather than the bare package, so the module's own `checkout` option (Risks
+      table: "Expose it as a module option") actually drives the symlink target instead of only
+      the package's own hardcoded default)*
+- [x] Add `./services/sf1-local-memory.nix` to `modules/home/default.nix`'s `imports`, beside the
       existing `./services/sf1-hub-ben.nix` entry.
-- [ ] Set `services.sf1-local-memory.enable = true` in `home.nix`, with a rationale comment in the
+- [x] Set `services.sf1-local-memory.enable = true` in `home.nix`, with a rationale comment in the
       house style of the existing `programs.sapience` block: what enabling it starts, that the
       store is loopback-only and holds no credential, and that engram's code is the checkout's.
-- [ ] Apply the configuration (`scripts/update.sh`, or `home-manager switch --flake .#benjamin`)
-      and confirm the unit is active.
+- [x] Apply the configuration (`scripts/update.sh`, or `home-manager switch --flake .#benjamin`)
+      and confirm the unit is active. *(deviation: altered — ran `home-manager switch --flake
+      .#benjamin` directly rather than `scripts/update.sh`: this phase touches only
+      `modules/home/**`/`home.nix`/`packages/**`/`overlays/**`, none of which need the system
+      half of `scripts/update.sh`'s `sudo nixos-rebuild switch`, and this dispatch has no `sudo`
+      access)*
 
 **Timing**: 2 hours
 
