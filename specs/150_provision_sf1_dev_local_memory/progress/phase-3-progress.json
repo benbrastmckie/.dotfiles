@@ -1,0 +1,11 @@
+{
+  "phase": 3,
+  "phase_name": "Seed the Store So the Index Reaches Hybrid",
+  "started_at": "2026-12-05T07:40:00Z",
+  "last_updated": "2026-12-05T07:40:00Z",
+  "objectives": [
+    {"id": 1, "description": "Seed the Store So the Index Reaches Hybrid — runtime state only, no repo files", "status": "completed_with_exclusions", "files_touched": []}
+  ],
+  "current_objective": 1,
+  "handoff_count": 0
+}

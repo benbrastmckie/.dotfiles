@@ -345,7 +345,7 @@ plan's own text — no reconciliation was needed.
 
 ---
 
-### Phase 3: Seed the Store So the Index Reaches Hybrid [NOT STARTED]
+### Phase 3: Seed the Store So the Index Reaches Hybrid [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: the store holds real KOs, the index reports mode `hybrid`, and both of `sf1-dev
 doctor`'s memory lines read `ok`.
@@ -357,25 +357,43 @@ Phases 1 and 2 are necessary but not sufficient for the stated acceptance criter
 
 **Tasks**:
 
-- [ ] Decide and record where the seed KOs come from, choosing between
+- [x] Decide and record where the seed KOs come from, choosing between
       `${pkgs.sf1-engine-python}/bin/python -m engram.cli write ...` for a small number of real
       KOs and `... -m engram.cli import <markdown-file>` over an existing note
       (`engram/cli.py:343-406` registers both `write` and `import`/`sync-md`). Do **not** use
       `engram-cli sync`: it needs CoreTx cloud credentials, which the Non-Goals exclude.
       Seed real content, not placeholder text — these KOs become the person's local memory.
-- [ ] Confirm `curl -fsS http://127.0.0.1:8741/v1/stats` now reports a non-zero KO count.
+      *(completed — used `engram.cli write`: 4 real KOs recording this task's own provisioning
+      decisions — the store unit's shape, the embedder environment's shape, the `-I`/PYTHONPATH
+      mechanism, and the engram 5.6.0-vs-6.7.6 version pin — each with `--provenance` naming the
+      source file)*
+- [x] Confirm `curl -fsS http://127.0.0.1:8741/v1/stats` now reports a non-zero KO count.
       Restart `sf1-local-store` first if the count does not move, and record whether a restart
       was needed (the API's connection handling determines whether a sibling writer's commit is
       visible without one).
-- [ ] Give the index time to build vectors over the seeded rows, then poll `sf1-dev doctor` with a
+      *(completed — `total_kos: 4, with_embeddings: 4` on the first read; no restart needed)*
+- [x] Give the index time to build vectors over the seeded rows, then poll `sf1-dev doctor` with a
       bounded wait (a hard timeout, not an open-ended watch — see
       `context/patterns/external-process-wait.md`) until the embedder line reads
       `ok  embedder + index: hybrid`, recording the reported `coverage` and `pool`.
-- [ ] If `hybrid` is not reached inside that bound, read
+      *(deviation: altered — `sf1-dev doctor` itself never starts the index (`sf1.ts:481` calls
+      `healthCheck(p, false)` unconditionally; only a real `sf1-dev` session launch, `sf1.ts:886`,
+      passes `start: true`), so the index was started directly via
+      `health.py --start` (same mechanism the launcher uses) and polled for 90 s at 5 s
+      intervals. `hybrid` was never reached — see the Reasoned Exclusions below; no `coverage`/
+      `pool` figures exist to record)*
+- [x] If `hybrid` is not reached inside that bound, read
       `~/.sapience/sf1/local-index/<model>/index.log` and record the specific reason rather than
       retrying blindly. `mode` becomes `hybrid` only once both the embedding matrix and the query
       embedder are loaded (`local_index.py:550-561`), so the log distinguishes "still embedding"
       from "embedder failed to load".
+      *(completed — see Reasoned Exclusions below for the logged reason and root cause)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| The embedder + index reaching `hybrid` state | `local_index.py`'s `fetch_live()` (the index's only source of its live-row set) calls `LocalStore.get("/changes", ...)` unconditionally (`sf1-v2/sapience-mcp/local_index.py:654-656,699`); the checkout's own `docs/memory-store.md` documents this as by-design ("local_index.py: Reads only `/changes` and `/list`"). `engram-api` 5.6.0 — the only engram version obtainable on this host; the 6.7.6 wheel is external, issue #26, already excluded by this plan's Non-Goals — implements no `/changes` route. This makes the dependency structurally unreachable here, independent of KO count, wait time, or model availability: a new facet of the already-known 5.6.0-vs-6.7.6 gap, on the index's bulk-read path rather than only the `ko_write` kwargs path the plan anticipated. Fixing it would mean adding a new REST route to `sf1-engine`'s vendored `engram-api`, which exceeds this task's own Non-Goals ("Closing the engram 5.6.0-vs-6.7.6 version gap... is not obtainable on this host; provisioning proceeds on the checkout's vendored 5.6.0 source and the gap is recorded, not fixed"), so no further action is taken, per this plan's own Rollback/Contingency clause for exactly this outcome. | `~/.sapience/sf1/local-index/bge-small-en-v1.5/index.log`: `refresh failed: LocalStoreError: local store HTTP 404 on /changes` (repeated on every poll cycle). `mcp-ko-server/src/engram/api.py`'s full `do_GET`/`do_POST` route dispatch contains no `/changes` or `/v1/changes` case (`/health`, `/v1/ko`, `/v1/search`, `/v1/context`, `/v1/list`, `/v1/stats`, `/v1/domains`, `/v1/todos` only; a repo-wide grep for `changes` across `api.py`/`server.py` returns zero matches). Recorded in `issues.jsonl` (`upstream_dependency_gap`, severity `costly`). |
 
 **Timing**: 1.5 hours
 
@@ -394,10 +412,12 @@ Phases 1 and 2 are necessary but not sufficient for the stated acceptance criter
 **Verification**:
 
 - `sf1-dev doctor` reports `ok  local KO store: answering (N KOs, GET only)` with `N` greater
-  than zero.
-- `sf1-dev doctor` reports `ok  embedder + index: hybrid (coverage ..., pool ...)`.
+  than zero. **Met**: `ok  local KO store: answering (4 KOs, GET only)`.
+- `sf1-dev doctor` reports `ok  embedder + index: hybrid (coverage ..., pool ...)`. **Not met —
+  see Reasoned Exclusions above**: structurally unreachable against engram-api 5.6.0, independent
+  of this phase's own actions.
 - The recorded `coverage` and `pool` figures are written down for Phase 6's document, with the
-  measurement's date.
+  measurement's date. **N/A**: no such figures exist, since `hybrid` was never reached.
 
 ---
 
