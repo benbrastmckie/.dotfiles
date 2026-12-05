@@ -553,7 +553,7 @@ the 876 figure is simply stale, not contradicted.
 
 ---
 
-### Phase 5: CONDITIONAL — Exercise the Morning Brief and Drop the `SF1_BRIEF` Default [NOT STARTED]
+### Phase 5: CONDITIONAL — Exercise the Morning Brief and Drop the `SF1_BRIEF` Default [COMPLETED]
 
 **Goal**: `python3` is supplied by the package rather than by an ad hoc profile entry, and the
 `SF1_BRIEF=off` default is dropped if and only if one real brief build is observed to succeed.
@@ -562,22 +562,39 @@ This phase is a decision gate. Its second half runs only if its first half succe
 
 **Tasks**:
 
-- [ ] Re-confirm the premise this phase rests on before acting: that commit `6c5ccfcc` is present
+- [x] Re-confirm the premise this phase rests on before acting: that commit `6c5ccfcc` is present
       in the checkout and that `sf1-v2/bin/sf1.ts` falls back from `/usr/bin/python3` to a
       `python3` resolved on `PATH` with a handled spawn error. The checkout is mutable; if the
       fallback is not there, stop and record that instead, leaving the default in place.
-- [ ] Add `python3` to `packages/sf1-dev.nix`'s `runtimeInputs` regardless of whether
+      *(confirmed — `git log`/`git show 6c5ccfcc` in the checkout shows the exact fallback
+      (`fs.existsSync("/usr/bin/python3") ? "/usr/bin/python3" : "python3"`) plus a
+      `c.on("error", ...)` handler that releases the build lock on a failed spawn)*
+- [x] Add `python3` to `packages/sf1-dev.nix`'s `runtimeInputs` regardless of whether
       `~/.nix-profile/bin/python3` happens to resolve today — the whole point of `runtimeInputs`
       is not depending on what is already on `PATH`, and that profile entry is not declarative.
-- [ ] Apply the configuration, then exercise exactly one brief build: run `sf1-dev` with
+- [x] Apply the configuration, then exercise exactly one brief build: run `sf1-dev` with
       `SF1_BRIEF=on` and observe whether a morning brief is shown. **Cost, stated plainly before
       the step rather than after**: the brief is built by a curator model under a cash cap, so
       this makes a real, paid model call. One build, not a loop.
-- [ ] **Decision gate.** If a brief was shown: remove the `export SF1_BRIEF="''${SF1_BRIEF:-off}"`
+      *(completed — one real, paid curator call. First launch (`SF1_BRIEF=on`, non-interactive,
+      killed after the startup banner) printed "morning brief: building today's in the
+      background" with no crash, confirming the python3-on-PATH fix holds; the detached build
+      then wrote a real brief to
+      `~/.sapience/lab/sf1-daily/state/brief/brief-2026-12-04.json` — one genuine item,
+      "The nightly review has not written a report since never". A second launch printed "SF-1
+      noticed overnight: 1. The nightly review has not written a report since never ..." before
+      the TUI took over, and the same text rendered inside the TUI's own startup screen — the
+      brief was shown.)*
+- [x] **Decision gate.** If a brief was shown: remove the `export SF1_BRIEF="''${SF1_BRIEF:-off}"`
       line and the `SF1_BRIEF defaults to off because...` paragraph from the file's header comment
       block. If no brief was shown: leave both in place unchanged, and record the observed failure
       mode for Phase 6's document. Do not partially apply this gate — the line and its comment
       move together or not at all.
+      *(gate opened — a brief was shown. Removed the `export SF1_BRIEF=...` line, its header
+      paragraph, and the now-stale `SF1_BRIEF` mention in the Overrides list (`grep -c SF1_BRIEF
+      packages/sf1-dev.nix` now returns 0). A third launch with no `SF1_BRIEF` set at all still
+      starts and still shows the brief, confirming the launcher's own unset-default behaves as
+      "on")*
 
 **Timing**: 1 hour
 
@@ -594,12 +611,12 @@ This phase is a decision gate. Its second half runs only if its first half succe
 
 **Verification**:
 
-- The four nix checks above succeed.
-- One brief build has been attempted and its outcome recorded.
+- The four nix checks above succeed. **Met** (plus `shellcheck`, also green).
+- One brief build has been attempted and its outcome recorded. **Met.**
 - If the gate opened: `grep -c SF1_BRIEF packages/sf1-dev.nix` returns 0, and `sf1-dev` still
-  starts and shows a brief.
+  starts and shows a brief. **Met** — the gate opened; both conditions confirmed.
 - If the gate stayed shut: `packages/sf1-dev.nix` still carries both the default and its comment,
-  and the observed failure mode is written down.
+  and the observed failure mode is written down. **N/A** — the gate opened.
 
 ---
 

@@ -17,15 +17,11 @@
 # Overrides (all optional):
 #   SF1_DEV_CHECKOUT   the sf1-engine checkout   (default ~/Projects/Sapience/sf1-engine)
 #   SF1_DEV_KEY_FILE   the Anthropic key file    (default /run/secrets/anthropic_api_key)
-#   SF1_TASK_WORKFLOW, SF1_WORK_TO_CC, SF1_SHADOW, SF1_PICKER, SF1_BRIEF, SF1_ENGINE_PY
+#   SF1_TASK_WORKFLOW, SF1_WORK_TO_CC, SF1_SHADOW, SF1_PICKER, SF1_ENGINE_PY
 #     an explicit value wins
 #
 # SF1_WORK_TO_CC, SF1_SHADOW and SF1_PICKER default to off here because the launcher's daily
 # profile turns them on, and a Claude Code worker started that way would inherit the API key.
-#
-# SF1_BRIEF defaults to off because the launcher builds the morning brief by spawning
-# /usr/bin/python3, a path NixOS does not have; the failed spawn is unhandled and kills the
-# launcher at startup.
 #
 # Note: SF1_ENGINE_PY's default below binds to sf1-engine-python's own default checkout
 # (~/Projects/Sapience/sf1-engine), not to whatever SF1_DEV_CHECKOUT is set to at run time --
@@ -37,6 +33,7 @@
   writeShellApplication,
   nodejs_24,
   git,
+  python3,
   sf1-engine-python,
 }:
 
@@ -45,6 +42,9 @@ writeShellApplication {
   runtimeInputs = [
     nodejs_24
     git
+    # The launcher's morning-brief build falls back to `python3` on PATH when
+    # /usr/bin/python3 is absent (sf1-engine commit 6c5ccfcc), which NixOS never has.
+    python3
   ];
   text = ''
     checkout="''${SF1_DEV_CHECKOUT:-$HOME/Projects/Sapience/sf1-engine}"
@@ -67,7 +67,6 @@ writeShellApplication {
     export SF1_WORK_TO_CC="''${SF1_WORK_TO_CC:-off}"
     export SF1_SHADOW="''${SF1_SHADOW:-off}"
     export SF1_PICKER="''${SF1_PICKER:-off}"
-    export SF1_BRIEF="''${SF1_BRIEF:-off}"
     export SF1_ENGINE_PY="''${SF1_ENGINE_PY:-${sf1-engine-python}/bin/python}"
 
     exec bash "$launcher" "$@"

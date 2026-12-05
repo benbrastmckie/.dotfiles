@@ -1,0 +1,11 @@
+{
+  "phase": 5,
+  "phase_name": "CONDITIONAL — Exercise the Morning Brief and Drop the SF1_BRIEF Default",
+  "started_at": "2026-12-05T08:35:00Z",
+  "last_updated": "2026-12-05T08:35:00Z",
+  "objectives": [
+    {"id": 1, "description": "Exercise the Morning Brief and Drop the SF1_BRIEF Default — file changes", "status": "completed", "files_touched": ["packages/sf1-dev.nix"]}
+  ],
+  "current_objective": 1,
+  "handoff_count": 0
+}
