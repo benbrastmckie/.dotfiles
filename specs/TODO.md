@@ -1,17 +1,17 @@
 ---
-next_project_number: 150
+next_project_number: 151
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-11-30. Generated from state.json dependency graph.*
+*Updated 2026-12-05. Generated from state.json dependency graph.*
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148 | -- | nixos-config, nix-infrastructure, services, ... |
+| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148,150 | -- | nixos-config, nix-infrastructure, services, ... |
 | 2 | 117,120 | 77,124 | nixos-config, desktop |
 | 3 | 78 | 120 | desktop |
 
@@ -56,8 +56,37 @@ next_project_number: 150
 ### Sapience
 
 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
+150 [NOT STARTED] — Bring the local memory that sf1-dev (packages/sf1-dev.nix)...
 
 ## Tasks
+
+### 150. Provision sf1 dev local memory
+- **Status**: [NOT STARTED]
+- **Task Type**: nix
+- **Topic**: sapience
+- **Dependencies**: None
+
+**Description**: Bring the local memory that `sf1-dev` (packages/sf1-dev.nix) runs on to a working state on this NixOS host, declaratively.
+
+`sf1-dev` launches the SF-1 checkout under development (`~/Projects/Sapience/sf1-engine`): the OpenCode TUI with the SF-1 plugin and the task engine, on the Anthropic key from the sops secret. It starts, but `sf1-dev doctor` reports `DEGRADED local KO store: down (local store did not answer (URLError))` and `DEGRADED embedder + index: keyword only: no embedder venv at ~/.sapience/sf1/embed-venv/bin/python`, and every session's receipt line says memory DEGRADED.
+
+Measured on 2026-12-04:
+- Nothing listens on 127.0.0.1:8741, the address the launcher reads the store at (`SF1_LOCAL_STORE_URL`, default `http://127.0.0.1:8741/v1`). The store is Engram's REST API (`engram-api`, `mcp-ko-server/` in the sf1-engine checkout).
+- The lab venv the launcher uses as its engine Python (`~/coretx-worktrees/sf1-opencode/lab/venv`) holds only python 3.13 and pip: Engram is not installed in it. The checkout's own provisioning route is `bash sf1-v2/bin/setup-lab-venv.sh <path-to-engram-wheel>`.
+- `sf1-v2/bin/setup-embed.sh` needs `python3.12` on PATH (absent here) and pip-installs numpy, onnxruntime, tokenizers and huggingface_hub wheels, then downloads three quantized ONNX models into `~/.sapience/sf1/embed-models`. The launcher accepts `SF1_EMBED_PY`, `SF1_EMBED_HOME` and `SF1_EMBED_MODELS` overrides. nix-ld is already configured in modules/system/nix.nix.
+- 27 of 876 tests of `sf1-v2/opencode-plugin` fail on this host with or without local changes; most are store and picker tests, consistent with the incomplete lab venv.
+
+What:
+1. The local KO store runs on 127.0.0.1:8741 as a user service, from the sf1-engine checkout's own Engram, started at login and restarted on failure. Decide between a Nix-built Python environment and the checkout's own venv route, and say why; the checkout is mutable and must stay the source of the code that runs.
+2. The embedder environment and its models exist where the launcher looks, or the launcher is pointed at them through the overrides above from `sf1-dev`.
+3. The 27 failing plugin tests are re-run once the lab venv is complete, and whatever still fails is recorded with its cause.
+4. `packages/sf1-dev.nix` defaults `SF1_BRIEF=off` because the launcher spawned a hardcoded `/usr/bin/python3` and died. That was fixed in sf1-engine (commit 6c5ccfcc: python3 on PATH where the system path is absent, and a handled spawn error). Once a morning brief is shown to build on this host, drop that default and its comment, adding python3 to `runtimeInputs` if the build needs it.
+
+Constraints: `sf1-dev` keeps wrapping the mutable checkout and must not shadow the installed `sf1` of packages/sapience-flake; no secret reaches the Nix store.
+
+Acceptance: `sf1-dev doctor` reports the local KO store and the embedder + index as ok; an interactive `sf1-dev` session's footer no longer says memory DEGRADED; both survive a rebuild and a reboot.
+
+---
 
 ### 149. Thermal ceiling optimization
 - **Status**: [COMPLETED]

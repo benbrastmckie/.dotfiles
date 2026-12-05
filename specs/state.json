@@ -1,6 +1,33 @@
 {
-  "next_project_number": 150,
+  "next_project_number": 151,
   "active_projects": [
+    {
+      "project_number": 150,
+      "project_name": "provision_sf1_dev_local_memory",
+      "status": "not_started",
+      "task_type": "nix",
+      "description": "Bring the local memory that `sf1-dev` (packages/sf1-dev.nix) runs on to a working state on this NixOS host, declaratively.\n\n`sf1-dev` launches the SF-1 checkout under development (`~/Projects/Sapience/sf1-engine`): the OpenCode TUI with the SF-1 plugin and the task engine, on the Anthropic key from the sops secret. It starts, but `sf1-dev doctor` reports `DEGRADED local KO store: down (local store did not answer (URLError))` and `DEGRADED embedder + index: keyword only: no embedder venv at ~/.sapience/sf1/embed-venv/bin/python`, and every session's receipt line says memory DEGRADED.\n\nMeasured on 2026-12-04:\n- Nothing listens on 127.0.0.1:8741, the address the launcher reads the store at (`SF1_LOCAL_STORE_URL`, default `http://127.0.0.1:8741/v1`). The store is Engram's REST API (`engram-api`, `mcp-ko-server/` in the sf1-engine checkout).\n- The lab venv the launcher uses as its engine Python (`~/coretx-worktrees/sf1-opencode/lab/venv`) holds only python 3.13 and pip: Engram is not installed in it. The checkout's own provisioning route is `bash sf1-v2/bin/setup-lab-venv.sh <path-to-engram-wheel>`.\n- `sf1-v2/bin/setup-embed.sh` needs `python3.12` on PATH (absent here) and pip-installs numpy, onnxruntime, tokenizers and huggingface_hub wheels, then downloads three quantized ONNX models into `~/.sapience/sf1/embed-models`. The launcher accepts `SF1_EMBED_PY`, `SF1_EMBED_HOME` and `SF1_EMBED_MODELS` overrides. nix-ld is already configured in modules/system/nix.nix.\n- 27 of 876 tests of `sf1-v2/opencode-plugin` fail on this host with or without local changes; most are store and picker tests, consistent with the incomplete lab venv.\n\nWhat:\n1. The local KO store runs on 127.0.0.1:8741 as a user service, from the sf1-engine checkout's own Engram, started at login and restarted on failure. Decide between a Nix-built Python environment and the checkout's own venv route, and say why; the checkout is mutable and must stay the source of the code that runs.\n2. The embedder environment and its models exist where the launcher looks, or the launcher is pointed at them through the overrides above from `sf1-dev`.\n3. The 27 failing plugin tests are re-run once the lab venv is complete, and whatever still fails is recorded with its cause.\n4. `packages/sf1-dev.nix` defaults `SF1_BRIEF=off` because the launcher spawned a hardcoded `/usr/bin/python3` and died. That was fixed in sf1-engine (commit 6c5ccfcc: python3 on PATH where the system path is absent, and a handled spawn error). Once a morning brief is shown to build on this host, drop that default and its comment, adding python3 to `runtimeInputs` if the build needs it.\n\nConstraints: `sf1-dev` keeps wrapping the mutable checkout and must not shadow the installed `sf1` of packages/sapience-flake; no secret reaches the Nix store.\n\nAcceptance: `sf1-dev doctor` reports the local KO store and the embedder + index as ok; an interactive `sf1-dev` session's footer no longer says memory DEGRADED; both survive a rebuild and a reboot.",
+      "topic": "sapience",
+      "created": "2026-12-05T04:54:34Z",
+      "last_updated": "2026-12-05T04:54:34Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "provision_sf1_dev_local_memory",
+          "project_number": null,
+          "title": "Provision the SF-1 dev local memory (KO store and embedder) for sf1-dev"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 5,
+          "scope-blind": 116
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 116
+      }
+    },
     {
       "project_number": 149,
       "project_name": "thermal_ceiling_optimization",
