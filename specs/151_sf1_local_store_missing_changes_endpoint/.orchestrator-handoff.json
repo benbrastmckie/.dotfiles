@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "dispatch_seq": 2,
+  "summary": "Wrote a 5-phase, fully sequential plan for turning off sf1-dev's local KO store and local index. Phase 1 lands the missing SF1_LOCAL_INDEX=off default in packages/sf1-dev.nix (the store half is already live in home-manager generation 300); Phase 2 proves the spawn gate closed via a direct local_index.disabled() probe and kills the two orphaned index servers; Phase 3 deletes modules/home/services/sf1-local-memory.nix outright plus its import, the home.nix enable stanza and five comment references; Phase 4 rewrites docs/sf1-dev-memory.md; Phase 5 is the full-tier close with a user-gated on-disk cleanup record. Every carried figure was re-measured at plan time and three were materially stale.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/151_sf1_local_store_missing_changes_endpoint/plans/02_drop-local-store-and-index.md",
+      "summary": "5 phases, 4 hours, fully sequential: wrapper switch, spawn-gate proof and process kill, module/unit removal, doc rewrite, final verification with a user-gated cleanup record."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 5,
+  "blockers": [],
+  "next_action_hint": "Dispatch implement for task 151 against plans/02_drop-local-store-and-index.md; Phase 1 needs `home-manager switch --flake .#benjamin` (user-level, no sudo required).",
+  "user_decision": {
+    "question": "After the local KO store and index are off, should the leftover on-disk state be deleted (~/.sapience/sf1/local-index 64K, ~/.sapience/sf1/embed-models 79M, ~/.sapience/sf1/embed-venv 12K, ~/.local/share/sf1-local-memory/ko-memory.db 200K holding the 4 already-documented KOs), or kept?",
+    "options": [
+      "Keep them for now - implementation deletes nothing and records the exact rm commands in the summary for you to run when you choose",
+      "Delete all four during implementation - reclaims ~79 MB, and re-provisioning later means re-downloading the ONNX models"
+    ],
+    "recommended": "Keep them for now - implementation deletes nothing and records the exact rm commands in the summary for you to run when you choose",
+    "blocking": false
+  }
+}

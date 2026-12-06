@@ -1,20 +1,39 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/151_sf1_local_store_missing_changes_endpoint/reports/02_two-switches-live-state-verification.md",
-      "summary": "Re-validates the dispatch's carried figures against live state: confirms the SF1_LOCAL_STORE_URL=off switch is already live (home-manager generation 300), confirms the two-switches mechanism and adds a sharper spawn trigger (sapience_pick.py's direct ensure_started() call), confirms the two live local_index.py processes and the 4 self-referential KOs, and surfaces docs/sf1-dev-memory.md and home.nix's enable stanza as removal-adjacent files the dispatch's 5-step list does not name. Baseline nix flake check passes."
+      "type": "plan",
+      "path": "specs/151_sf1_local_store_missing_changes_endpoint/plans/02_drop-local-store-and-index.md",
+      "summary": "5-phase sequential plan to default SF1_LOCAL_INDEX off, clear the orphaned index servers, remove the sf1-local-store/sf1-embed-models units and their module, and bring docs/sf1-dev-memory.md onto the current arrangement."
     }
   ],
-  "next_steps": "Run /orchestrate 151 --plan to create an implementation plan covering: adding SF1_LOCAL_INDEX=off to packages/sf1-dev.nix, re-switching home-manager, killing the two live local_index.py processes in the correct order, deciding modules/home/services/sf1-local-memory.nix's post-removal shape and the matching home.nix enable-stanza edit, and updating docs/sf1-dev-memory.md.",
-  "dispatch_seq": 1,
   "metadata": {
     "session_id": "sess_1796526355_9cb34d_151",
-    "agent_type": "nix-research-agent",
-    "duration_seconds": 1655,
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "nix-research-agent"],
-    "findings_count": 7
-  }
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 4,
+    "dependency_waves": [[1], [2], [3], [4], [5]]
+  },
+  "memory_candidates": [
+    {
+      "content": "A home-manager module that exists only to declare systemd user units can be deleted outright rather than trimmed to zero units, but the deciding check is who consumes its package .override wiring. In the sf1-local-memory case, `pkgs.sf1-engine-python.override { inherit (cfg) checkout; }` had exactly one consumer (the store unit's ExecStart), while the other consumer of that package (packages/sf1-dev.nix's SF1_ENGINE_PY export) resolved it through the overlay's plain `final.callPackage ... { }` with no override. One grep for the override call site settles delete-vs-trim; without it, the apparent coupling between the module's `checkout` option and the package's checkout path looks load-bearing and forces a trimmed-module compromise that leaves dead options behind.",
+      "category": "PATTERN",
+      "source_artifact": "specs/151_sf1_local_store_missing_changes_endpoint/plans/02_drop-local-store-and-index.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["home-manager", "module-removal", "callPackage-override", "nix-option-consumers", "delete-vs-trim"]
+    }
+  ],
+  "user_decision": {
+    "question": "After the local KO store and index are off, should the leftover on-disk state be deleted (~/.sapience/sf1/local-index 64K, ~/.sapience/sf1/embed-models 79M, ~/.sapience/sf1/embed-venv 12K, ~/.local/share/sf1-local-memory/ko-memory.db 200K holding the 4 already-documented KOs), or kept?",
+    "options": [
+      "Keep them for now - implementation deletes nothing and records the exact rm commands in the summary for you to run when you choose",
+      "Delete all four during implementation - reclaims ~79 MB, and re-provisioning later means re-downloading the ONNX models"
+    ],
+    "recommended": "Keep them for now - implementation deletes nothing and records the exact rm commands in the summary for you to run when you choose",
+    "blocking": false
+  },
+  "next_steps": "Run /orchestrate 151 to execute the plan",
+  "dispatch_seq": 2
 }
