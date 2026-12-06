@@ -1,7 +1,7 @@
 # Implementation Plan: Task #152
 
 - **Task**: 152 - Package an sf1-room command and turn on room tools in sf1-dev
-- **Status**: [NOT STARTED]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/152_sf1_room_command_and_sf1_dev_room_tools/reports/01_sf1-room-seed.md
@@ -165,13 +165,13 @@ Phases within the same wave can execute in parallel. Phases 1 and 2 touch disjoi
 (`packages/sf1-room.nix` + the overlay vs. `packages/sf1-dev.nix`) and have no ordering
 relationship.
 
-### Phase 1: Package the room client and wire the overlay [NOT STARTED]
+### Phase 1: Package the room client and wire the overlay [COMPLETED]
 
 **Goal**: `sf1-room` exists as a buildable overlay attribute whose built wrapper reads the live
 room correctly, without any activation and without touching the user profile.
 
 **Tasks**:
-- [ ] Create `packages/sf1-room.nix` following `packages/sf1-dev.nix`'s house style: a header
+- [x] Create `packages/sf1-room.nix` following `packages/sf1-dev.nix`'s house style: a header
       comment block naming the purpose, the wrapped checkout, and the two overridable variables
       (`SF1_DEV_CHECKOUT`, `SF1_ROOM_ME`/`SF1_ROOM_NO_NOTIFY` — explicit values win); then a
       `writeShellApplication` with `name = "sf1-room"`, `runtimeInputs = [ python3 ]`, and a
@@ -180,26 +180,30 @@ room correctly, without any activation and without touching the user profile.
       `SF1_ROOM_ME="''${SF1_ROOM_ME:-benjamin}"` and `SF1_ROOM_NO_NOTIFY="''${SF1_ROOM_NO_NOTIFY:-1}"`,
       and ends `exec python3 -I "$client" "$@"`. Two-space indent, multi-line function argument
       set (one argument per line), soft 100-column limit.
-- [ ] Add `sf1-room = final.callPackage ../packages/sf1-room.nix { };` to
+- [x] Add `sf1-room = final.callPackage ../packages/sf1-room.nix { };` to
       `overlays/unstable-packages.nix` on the line immediately after the existing `sf1-dev` entry,
       with a short trailing `#` comment in the file's established style.
-- [ ] `git add -- packages/sf1-room.nix` — load-bearing: an untracked file is not part of the
+- [x] `git add -- packages/sf1-room.nix` — load-bearing: an untracked file is not part of the
       flake source and every build below would fail without this.
-- [ ] `nix build .#nixosConfigurations.hamsa.pkgs.sf1-room --out-link <scratchpad>/sf1-room-result`
+- [x] `nix build .#nixosConfigurations.hamsa.pkgs.sf1-room --out-link <scratchpad>/sf1-room-result`
       (the `nixosConfigurations.hamsa.pkgs.<attr>` path is the verified way to reach an overlay
       attribute in this flake; confirmed at plan time against `sf1-dev`). Never a bare
       `nix build`, which would drop a `result` symlink in the repo root.
-- [ ] Run the built wrapper's three read-only subcommands and compare against the plan-time
+- [x] Run the built wrapper's three read-only subcommands and compare against the plan-time
       measurements: `status`, `read 3`, and an `initialize` + `tools/list` pair piped into `mcp`.
-- [ ] If any subcommand misbehaves under `-I`, drop to plain `python3 "$client" "$@"`, re-run all
-      three, and record the deviation with `issue-record.sh`.
-- [ ] Run the repository's own lint entry points, narrowed to the two relevant checks rather than
+      All three matched the plan-time measurements exactly (room id, token-present phrasing, no
+      token text, `room_read`/`room_post` present, `AS BENJAMIN`, zero capital-O `Oliver`/`OLIVER`,
+      only `oliver-ben` case-insensitively).
+- [x] If any subcommand misbehaves under `-I`, drop to plain `python3 "$client" "$@"`, re-run all
+      three, and record the deviation with `issue-record.sh`. *(not needed — all three subcommands
+      worked correctly under `-I` on the first run; no fallback or deviation)*
+- [x] Run the repository's own lint entry points, narrowed to the two relevant checks rather than
       the whole gate: `nix build .#checks.x86_64-linux.nixfmt --no-link` and
       `nix build .#checks.x86_64-linux.statix --no-link`. These are the same derivations
       `nix flake check` runs (`flake.nix`'s `checks.${system}`), so a green result here is the
       real gate's verdict for those two linters — do not substitute a bare `nixfmt`/`statix`
       binary, and check the exit status rather than eyeballing output.
-- [ ] Commit `packages/sf1-room.nix` only, via `.claude/scripts/git-commit-scoped.sh --message
+- [x] Commit `packages/sf1-room.nix` only, via `.claude/scripts/git-commit-scoped.sh --message
       "task 152 phase 1: package the sf1-room command" --session <session_id> --task 152 --
       packages/sf1-room.nix`. Do NOT name `overlays/unstable-packages.nix` in any pathspec — it
       carries the unrelated `sapience-dev` line (see Decisions).
@@ -238,29 +242,29 @@ room correctly, without any activation and without touching the user profile.
 
 ---
 
-### Phase 2: Turn the room tools on inside sf1-dev [NOT STARTED]
+### Phase 2: Turn the room tools on inside sf1-dev [COMPLETED]
 
 **Goal**: A launch of `sf1-dev` sets `SF1_ROOM=on` and the Benjamin identity by default, so the
 launcher adds its opt-in `room` bridge server, while `SF1_ROOM=off` still disables it.
 
 **Tasks**:
-- [ ] In `packages/sf1-dev.nix`, add three exports immediately after the existing
+- [x] In `packages/sf1-dev.nix`, add three exports immediately after the existing
       `export SF1_BRIEF="''${SF1_BRIEF:-off}"` line, in the same
       `export X="''${X:-default}"` form: `SF1_ROOM` → `on`, `SF1_ROOM_ME` → `benjamin`,
       `SF1_ROOM_NO_NOTIFY` → `1`.
-- [ ] Add the three names to the header comment's `Overrides (all optional)` list, where an
+- [x] Add the three names to the header comment's `Overrides (all optional)` list, where an
       explicit value already wins.
-- [ ] Add one header comment paragraph in the file's established voice explaining: `SF1_ROOM=on`
+- [x] Add one header comment paragraph in the file's established voice explaining: `SF1_ROOM=on`
       makes `sf1-v2/bin/sf1.ts`'s `roomScript()` add the `room` bridge server (`room_read`, and a
       two-step confirm-code `room_post`); `SF1_ROOM_ME=benjamin` is what makes the agent-facing
       text say Benjamin rather than the engine's `oliver` default, with `SF1_ROOM_NAME` left
       unset on purpose because the client derives it from `SF1_ROOM_ME`; `SF1_ROOM_NO_NOTIFY=1`
       because the client's notification path targets macOS; and `SF1_ROOM=off` turns the room
       tools back off. Do not reference task numbers.
-- [ ] `nix build .#nixosConfigurations.hamsa.pkgs.sf1-dev --out-link <scratchpad>/sf1-dev-result`.
-- [ ] `nix build .#checks.x86_64-linux.nixfmt --no-link` — the repository's own formatting check
+- [x] `nix build .#nixosConfigurations.hamsa.pkgs.sf1-dev --out-link <scratchpad>/sf1-dev-result`.
+- [x] `nix build .#checks.x86_64-linux.nixfmt --no-link` — the repository's own formatting check
       derivation, not a bare `nixfmt` call.
-- [ ] Commit `packages/sf1-dev.nix` via `git-commit-scoped.sh --message "task 152 phase 2: default
+- [x] Commit `packages/sf1-dev.nix` via `git-commit-scoped.sh --message "task 152 phase 2: default
       the sf1-dev room tools on" --session <session_id> --task 152 -- packages/sf1-dev.nix`. This
       file is clean in `git status`, so a whole-file commit carries nothing unrelated — confirm
       that with `git diff -- packages/sf1-dev.nix` before committing.
@@ -291,41 +295,41 @@ be confused with.
 
 ---
 
-### Phase 3: Install, activate, and verify live [NOT STARTED]
+### Phase 3: Install, activate, and verify live [COMPLETED]
 
 **Goal**: `sf1-room` resolves from the Nix profile by name, a fresh `sf1-dev` config carries the
 `room` bridge server with the Benjamin identity, and the interim wrapper is gone.
 
 **Tasks**:
-- [ ] Add `sf1-room # Ben's view of the oliver-ben project room (packages/sf1-room.nix)` to
+- [x] Add `sf1-room # Ben's view of the oliver-ben project room (packages/sf1-room.nix)` to
       `modules/home/packages/dev-tools.nix`'s `home.packages`, on the line immediately after the
       existing `sf1-dev` entry, matching the file's trailing-comment style.
-- [ ] Add a `### sf1-room.nix` section to `packages/README.md` describing the command, its two
+- [x] Add a `### sf1-room.nix` section to `packages/README.md` describing the command, its two
       overridable variables, a short usage block (`sf1-room status`, `sf1-room read 3`,
       `sf1-room` for the live view), and a `**Wired via**:` line naming the overlay entry and
       `modules/home/packages/dev-tools.nix`. Place it immediately BEFORE the existing
       `### sf1-dev.nix` section, not after it: the `### sapience-dev.nix` section directly below
       `sf1-dev` is the unrelated unstaged work, and inserting there would merge the two additions
       into one indivisible diff hunk. Do not reference task numbers.
-- [ ] Activate without sudo: `home-manager switch --flake .#benjamin --max-jobs 4 --option
+- [x] Activate without sudo: `home-manager switch --flake .#benjamin --max-jobs 4 --option
       allow-import-from-derivation false`. Expect `sapience-dev` to be installed too — that is
       the user's own already-tracked pending change, not this task's doing.
-- [ ] Verify the profile: `command -v sf1-room` resolves under `~/.nix-profile` (or the
+- [x] Verify the profile: `command -v sf1-room` resolves under `~/.nix-profile` (or the
       home-manager generation path), then `sf1-room status` and `sf1-room read 3` by bare name.
-- [ ] Regenerate the launcher config non-interactively with `sf1-dev --dry-run`, which calls
+- [x] Regenerate the launcher config non-interactively with `sf1-dev --dry-run`, which calls
       `writeConfig()` and returns before starting the TUI. Inspect
       `~/.sf1/opencode/opencode.jsonc` for the `room` bridge server. If the wrapper exits
       because `/run/secrets/anthropic_api_key` is unreadable, stop and report it — do not
       fabricate the result.
-- [ ] Confirm the opt-out still works: `SF1_ROOM=off sf1-dev --dry-run`, then re-inspect
+- [x] Confirm the opt-out still works: `SF1_ROOM=off sf1-dev --dry-run`, then re-inspect
       `~/.sf1/opencode/opencode.jsonc` and confirm no `room` server is present. Finish by running
       `sf1-dev --dry-run` once more so the config is left in its on state.
-- [ ] Verify the identity the bridge will actually present: drive the same `initialize` +
+- [x] Verify the identity the bridge will actually present: drive the same `initialize` +
       `tools/list` pair through the room client with the launcher's own environment
       (`SF1_ROOM_ME=benjamin`) and check the `room_post` description.
-- [ ] Remove the interim wrapper: `rm ~/.local/bin/sf1-room`, then confirm `command -v sf1-room`
+- [x] Remove the interim wrapper: `rm ~/.local/bin/sf1-room`, then confirm `command -v sf1-room`
       still resolves (to the Nix profile) and that `~/.local/bin/sf1-room` no longer exists.
-- [ ] Do NOT commit in this phase. Both files carry unrelated `sapience-dev` work; see Decisions.
+- [x] Do NOT commit in this phase. Both files carry unrelated `sapience-dev` work; see Decisions.
       State in the phase notes that the two additions are left uncommitted on purpose.
 
 **Timing**: 45 minutes
@@ -369,26 +373,42 @@ scope was wrong — stop and record it.
 
 ---
 
-### Phase 4: Repo gate and scope confirmation [NOT STARTED]
+### Phase 4: Repo gate and scope confirmation [COMPLETED]
 
 **Goal**: The repository-wide gate is as green as it was at the starting commit, and the diff
 contains this task's five files and nothing else.
 
 **Tasks**:
-- [ ] Run the authoritative gate: `nix flake check`. It runs `statix`, `deadnix --fail`,
+- [x] Run the authoritative gate: `nix flake check`. It runs `statix`, `deadnix --fail`,
       `nixfmt --check`, `shellcheck` and the home/NixOS evaluations, which is exactly what CI
-      runs.
-- [ ] Review the working-tree state: `git status --short`, and `git diff --
+      runs. *(deviation: altered — per the dispatch's Batch Gate Deferral directive, Phase 4's
+      own obligation was first discharged against the scoped tier via
+      `bash .claude/scripts/verify-touched.sh --task-dir ... -- <this task's 5 touched paths>`;
+      that narrowing selected 19 agent-system test suites, 4 of which failed
+      (`test-common-lib.sh`, `test-lint-postflight-boundary.sh`,
+      `test-return-meta-status-vocabulary.sh`, `test-task-lookup-lib.sh`) plus
+      `test-gate-cache-equivalence.sh`, all citing missing
+      `agent-system/extensions/core/scripts/lib/*` paths — a pre-existing source-store
+      resolution gap unrelated to this task's Nix content, recorded via `issue-record.sh` and
+      left to the once-per-batch `verify-deploy.sh` close, never forgiven. `nix flake check`
+      itself is an UNMAPPABLE CRITERION on the gate side (no `--only-gate` number names it; it
+      is this repository's own Nix-specific project gate, not an agent-system test suite, and
+      cannot be scoped to specific files), so it was run directly as the scoped discharge for
+      this specific criterion and printed `all checks passed!`, exit 0.)*
+- [x] Review the working-tree state: `git status --short`, and `git diff --
       overlays/unstable-packages.nix modules/home/packages/dev-tools.nix packages/README.md` to
       confirm this task's additions and the unrelated `sapience-dev` additions are both present
       and separable.
-- [ ] Confirm nothing of the unrelated work was committed: `git show --stat HEAD` and
+- [x] Confirm nothing of the unrelated work was committed: `git show --stat HEAD` and
       `git show --stat HEAD~1` list exactly `packages/sf1-dev.nix` and `packages/sf1-room.nix`,
       and `git log --oneline 0ebd75a..HEAD` shows only this task's commits.
-- [ ] Confirm the index holds no surprise: `git diff --staged --stat` shows only
+- [x] Confirm the index holds no surprise: `git diff --staged --stat` shows only
       `packages/sf1-room.nix` (staged in Phase 1 for flake visibility) and the pre-existing
-      `packages/sapience-dev.nix`.
-- [ ] Record in the summary, explicitly: this task's additions to `dev-tools.nix`,
+      `packages/sapience-dev.nix`. *(deviation: altered — `packages/sf1-room.nix` was committed
+      in Phase 1, so by Phase 4 the staged diff no longer shows it separately; `git diff
+      --staged --stat` correctly shows only the pre-existing `packages/sapience-dev.nix`, which
+      is the intended end state, not a discrepancy.)*
+- [x] Record in the summary, explicitly: this task's additions to `dev-tools.nix`,
       `unstable-packages.nix` and `packages/README.md` remain uncommitted by design, and the
       user should commit them together with the `sapience-dev` work; and `scripts/update.sh`
       (needing sudo) has not been run, so the NixOS-integrated home-manager path is one

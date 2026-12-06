@@ -11,7 +11,7 @@ next_project_number: 153
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148,152 | -- | nixos-config, nix-infrastructure, services, ... |
+| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148 | -- | nixos-config, nix-infrastructure, services, ... |
 | 2 | 117,120 | 77,124 | nixos-config, desktop |
 | 3 | 78 | 120 | desktop |
 
@@ -56,17 +56,17 @@ next_project_number: 153
 ### Sapience
 
 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
-152 [PLANNED] — Package an sf1-room command and turn on room tools in sf1-dev
 
 ## Tasks
 
 ### 152. Package an sf1-room command and turn on room tools in sf1-dev
-- **Status**: [PLANNED]
+- **Status**: [COMPLETED]
 - **Task Type**: nix
 - **Topic**: sapience
 - **Dependencies**: None
 - **Research**: [152_sf1_room_command_and_sf1_dev_room_tools/reports/01_sf1-room-seed.md]
 - **Plan**: [152_sf1_room_command_and_sf1_dev_room_tools/plans/01_sf1-room-packaging.md]
+- **Summary**: [packages/sf1-room.nix]
 
 **Description**: Give this machine a permanent `sf1-room` command (the oliver-ben shared room in a terminal) and turn on the room tools inside sf1-dev, without changing anything for Oliver. Recommended shape (see the seed report): a new packages/sf1-room.nix (writeShellApplication that runs the sf1-engine checkout's hub/room-terminal/sf1_room.py with SF1_ROOM_ME defaulting to benjamin and SF1_ROOM_NO_NOTIFY to 1), wired through overlays/unstable-packages.nix next to sf1-dev and listed in modules/home/packages/dev-tools.nix; plus two default exports in packages/sf1-dev.nix, SF1_ROOM=on and SF1_ROOM_ME=benjamin (explicit values win), so the launcher adds its opt-in `room` bridge server (room_read, two-step room_post). Remove the interim ~/.local/bin/sf1-room after the switch. Precondition: the sf1-engine checkout carries the SF1_ROOM support in sf1-v2/bin/sf1.ts and the SF1_ROOM_ME-aware sf1_room.py (done locally on branch sf1-task-engine-1205, not yet pushed). Done when, after the rebuild: `sf1-room status` prints the room and "token ... (present)" without printing the token; `sf1-room read 3` prints the latest messages; a fresh sf1-dev launch lists room_read/room_post tools and room_post's description says AS BENJAMIN, never Oliver; and nothing outside these files changed. Leave the unrelated uncommitted changes in dev-tools.nix, unstable-packages.nix, packages/README.md and packages/sapience-dev.nix out of this task's commits.
 

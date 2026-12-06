@@ -1,30 +1,85 @@
 {
-  "status": "planned",
+  "status": "implemented",
+  "summary": "Packaged a permanent sf1-room command (packages/sf1-room.nix) and defaulted sf1-dev's room tools on (packages/sf1-dev.nix, SF1_ROOM=on/SF1_ROOM_ME=benjamin/SF1_ROOM_NO_NOTIFY=1), wired through the overlay, dev-tools, and README; activated sudo-free via home-manager switch and verified live against the real room, the regenerated launcher config, and the bridge's tools/list output (AS BENJAMIN, zero Oliver). Interim ~/.local/bin/sf1-room removed. nix flake check reproduces the measured starting-commit baseline (all checks passed!).",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/152_sf1_room_command_and_sf1_dev_room_tools/plans/01_sf1-room-packaging.md",
-      "summary": "4-phase plan packaging an sf1-room command and defaulting the sf1-dev room tools on, across 5 files, with a sudo-free home-manager activation and mechanical live verification."
+      "type": "implementation",
+      "path": "packages/sf1-room.nix",
+      "summary": "New writeShellApplication wrapper over sf1-engine's hub/room-terminal/sf1_room.py, SF1_ROOM_ME defaulting to benjamin, run under python3 -I"
+    },
+    {
+      "type": "implementation",
+      "path": "packages/sf1-dev.nix",
+      "summary": "Three new default exports (SF1_ROOM=on, SF1_ROOM_ME=benjamin, SF1_ROOM_NO_NOTIFY=1) turning on the launcher's opt-in room bridge server by default"
+    },
+    {
+      "type": "implementation",
+      "path": "overlays/unstable-packages.nix",
+      "summary": "sf1-room overlay attribute beside sf1-dev (uncommitted by design; shares the file with unrelated sapience-dev work)"
+    },
+    {
+      "type": "implementation",
+      "path": "modules/home/packages/dev-tools.nix",
+      "summary": "sf1-room added to home.packages beside sf1-dev (uncommitted by design)"
+    },
+    {
+      "type": "implementation",
+      "path": "packages/README.md",
+      "summary": "New ### sf1-room.nix section before ### sf1-dev.nix (uncommitted by design)"
+    },
+    {
+      "type": "summary",
+      "path": "specs/152_sf1_room_command_and_sf1_dev_room_tools/summaries/01_sf1-room-packaging-summary.md",
+      "summary": "Implementation summary with full verification record and plan deviations"
     }
   ],
-  "memory_candidates": [
-    {
-      "content": "In a flake-based NixOS dotfiles repo, a brand-new, untracked packages/*.nix file is invisible to every build: nix flake check, nixos-rebuild and home-manager all read '.' as a git tree and exclude untracked files (the run warns 'Git tree ... is dirty'). `git add` on the new file is therefore load-bearing before the first build, not hygiene. A companion fact for verification planning: when a package installs via home.packages, a flake declaring homeConfigurations.<user> lets `home-manager switch --flake .#<user>` activate it into the same ~/.nix-profile WITHOUT sudo, so profile-level acceptance criteria (command -v <pkg>) are checkable in-dispatch without a sudo nixos-rebuild. An individual overlay attribute can also be built standalone, pre-activation, as .#nixosConfigurations.<host>.pkgs.<attr>.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/152_sf1_room_command_and_sf1_dev_room_tools/plans/01_sf1-room-packaging.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["nix", "flake", "untracked", "home-manager", "overlay", "verification"]
-    }
+  "completion_data": {
+    "completion_summary": "Packaged sf1-room and defaulted sf1-dev's room tools on across 5 files; activated sudo-free via home-manager switch and verified live (status/read/tools-list all match plan-time measurements); removed the interim wrapper; nix flake check green."
+  },
+  "modified_files": [
+    "packages/sf1-room.nix",
+    "overlays/unstable-packages.nix",
+    "packages/sf1-dev.nix",
+    "modules/home/packages/dev-tools.nix",
+    "packages/README.md"
   ],
   "metadata": {
-    "session_id": "sess_1796584644_6f2254_152",
-    "agent_type": "planner-agent",
+    "session_id": "sess_1796584644_6f2254",
+    "agent_type": "nix-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 2.5,
-    "dependency_waves": 3
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "nix-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   },
-  "next_steps": "Run /orchestrate 152 to execute the plan",
-  "dispatch_seq": 1
+  "next_steps": "User should commit overlays/unstable-packages.nix, modules/home/packages/dev-tools.nix, and packages/README.md together with the unrelated sapience-dev work already in those files; scripts/update.sh (sudo) still needed to bring the NixOS-integrated home-manager path up to the same generation.",
+  "sapience_notes": [
+    {
+      "subject": "sf1_room.py MCP identity resolution",
+      "value": "sf1-engine's hub/room-terminal/sf1_room.py (branch sf1-task-engine-1205) derives its MCP tool descriptions' identity text from Config.name = env('SF1_ROOM_NAME', me.capitalize()) at call time via mcp_tools(self.cfg.name) in the stdio handler (sf1_room.py:1060), not from a module-level MCP_TOOLS constant baked with 'Oliver' -- so overriding SF1_ROOM_ME alone (without SF1_ROOM_NAME) is sufficient to flip every agent-facing description to a different name."
+    },
+    {
+      "subject": "verify-touched.sh README.md suite mapping is overbroad",
+      "value": "This repo's verify-touched.sh suite-selection mapping routed a touched packages/README.md into a broad agent-system README/lint suite set (test-lint-extension-readme-table.sh, test-manifest-scripts-sync.sh, etc.) seemingly meant for .claude/extensions/*/README.md, not an unrelated repo-level README -- a basename-keyed mismatch worth narrowing to a path-scoped match."
+    },
+    {
+      "subject": "agent-system source-store test gap, pre-existing",
+      "value": "Several .claude/scripts/tests/* suites (test-common-lib.sh, test-lint-postflight-boundary.sh, test-return-meta-status-vocabulary.sh, test-task-lookup-lib.sh, test-gate-cache-equivalence.sh) fail in this repo's current state because they require a local agent-system/extensions/core/scripts/lib/* source-store tree that this repo instead resolves externally via .claude-extensions.json's source_dir -- a standing gap independent of any Nix-side task."
+    },
+    {
+      "subject": "home-manager switch --flake .#benjamin is sudo-free",
+      "value": "flake.nix's homeConfigurations.benjamin output lets home-manager switch --flake .#benjamin --max-jobs 4 --option allow-import-from-derivation false activate home.packages changes into the same ~/.nix-profile the NixOS-integrated path uses, without sudo -- confirmed end to end for a brand-new overlay package (sf1-room) and a wrapper's new default exports (sf1-dev)."
+    },
+    {
+      "subject": "sf1-dev --dry-run as a non-interactive config-regeneration probe",
+      "value": "sf1-v2/bin/sf1.ts's --dry-run flag calls writeConfig() and returns at an early exit before starting the TUI (sf1.ts:970), making ~/.sf1/opencode/opencode.jsonc inspectable non-interactively after any SF1_* environment change -- reusable for verifying launcher config changes without a live interactive session."
+    },
+    {
+      "subject": "SF1_ROOM opt-out is purely environment-driven",
+      "value": "SF1_ROOM=off sf1-dev --dry-run cleanly removes the room bridge server from the regenerated opencode.jsonc with no rebuild needed, since the launcher regenerates its config fresh on every invocation."
+    }
+  ]
 }

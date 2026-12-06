@@ -1,0 +1,4 @@
+{"path":"packages/sf1-room.nix","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"sess_1796584644_6f2254","dispatch_seq":2,"recorded_ts":"2026-12-06T19:37:20Z","discharged_ts":null}
+{"path":"packages/sf1-dev.nix","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"sess_1796584644_6f2254","dispatch_seq":2,"recorded_ts":"2026-12-06T19:37:20Z","discharged_ts":null}
+{"path":"overlays/unstable-packages.nix","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"sess_1796584644_6f2254","dispatch_seq":2,"recorded_ts":"2026-12-06T19:37:20Z","discharged_ts":null}
+{"path":"modules/home/packages/dev-tools.nix","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"sess_1796584644_6f2254","dispatch_seq":2,"recorded_ts":"2026-12-06T19:37:20Z","discharged_ts":null}

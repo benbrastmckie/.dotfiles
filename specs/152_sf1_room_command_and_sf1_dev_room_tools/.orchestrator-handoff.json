@@ -1,19 +1,29 @@
 {
-  "status": "planned",
-  "task_number": 152,
-  "phase": "plan",
-  "dispatch_seq": 1,
-  "session_id": "sess_1796584644_6f2254_152",
-  "phases_completed": 0,
-  "phases_total": 4,
-  "summary": "Wrote a 4-phase plan (3 dependency waves, ~2.5h) for packaging an sf1-room command and defaulting the sf1-dev room tools on, across exactly 5 files. Every trigger-class claim in the dispatch description was re-validated against live state and all confirmed, including a live MCP tools/list probe showing AS BENJAMIN with zero capital-O Oliver; nix flake check was measured GREEN at starting commit 0ebd75a with the current dirty tree, so criteria are stated absolutely. Two plan-time discoveries reshaped the work: an untracked packages/sf1-room.nix is invisible to flake evaluation (git add is load-bearing before any build), and sf1-room installs via home.packages so home-manager switch --flake .#benjamin activates it without sudo, while sf1-dev --dry-run regenerates opencode.jsonc without an interactive launch. One deliberate narrowing: only packages/sf1-room.nix and packages/sf1-dev.nix are committed; this task's additions to dev-tools.nix, unstable-packages.nix and packages/README.md stay uncommitted because those files carry the user's unrelated sapience-dev work and no hunk-selective commit path exists here.",
-  "blockers": [],
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 2,
+  "summary": "Packaged a permanent sf1-room command and defaulted sf1-dev's room tools on across 5 files; activated sudo-free via home-manager switch and verified live against the real room, the regenerated launcher config, and the bridge's tools/list output (AS BENJAMIN, zero Oliver). Interim ~/.local/bin/sf1-room removed; nix flake check reproduces the measured starting-commit baseline (all checks passed!).",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/152_sf1_room_command_and_sf1_dev_room_tools/plans/01_sf1-room-packaging.md",
-      "summary": "4-phase implementation plan: sf1-room derivation + overlay (wave 1), sf1-dev room defaults (wave 1), install wiring + sudo-free activation + live verification (wave 2), repo gate and scope confirmation (wave 3)."
+      "type": "implementation",
+      "path": "packages/sf1-room.nix",
+      "summary": "New writeShellApplication wrapper over sf1-engine's hub/room-terminal/sf1_room.py, SF1_ROOM_ME defaulting to benjamin, run under python3 -I"
+    },
+    {
+      "type": "implementation",
+      "path": "packages/sf1-dev.nix",
+      "summary": "Three new default exports (SF1_ROOM=on, SF1_ROOM_ME=benjamin, SF1_ROOM_NO_NOTIFY=1) turning on the launcher's opt-in room bridge server by default"
+    },
+    {
+      "type": "summary",
+      "path": "specs/152_sf1_room_command_and_sf1_dev_room_tools/summaries/01_sf1-room-packaging-summary.md",
+      "summary": "Implementation summary with full verification record and plan deviations"
     }
   ],
-  "next_steps": "Run /orchestrate 152 to execute the plan"
+  "phases_completed": 4,
+  "phases_total": 4,
+  "blockers": [],
+  "plan_markers_verified": true,
+  "continuation_path": null,
+  "next_action_hint": "User should commit overlays/unstable-packages.nix, modules/home/packages/dev-tools.nix, and packages/README.md together with the unrelated sapience-dev work already in those files; scripts/update.sh (sudo) still needed to bring the NixOS-integrated home-manager path up to the same generation."
 }
