@@ -1,0 +1,30 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/152_sf1_room_command_and_sf1_dev_room_tools/plans/01_sf1-room-packaging.md",
+      "summary": "4-phase plan packaging an sf1-room command and defaulting the sf1-dev room tools on, across 5 files, with a sudo-free home-manager activation and mechanical live verification."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In a flake-based NixOS dotfiles repo, a brand-new, untracked packages/*.nix file is invisible to every build: nix flake check, nixos-rebuild and home-manager all read '.' as a git tree and exclude untracked files (the run warns 'Git tree ... is dirty'). `git add` on the new file is therefore load-bearing before the first build, not hygiene. A companion fact for verification planning: when a package installs via home.packages, a flake declaring homeConfigurations.<user> lets `home-manager switch --flake .#<user>` activate it into the same ~/.nix-profile WITHOUT sudo, so profile-level acceptance criteria (command -v <pkg>) are checkable in-dispatch without a sudo nixos-rebuild. An individual overlay attribute can also be built standalone, pre-activation, as .#nixosConfigurations.<host>.pkgs.<attr>.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/152_sf1_room_command_and_sf1_dev_room_tools/plans/01_sf1-room-packaging.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["nix", "flake", "untracked", "home-manager", "overlay", "verification"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796584644_6f2254_152",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 2.5,
+    "dependency_waves": 3
+  },
+  "next_steps": "Run /orchestrate 152 to execute the plan",
+  "dispatch_seq": 1
+}
