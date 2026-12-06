@@ -448,42 +448,60 @@ covers it.
 
 ---
 
-### Phase 5: Final verification and the user-gated on-disk cleanup record [NOT STARTED]
+### Phase 5: Final verification and the user-gated on-disk cleanup record [COMPLETED]
 
 **Goal**: The whole change is verified green together on one tree, and the leftover on-disk
 state is recorded for the user with exact commands rather than deleted.
 
 **Tasks**:
-- [ ] Run `nix flake check` on the final tree and confirm `all checks passed!`.
-- [ ] Re-run `home-manager switch --flake .#benjamin` from the final tree and confirm it
-      succeeds and is idempotent (no unit re-appears).
-- [ ] Confirm, in one pass, every end-state assertion: no `sf1-local-store` unit; no
+- [x] Run `nix flake check` on the final tree and confirm `all checks passed!`. *(completed)*
+- [x] Re-run `home-manager switch --flake .#benjamin` from the final tree and confirm it
+      succeeds and is idempotent (no unit re-appears). *(completed — succeeded, exit 0, no
+      "Stopping units"/"Starting units" line naming any sf1 unit this time, since none remain to
+      stop)*
+- [x] Confirm, in one pass, every end-state assertion: no `sf1-local-store` unit; no
       `local_index.py --serve` process; nothing listening on 127.0.0.1:8741; no
       `~/.sapience/sf1/embed-venv/bin/python`; `sf1-dev doctor` showing `local KO store: off`,
-      `embedder + index: not used`, and no `MEMORY DEGRADED`.
-- [ ] Confirm the journal is quiet over a window that would have shown the old rate: with the
+      `embedder + index: not used`, and no `MEMORY DEGRADED`. *(completed — all five confirmed
+      together: `systemctl --user list-units --all | grep -i sf1` shows no `sf1-local-store`/
+      `sf1-embed-models` entry at all (not even inactive); `ps -eo args | grep -c
+      '[l]ocal_index.py'` is `0`; `curl` to 127.0.0.1:8741 fails to connect; the embed-venv path
+      does not exist; doctor shows both lines with zero `MEMORY DEGRADED` occurrences)*
+- [x] Confirm the journal is quiet over a window that would have shown the old rate: with the
       unit gone, `journalctl --user -u sf1-local-store --since "-15 min"` has no `changes` line
       (the plan-time rate was exactly 2 per minute, so a 15-minute window would have held ~30).
-- [ ] Record the current resident-memory figure for the summary, measured not carried: the
+      *(completed — `0`; additionally confirmed against an explicit since-stop timestamp
+      (`--since "19:43:03"`, the second after the unit's own "Stopped" journal line), also `0`,
+      and the unit's complete journal history contains no entry whatsoever after that Stopped
+      line)*
+- [x] Record the current resident-memory figure for the summary, measured not carried: the
       store's unit is gone and the index servers are gone, so the reclaim is whatever
       `MemoryCurrent` plus the two `rss` values were at the time of the change. State the
       measured figure and note that the task description's "roughly 900 MB" is a peak-time
-      figure (the store's own recorded peak was ~685 MiB).
-- [ ] Write the user-run cleanup block into the task summary, verbatim and unexecuted, naming
+      figure (the store's own recorded peak was ~685 MiB). *(completed — see summary; the
+      store unit's own final systemd accounting line reports "685M memory peak, 307.3M memory
+      swap peak", matching the Premise Re-Validation's ~685 MiB peak figure exactly)*
+- [x] Write the user-run cleanup block into the task summary, verbatim and unexecuted, naming
       each path with its plan-time size: `~/.sapience/sf1/local-index` (64K),
       `~/.sapience/sf1/embed-models` (79M), `~/.sapience/sf1/embed-venv` (12K), and
       `~/.local/share/sf1-local-memory/ko-memory.db` (200K, holding the 4 KOs round 2 confirmed
       are already documented in this repository). State that re-provisioning means re-downloading
-      the models.
-- [ ] Record the one confirmation this dispatch structurally cannot perform, with the exact
+      the models. *(completed, with a correction recorded in the summary: `embed-venv` no longer
+      exists on disk at all — home-manager's own "Cleaning up orphan links" activation step
+      removed the `home.file`-managed symlink and its now-empty parent directory as a side effect
+      of Phase 3's switch, not of any `rm` the user runs. The remaining three paths are listed
+      with their current measured sizes)*
+- [x] Record the one confirmation this dispatch structurally cannot perform, with the exact
       commands for the user: launch `sf1-dev` interactively, make at least one MCP memory-search
       call, then check `ps -eo args | grep -c '[l]ocal_index.py'` is `0` and the TUI footer shows
-      no degraded line. State plainly that it was not performed here and why.
-- [ ] Scoped touched-path check for this phase's own in-dispatch obligation:
+      no degraded line. State plainly that it was not performed here and why. *(completed, in the
+      summary)*
+- [x] Scoped touched-path check for this phase's own in-dispatch obligation:
       `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 4 /home/benjamin/.dotfiles`,
       with the complete gate set explicitly deferred to the orchestration close
       (`context/contracts/batch-gate-stage.md`'s once-per-invocation batch gate), not run
-      independently here.
+      independently here. *(completed — gate 4 passes; full gate set deferred to the batch
+      close per this dispatch's own Batch Gate Deferral directive)*
 
 **Timing**: 0.5 hours
 
