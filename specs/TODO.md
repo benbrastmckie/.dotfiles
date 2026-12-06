@@ -11,7 +11,7 @@ next_project_number: 152
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148,151 | -- | nixos-config, nix-infrastructure, services, ... |
+| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148 | -- | nixos-config, nix-infrastructure, services, ... |
 | 2 | 117,120 | 77,124 | nixos-config, desktop |
 | 3 | 78 | 120 | desktop |
 
@@ -37,7 +37,6 @@ next_project_number: 152
 43 [RESEARCHED] — install\_forgejo\_self\_hosted\_git
 46 [RESEARCHED] — Investigate and fix Gmail OAuth2 token expiry - tokens keep...
 131 [NOT STARTED] — Install claude-refresh timer via home-manager and make mako...
-151 [IMPLEMENTING] — Drop the sf1-local-store service and run sf1-dev with no...
 
 ### Desktop
 
@@ -61,12 +60,13 @@ next_project_number: 152
 ## Tasks
 
 ### 151. Sf1 local store missing changes endpoint
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: nix
 - **Topic**: services
 - **Dependencies**: None
 - **Research**: [151_sf1_local_store_missing_changes_endpoint/reports/02_two-switches-live-state-verification.md]
 - **Plan**: [151_sf1_local_store_missing_changes_endpoint/plans/02_drop-local-store-and-index.md]
+- **Summary**: [packages/sf1-dev.nix]
 
 **Description**: Drop the sf1-local-store service and run sf1-dev with no local KO store and no local index, so startup stops reporting MEMORY DEGRADED and roughly 900 MB of resident processes and their per-minute polling go away. The decision is made and recorded in the seed report: keep-and-upgrade is rejected (the engram 6.7.6 wheel is not obtainable on this host, and the vendored 5.6.0 engine has no /v1/changes route, which the SF-1 index builds from). With SF1_LOCAL_STORE_URL=off the health classifier returns ok ("SF-1 store only") and `sf1-dev doctor` shows `local KO store: off` and `embedder + index: not used`; this was run read-only and is a supported configuration, not a workaround.
 

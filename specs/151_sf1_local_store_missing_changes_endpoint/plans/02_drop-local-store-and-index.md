@@ -1,7 +1,7 @@
 # Implementation Plan: Drop the local KO store and the local index
 
 - **Task**: 151 - Drop the sf1-local-store service and run sf1-dev with no local KO store and no local index
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**:
