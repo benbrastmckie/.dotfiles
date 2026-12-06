@@ -17,8 +17,17 @@
 # Overrides (all optional):
 #   SF1_DEV_CHECKOUT   the sf1-engine checkout   (default ~/Projects/Sapience/sf1-engine)
 #   SF1_DEV_KEY_FILE   the Anthropic key file    (default /run/secrets/anthropic_api_key)
-#   SF1_TASK_WORKFLOW, SF1_WORK_TO_CC, SF1_SHADOW, SF1_PICKER, SF1_ENGINE_PY
+#   SF1_TASK_WORKFLOW, SF1_WORK_TO_CC, SF1_SHADOW, SF1_PICKER, SF1_ENGINE_PY,
+#   SF1_LOCAL_STORE_URL, SF1_BRIEF
 #     an explicit value wins
+#
+# SF1_LOCAL_STORE_URL defaults to off: the vendored engram 5.6.0 has no /v1/changes route, which
+# the SF-1 index builds from, so a local KO store here can answer but never be indexed, and the
+# launcher would report MEMORY DEGRADED. Off is a supported mode (the health check reads it as
+# "SF-1 store only"). Set it to a store's URL to turn the local store back on.
+#
+# SF1_BRIEF defaults to off so the morning brief adds nothing to the launcher output or the TUI
+# footer area, and no detached curator-model call is made to build it. SF1_BRIEF=on restores it.
 #
 # SF1_WORK_TO_CC, SF1_SHADOW and SF1_PICKER default to off here because the launcher's daily
 # profile turns them on, and a Claude Code worker started that way would inherit the API key.
@@ -67,6 +76,8 @@ writeShellApplication {
     export SF1_WORK_TO_CC="''${SF1_WORK_TO_CC:-off}"
     export SF1_SHADOW="''${SF1_SHADOW:-off}"
     export SF1_PICKER="''${SF1_PICKER:-off}"
+    export SF1_LOCAL_STORE_URL="''${SF1_LOCAL_STORE_URL:-off}"
+    export SF1_BRIEF="''${SF1_BRIEF:-off}"
     export SF1_ENGINE_PY="''${SF1_ENGINE_PY:-${sf1-engine-python}/bin/python}"
 
     exec bash "$launcher" "$@"

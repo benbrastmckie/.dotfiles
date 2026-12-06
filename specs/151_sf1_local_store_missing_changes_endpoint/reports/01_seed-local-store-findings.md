@@ -81,3 +81,7 @@ In scope: the sf1-dev wrapper default and the home-manager module that defines t
 
 - Remaining startup-banner lines (rerank, note-taker, ripgrep, no-Chinese-labs, main conversation) and the footer and brief content are printed by sf1-engine's launcher and plugin, not by this service; a separate sf1-engine task covers them.
 - Related sf1-engine work: the lab MCP guard that still blocks memory tools and the doctor's engine-python check.
+
+## Progress Note
+
+Step 1 of the recommendations is done in the working tree and committed, but not switched in: `packages/sf1-dev.nix` now exports `SF1_LOCAL_STORE_URL` defaulting to off. Built with `nix build .#homeConfigurations.benjamin.pkgs.sf1-dev` (no switch); the built wrapper's doctor, run with the variable unset, shows `local KO store: off` and `embedder + index: not used`. A shell that already exports the variable (a running sf1-dev session does) keeps its value, because an explicit value wins. The same edit also defaults `SF1_BRIEF` to off, which stops the morning-brief card, the launcher's brief print, and the detached brief build; `SF1_BRIEF=on` restores it. Steps 2 to 4 are still open, and the switch to the new wrapper has not been run.
