@@ -18,13 +18,20 @@
 #   SF1_DEV_CHECKOUT   the sf1-engine checkout   (default ~/Projects/Sapience/sf1-engine)
 #   SF1_DEV_KEY_FILE   the Anthropic key file    (default /run/secrets/anthropic_api_key)
 #   SF1_TASK_WORKFLOW, SF1_WORK_TO_CC, SF1_SHADOW, SF1_PICKER, SF1_ENGINE_PY,
-#   SF1_LOCAL_STORE_URL, SF1_BRIEF
+#   SF1_LOCAL_STORE_URL, SF1_LOCAL_INDEX, SF1_BRIEF
 #     an explicit value wins
 #
 # SF1_LOCAL_STORE_URL defaults to off: the vendored engram 5.6.0 has no /v1/changes route, which
 # the SF-1 index builds from, so a local KO store here can answer but never be indexed, and the
 # launcher would report MEMORY DEGRADED. Off is a supported mode (the health check reads it as
 # "SF-1 store only"). Set it to a store's URL to turn the local store back on.
+#
+# SF1_LOCAL_INDEX defaults to off independently of SF1_LOCAL_STORE_URL: the index server's spawn
+# gate (sf1-v2/sapience-mcp/local_index.py's disabled()) reads only this variable, and the MCP
+# memory-search path (sapience_pick.py) calls ensure_started() on it directly, bypassing
+# bin/sf1.ts's daily-profile-only startLocalIndex() helper. Leaving it unset would fall through to
+# that gate's own "on" default and spawn a server that polls a store that is off. Set it to "on"
+# to restore the index.
 #
 # SF1_BRIEF defaults to off so the morning brief adds nothing to the launcher output or the TUI
 # footer area, and no detached curator-model call is made to build it. SF1_BRIEF=on restores it.
@@ -77,6 +84,7 @@ writeShellApplication {
     export SF1_SHADOW="''${SF1_SHADOW:-off}"
     export SF1_PICKER="''${SF1_PICKER:-off}"
     export SF1_LOCAL_STORE_URL="''${SF1_LOCAL_STORE_URL:-off}"
+    export SF1_LOCAL_INDEX="''${SF1_LOCAL_INDEX:-off}"
     export SF1_BRIEF="''${SF1_BRIEF:-off}"
     export SF1_ENGINE_PY="''${SF1_ENGINE_PY:-${sf1-engine-python}/bin/python}"
 

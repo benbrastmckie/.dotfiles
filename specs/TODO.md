@@ -37,7 +37,7 @@ next_project_number: 152
 43 [RESEARCHED] — install\_forgejo\_self\_hosted\_git
 46 [RESEARCHED] — Investigate and fix Gmail OAuth2 token expiry - tokens keep...
 131 [NOT STARTED] — Install claude-refresh timer via home-manager and make mako...
-151 [PLANNED] — Drop the sf1-local-store service and run sf1-dev with no...
+151 [IMPLEMENTING] — Drop the sf1-local-store service and run sf1-dev with no...
 
 ### Desktop
 
@@ -61,7 +61,7 @@ next_project_number: 152
 ## Tasks
 
 ### 151. Sf1 local store missing changes endpoint
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: nix
 - **Topic**: services
 - **Dependencies**: None

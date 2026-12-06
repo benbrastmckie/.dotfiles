@@ -1,0 +1,10 @@
+[
+  {
+    "question": "After the local KO store and index are off, should the leftover on-disk state be deleted (~/.sapience/sf1/local-index 64K, ~/.sapience/sf1/embed-models 79M, ~/.sapience/sf1/embed-venv 12K, ~/.local/share/sf1-local-memory/ko-memory.db 200K holding the 4 already-documented KOs), or kept?",
+    "answer": "Keep them for now - implementation deletes nothing and records the exact rm commands in the summary for you to run when you choose",
+    "cycle": 1,
+    "timestamp": "2026-12-06T03:33:21Z",
+    "description_fingerprint": "60c37b91e04311bd76ec2695f9ac55dee530132520eb50ddeffc5cabc0d702fa",
+    "obligation": "The implementation summary must list the exact rm commands for all four leftover paths, and the implementation must delete none of them."
+  }
+]

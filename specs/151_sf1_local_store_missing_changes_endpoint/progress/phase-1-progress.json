@@ -1,0 +1,11 @@
+{
+  "phase": 1,
+  "phase_name": "Default SF1_LOCAL_INDEX to off in the sf1-dev wrapper",
+  "started_at": "2026-12-06T03:33:54Z",
+  "last_updated": "2026-12-06T03:41:00Z",
+  "objectives": [
+    {"id": 1, "description": "Phase 1 - file changes", "status": "completed", "files_touched": ["packages/sf1-dev.nix"]}
+  ],
+  "current_objective": 1,
+  "handoff_count": 0
+}

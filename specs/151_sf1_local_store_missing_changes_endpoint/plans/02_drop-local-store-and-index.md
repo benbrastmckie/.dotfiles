@@ -1,7 +1,7 @@
 # Implementation Plan: Drop the local KO store and the local index
 
 - **Task**: 151 - Drop the sf1-local-store service and run sf1-dev with no local KO store and no local index
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**:
@@ -170,29 +170,32 @@ verification depends on the previous phase's switch already being live on this h
 
 ---
 
-### Phase 1: Default SF1_LOCAL_INDEX to off in the sf1-dev wrapper [NOT STARTED]
+### Phase 1: Default SF1_LOCAL_INDEX to off in the sf1-dev wrapper [COMPLETED]
 
 **Goal**: The built and switched `sf1-dev` wrapper exports `SF1_LOCAL_INDEX="${SF1_LOCAL_INDEX:-off}"`,
 so nothing downstream falls through to `bin/sf1.ts`'s own `"on"` default.
 
 **Tasks**:
-- [ ] In `packages/sf1-dev.nix`, add `export SF1_LOCAL_INDEX="''${SF1_LOCAL_INDEX:-off}"`
+- [x] In `packages/sf1-dev.nix`, add `export SF1_LOCAL_INDEX="''${SF1_LOCAL_INDEX:-off}"`
       immediately after the existing `SF1_LOCAL_STORE_URL` export, keeping the same
-      `''${VAR:-default}` escaping the neighbouring lines use.
-- [ ] Add `SF1_LOCAL_INDEX` to the header comment's `Overrides (all optional)` list, alongside
-      `SF1_LOCAL_STORE_URL` and `SF1_BRIEF`.
-- [ ] Extend the header's existing `SF1_LOCAL_STORE_URL` paragraph (or add one beside it) stating
+      `''${VAR:-default}` escaping the neighbouring lines use. *(completed)*
+- [x] Add `SF1_LOCAL_INDEX` to the header comment's `Overrides (all optional)` list, alongside
+      `SF1_LOCAL_STORE_URL` and `SF1_BRIEF`. *(completed)*
+- [x] Extend the header's existing `SF1_LOCAL_STORE_URL` paragraph (or add one beside it) stating
       why the index is off independently of the store: the index server's spawn gate reads only
       `SF1_LOCAL_INDEX`, and the MCP memory-search path calls `ensure_started()` directly, so an
-      unset value would spawn a server that polls a store that is off.
-- [ ] Run `nix flake check` and confirm it passes (nixfmt/statix/deadnix cover the edited file).
-- [ ] Run `home-manager switch --flake .#benjamin`.
-- [ ] Confirm the live wrapper carries the export:
+      unset value would spawn a server that polls a store that is off. *(completed — added as a
+      separate paragraph rather than extending the existing one, for readability)*
+- [x] Run `nix flake check` and confirm it passes (nixfmt/statix/deadnix cover the edited file).
+      *(completed — `all checks passed!`)*
+- [x] Run `home-manager switch --flake .#benjamin`. *(completed — succeeded, exit 0)*
+- [x] Confirm the live wrapper carries the export:
       `grep -n 'export SF1_LOCAL_INDEX=' "$(readlink -f ~/.nix-profile/bin/sf1-dev)"` returns
-      exactly one line.
-- [ ] Run `sf1-dev doctor` and confirm `local KO store: off` and `embedder + index: not used`
+      exactly one line. *(completed — line 29, exactly one match)*
+- [x] Run `sf1-dev doctor` and confirm `local KO store: off` and `embedder + index: not used`
       with no `MEMORY DEGRADED` line — recorded as a no-regression check on the store half, NOT
-      as evidence about the index half.
+      as evidence about the index half. *(completed — both lines present, 0 occurrences of
+      `MEMORY DEGRADED`)*
 
 **Timing**: 1 hour (the `switch` dominates)
 
