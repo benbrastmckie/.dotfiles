@@ -13,10 +13,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-06T04:03:35Z -- session sess_1796526355_9cb34d
+Recorded 2026-12-06T19:44:06Z -- session sess_1796584644_6f2254
 
 ```
-151 completed       sf1_local_store_missing_changes_endpoint
+152 completed       Package an sf1-room command and turn on room tools in sf1-dev
 ```
 
 ### Dispatch order
