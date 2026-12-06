@@ -2,20 +2,21 @@
 
 `sf1-dev` (`packages/sf1-dev.nix`) launches the SF-1 checkout under development
 (`~/Projects/Sapience/sf1-engine`): the OpenCode TUI with the SF-1 plugin and the task engine,
-on the Anthropic key from the sops secret. Its local memory — a REST knowledge-object (KO)
-store and a hybrid keyword+vector index over it — is provisioned declaratively here, as two
-Nix-built Python environments and a pair of `systemd.user` units, rather than through the
-checkout's own `setup-lab-venv.sh`/`setup-embed.sh` pip route.
+on the Anthropic key from the sops secret. Its memory configuration is two independent switches
+in `packages/sf1-dev.nix`, both defaulting to off — `SF1_LOCAL_STORE_URL` (no local
+knowledge-object store; SF-1 answers from its own hosted store only) and `SF1_LOCAL_INDEX` (no
+local hybrid index) — plus one Nix-built Python environment
+(`packages/sf1-engine-python.nix`) that supplies the lab engine python, read live from the
+checkout's own source rather than through the checkout's own `setup-lab-venv.sh` pip route.
 
 ## How this machine is configured
 
 | Setting | Value | Meaning |
 |---------|-------|---------|
-| `services.sf1-local-memory.enable` | `true` | The store unit and the embedder's `home.file` symlink are declared |
-| `services.sf1-local-memory.checkout` | `~/Projects/Sapience/sf1-engine` (default) | Where engram's own code is read live from |
-| `services.sf1-local-memory.port` | `8741` (default) | Matches the launcher's own `SF1_LOCAL_STORE_URL` default |
-| `services.sf1-local-memory.embedHome` | `~/.sapience/sf1` (default) | Matches the launcher's own `SF1_EMBED_HOME` default, shared with the daily `sf1` profile |
 | `packages/sf1-dev.nix`'s `SF1_ENGINE_PY` | `${sf1-engine-python}/bin/python` (default) | The lab engine python the plugin tests and the picker spawn |
+| `packages/sf1-dev.nix`'s `SF1_LOCAL_STORE_URL` | `off` (default) | No local KO store; SF-1 answers from its own store only |
+| `packages/sf1-dev.nix`'s `SF1_LOCAL_INDEX` | `off` (default) | No local hybrid index; the index server's spawn gate reads this variable directly |
+| `packages/sf1-dev.nix`'s `SF1_BRIEF` | `off` (default) | The morning brief adds nothing to the launcher output or the TUI footer |
 
 ## Two Python environments, one checkout
 
@@ -36,61 +37,51 @@ engram spawns its python with `-I` (`sf1-v2/sapience-mcp/local_index.py`,
 entirely. A site-packages symlink is followed regardless of `-I`, because it is resolved by the
 filesystem, not by an environment variable the interpreter is told to ignore.
 
-The same environment serves two roles: the REST KO store (`sf1-local-store`, below) and the lab
-engine python the plugin test suite and the picker spawn, via `SF1_ENGINE_PY` exported from
-`packages/sf1-dev.nix`. Without that export the launcher falls back to its own
-OpenCode-pinned default, `~/coretx-worktrees/sf1-opencode/lab/venv/bin/python`, which stays
-incomplete by design — see [What stays broken](#what-stays-broken-and-why) — so real sessions
-would otherwise fail on `from engram import server` even while `sf1-dev doctor`'s own lines read
-`ok`.
+This environment's one consumer is the lab engine python the plugin test suite and the picker
+spawn, via `SF1_ENGINE_PY` exported from `packages/sf1-dev.nix`. Without that export the
+launcher falls back to its own OpenCode-pinned default,
+`~/coretx-worktrees/sf1-opencode/lab/venv/bin/python`, which stays incomplete by design — see
+[What stays broken](#what-stays-broken-and-why) — so real sessions would otherwise fail on
+`from engram import server` even while `sf1-dev doctor`'s own lines read `ok`.
 
-The embedder is a second, deliberately torch-free environment
-(`packages/sf1-embed-python.nix`: `numpy`, `onnxruntime`, `tokenizers`, `huggingface-hub`),
-because `local_index.py` spawns the index server directly on this interpreter rather than
-importing it elsewhere. It needs no real venv: a nixpkgs `python3.withPackages` environment's
-`bin/python` resolves its own `site-packages` both under `-I` and when invoked through a symlink
-at a foreign path, because `sys.prefix` follows the symlink. A `home.file` entry places a plain
-store symlink at the launcher's hardcoded default path
-(`~/.sapience/sf1/embed-venv/bin/python`) rather than overriding `SF1_EMBED_PY` from
-`packages/sf1-dev.nix` — the default path is shared with the daily `sf1` profile, so the
-multi-hundred-megabyte model download happens once.
+A second, deliberately torch-free environment (`packages/sf1-embed-python.nix`: `numpy`,
+`onnxruntime`, `tokenizers`, `huggingface-hub`) is available for provisioning an embedder, with
+no current consumer: `SF1_LOCAL_INDEX` defaults off, so nothing spawns the index server
+(`local_index.py`) that would run directly on this interpreter. Turning the index on needs this
+environment's interpreter placed at the launcher's hardcoded embedder path
+(`~/.sapience/sf1/embed-venv/bin/python`, under `SF1_EMBED_HOME`) and the three quantized ONNX
+models (`Xenova/bge-small-en-v1.5`, `Xenova/ms-marco-MiniLM-L-6-v2`, `Xenova/all-MiniLM-L6-v2`)
+fetched into that same base directory — neither of which this configuration provisions today.
 
 ## Build-time path, run-time content
 
 The checkout's *path* is a build-time input of the engine environment's symlink target: moving
-`~/Projects/Sapience/sf1-engine` needs a rebuild (`home-manager switch`), reflected either by
-changing `services.sf1-local-memory.checkout` or by overriding `packages/sf1-dev.nix`'s
-`SF1_DEV_CHECKOUT` (the two are independent — the module's `checkout` option feeds the store
-unit's own copy of the engine environment via `.override`, while `SF1_DEV_CHECKOUT` is a
-shell-level override `packages/sf1-dev.nix` reads at run time for the launcher itself; pointing
-both at a moved checkout needs attention to both). The checkout's *content* is live: editing a
-file inside it takes effect the moment a process re-imports it, so `systemctl --user restart
-sf1-local-store` is enough to pick up an edit to `engram`'s own source — no rebuild needed.
+`~/Projects/Sapience/sf1-engine` needs a rebuild (`home-manager switch`) to repoint
+`packages/sf1-engine-python.nix`'s default checkout, or an override of `packages/sf1-dev.nix`'s
+`SF1_DEV_CHECKOUT` for the launcher itself at run time — the two are independent, so pointing
+both at a moved checkout needs attention to both. The checkout's *content* is live: editing a
+file inside it takes effect the moment a running `sf1-dev` process re-imports it, with no
+rebuild needed.
 
-## The local KO store and the embedder's models
+## Why both switches are off, and what that costs
 
-`sf1-local-store` runs `engram-api` (`python -m engram.api --host 127.0.0.1 --port 8741`) as a
-`systemd.user` service, started at login (`WantedBy = [ "default.target" ]`) and restarted on
-failure. It is loopback-only and credential-free by design: no `EnvironmentFile`, no
-`ENGRAM_API_KEY`. `KO_DB_PATH` is set explicitly to
-`${config.xdg.dataHome}/sf1-local-memory/ko-memory.db`, rather than left at engram's own
-`~/.claude/ko-memory.db` default.
+The checkout vendors engram 5.6.0. `local_index.py`'s `fetch_live()` is the index's only source
+of its live-row set, and calls `LocalStore.get("/changes", ...)` unconditionally — by design,
+per the checkout's own `docs/memory-store.md`. `engram-api` 5.6.0 implements no `/changes` route
+at all (confirmed by reading its full route dispatch), so a local KO store here could answer
+queries but an index over it could never report `hybrid` against this host's engram version —
+independent of KO count, wait time, or model availability. `SF1_LOCAL_STORE_URL=off` and
+`SF1_LOCAL_INDEX=off` are the configuration that follows from that: search runs keyword-only
+against SF-1's own hosted store, and no local, typed-decision write-back happens.
 
-`sf1-embed-models` is a guarded `systemd.user` oneshot
-(`Type = "oneshot"; RemainAfterExit = true`) that downloads the three quantized ONNX models
-`sf1-v2/bin/setup-embed.sh` names (`Xenova/bge-small-en-v1.5`, `Xenova/ms-marco-MiniLM-L-6-v2`,
-`Xenova/all-MiniLM-L6-v2`) via `huggingface_hub.snapshot_download`, skipping any model whose
-directory already holds its quantized file so a re-run is a no-op. It is a oneshot rather than a
-`home.activation` step because a rebuild must not block on, or fail from, a
-multi-hundred-megabyte network fetch, and not a fixed-output derivation because a HuggingFace
-snapshot filtered by `allow_patterns` has no single stable hash.
-
-An empty store cannot reach the embedder's `hybrid` state on its own: `local_index.py` returns
-`{"ready": False}` for a zero-row index, and the launcher's combined health line requires
-`ix.state === "hybrid"` for `ok`. The store was seeded with real content —
-`engram.cli write` entries recording this arrangement's own provisioning decisions, not
-placeholder text — rather than `engram-cli sync`, which needs CoreTx cloud credentials this
-provisioning is not authorized to introduce.
+Two independent switches implement this, not one: the index server's spawn gate
+(`local_index.py`'s `disabled()`) reads only `SF1_LOCAL_INDEX` and never consults
+`SF1_LOCAL_STORE_URL`, and the MCP memory-search path (`sapience_pick.py`) calls
+`ensure_started()` on that gate directly — not through `bin/sf1.ts`'s `startLocalIndex()`
+helper, which is gated on `SF1_PROFILE_APPLIED === "daily"` and never fires for a `sf1-dev`
+session. `sf1-dev doctor` never exercises that spawn path, so its clean output is not evidence
+the index stays down; the decisive check is `local_index.disabled()` itself, evaluated under the
+wrapper's own environment.
 
 ## What stays broken, and why
 
@@ -107,16 +98,11 @@ surfaces in two independent places:
 - `local_index.py`'s `fetch_live()` is the index's only source of its live-row set, and calls
   `LocalStore.get("/changes", ...)` unconditionally — by design, per the checkout's own
   `docs/memory-store.md`. `engram-api` 5.6.0 implements no `/changes` route at all (confirmed by
-  reading its full route dispatch), so this call 404s on every poll, `ix.ready` never becomes
-  `True`, and the index can never report `hybrid` against this host's engram version —
-  independent of KO count, wait time, or model availability.
+  reading its full route dispatch).
 
-The practical result: `sf1-dev doctor`'s local-KO-store line reads `ok`, and its embedder+index
-line stays `DEGRADED` (`keyword only: store not readable (LocalStoreError)`), and an interactive
-session's footer still reads `memory DEGRADED (keyword only)`. Closing this gap means either the
-6.7.6 wheel landing, or `engram-api` gaining a `/changes` route — neither of which this
-provisioning attempts, since both mean changing the checkout's own application code rather than
-provisioning around it.
+Closing this gap means either the 6.7.6 wheel landing, or `engram-api` gaining a `/changes`
+route — neither of which this provisioning attempts, since both mean changing the checkout's own
+application code rather than provisioning around it.
 
 Re-running the plugin suite (`sf1-v2/opencode-plugin`, `node --test test/*.test.ts`) after
 pointing `SF1_ENGINE_PY` at the engine environment holds at the same totals measured before this
@@ -141,26 +127,26 @@ here — and handles the spawn's `error` event rather than leaving it unhandled.
 `packages/sf1-dev.nix` carries `python3` in
 `runtimeInputs` unconditionally. One real brief build was exercised (`SF1_BRIEF=on`, a single
 paid curator-model call): it produced a genuine brief, and a follow-up launch displayed it both
-in scrollback and inside the TUI's own startup screen. `SF1_BRIEF`'s forced `off` default is
-therefore gone from `packages/sf1-dev.nix`.
+in scrollback and inside the TUI's own startup screen. `packages/sf1-dev.nix` carries
+`SF1_BRIEF="''${SF1_BRIEF:-off}"`: the brief is off by default, so the launcher output and the
+TUI footer carry nothing, and no detached curator-model call is made; `SF1_BRIEF=on` restores
+the build.
 
 ## Standing constraints
 
-- `sf1-local-store` declares no `EnvironmentFile` and no `ENGRAM_API_KEY`; it is loopback-only
-  and holds no credential. The Anthropic key `sf1-dev` itself uses is read at run time from
-  `/run/secrets/anthropic_api_key` into one process's environment, never the Nix store.
+- No systemd unit runs at login for this provisioning: `SF1_LOCAL_STORE_URL` and
+  `SF1_LOCAL_INDEX` default off in `packages/sf1-dev.nix`, read fresh by every `sf1-dev`
+  invocation.
 - `sf1-dev` wraps the mutable checkout and does not shadow the installed `sf1`
   (`packages/sapience-flake`); `command -v sf1` resolves to a distinct store path from
   `sf1-dev`.
-- Neither Python environment's symlink targets or downloaded models vendor any part of the
-  checkout into this repository.
+- Neither Python environment's symlink target vendors any part of the checkout into this
+  repository.
 
 ## Durability
 
-Both units carry `Install.WantedBy = [ "default.target" ]`, confirmed by
-`systemctl --user is-enabled sf1-local-store` reporting `enabled` and the unit's own symlink
-present under `default.target.wants`. A full `home-manager switch --flake .#benjamin` from a
-clean tree leaves `sf1-local-store` active and `sf1-embed-models` a successful oneshot that does
-not re-download already-present models. The reboot half of that claim is a mechanical proxy, not
-a live reboot performed by this provisioning — confirming the unit actually survives a reboot is
-a step for a person to run by hand.
+Both switches live in `packages/sf1-dev.nix`, read fresh at every `sf1-dev` launch. Nothing
+related to local memory starts at login or persists across a reboot on its own: changing either
+default needs a rebuild (`home-manager switch --flake .#benjamin`), and the new default applies
+to every subsequent `sf1-dev` launch immediately, independent of any systemd unit's enablement
+state.

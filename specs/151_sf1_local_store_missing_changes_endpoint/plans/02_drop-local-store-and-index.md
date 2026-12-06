@@ -369,47 +369,56 @@ hits are prior-task artifacts and are correctly left untouched.
 
 ---
 
-### Phase 4: Bring docs/sf1-dev-memory.md onto the arrangement that exists [NOT STARTED]
+### Phase 4: Bring docs/sf1-dev-memory.md onto the arrangement that exists [COMPLETED]
 
 **Goal**: The document describes `sf1-dev`'s current memory configuration — one Python
 environment serving `SF1_ENGINE_PY`, no local KO store, no index, keyword-only search — with no
 section describing a unit that is not declared.
 
 **Tasks**:
-- [ ] Rewrite the opening paragraph and the `How this machine is configured` table: the four
+- [x] Rewrite the opening paragraph and the `How this machine is configured` table: the four
       `services.sf1-local-memory.*` rows go, leaving `packages/sf1-dev.nix`'s own exports
       (`SF1_ENGINE_PY`, `SF1_LOCAL_STORE_URL`, `SF1_LOCAL_INDEX`, `SF1_BRIEF`) as the settings
-      this machine actually carries.
-- [ ] Keep and retitle the engine-python material (the `site-packages` symlink, why `PYTHONPATH`
+      this machine actually carries. *(completed)*
+- [x] Keep and retitle the engine-python material (the `site-packages` symlink, why `PYTHONPATH`
       cannot do the job under `-I`, the `passthru` mechanism, the doubled-`lib/` trap): it still
       describes `packages/sf1-engine-python.nix`, which stays. Drop its "serves two roles"
-      framing, leaving the one role that remains.
-- [ ] Replace the `The local KO store and the embedder's models` section with a section stating
+      framing, leaving the one role that remains. *(completed — the `## Two Python environments,
+      one checkout` heading is kept as still accurate, rather than renamed, since the section
+      genuinely still covers both environments)*
+- [x] Replace the `The local KO store and the embedder's models` section with a section stating
       why both switches are off and what that costs: the vendored engram implements no `/changes`
       route, which the index's only live-row source calls unconditionally, so an index can never
       reach `hybrid` here; search is keyword-only; typed-decision write-back to a local store does
-      not happen.
-- [ ] Record the two-switch mechanism explicitly, since it is the document's most load-bearing
+      not happen. *(completed — new `## Why both switches are off, and what that costs` section)*
+- [x] Record the two-switch mechanism explicitly, since it is the document's most load-bearing
       non-obvious fact: the spawn gate reads only `SF1_LOCAL_INDEX`, the MCP memory-search path
       calls `ensure_started()` directly (so the launcher's daily-profile-only helper is not the
-      relevant trigger), and `doctor` does not exercise that path.
-- [ ] Rewrite `What stays broken, and why` to keep the engram version gap and the plugin-suite
+      relevant trigger), and `doctor` does not exercise that path. *(completed, in the same new
+      section)*
+- [x] Rewrite `What stays broken, and why` to keep the engram version gap and the plugin-suite
       figures (these are facts about the checkout, unchanged by this work) and drop the sentences
       that predict a `DEGRADED` doctor line and a `memory DEGRADED` footer, which the current
-      configuration does not produce.
-- [ ] Correct `The morning brief`'s closing sentence, which states that `SF1_BRIEF`'s forced
+      configuration does not produce. *(completed — engram version gap and the 876/846/3/27 and
+      19/7/1 test-figure breakdown are byte-for-byte unchanged; only the DEGRADED-prediction
+      paragraph was dropped)*
+- [x] Correct `The morning brief`'s closing sentence, which states that `SF1_BRIEF`'s forced
       `off` default is absent from `packages/sf1-dev.nix`. The wrapper carries
       `SF1_BRIEF="''${SF1_BRIEF:-off}"`; state the default and the `SF1_BRIEF=on` override.
-- [ ] Replace `Standing constraints`' loopback/credential bullet about the removed unit, and
+      *(completed)*
+- [x] Replace `Standing constraints`' loopback/credential bullet about the removed unit, and
       replace the `Durability` section (which is entirely about the two units' `WantedBy`
       behavior) with what durability now means: nothing is started at login, and the switches
-      live in the wrapper, so a rebuild is what changes them.
-- [ ] Re-read the result against `.claude/rules/no-record-versioning-in-deliverables.md`: the
+      live in the wrapper, so a rebuild is what changes them. *(completed)*
+- [x] Re-read the result against `.claude/rules/no-record-versioning-in-deliverables.md`: the
       document states the current design only. No "no longer", "previously", "formerly", "used
       to", "removed in favor of", and no supersession narrative. Rejected alternatives
-      (keep-and-upgrade) may be stated on their own merits.
-- [ ] Re-read against `.claude/rules/no-task-references-in-deliverables.md`: no task numbers
-      anywhere in the document.
+      (keep-and-upgrade) may be stated on their own merits. *(completed —
+      `grep -nE 'no longer|previously|formerly|used to|superseded' docs/sf1-dev-memory.md` exits
+      1, no matches; no rejected-alternatives narrative added, since the document carried none to
+      begin with)*
+- [x] Re-read against `.claude/rules/no-task-references-in-deliverables.md`: no task numbers
+      anywhere in the document. *(completed — no task-number references present)*
 
 **Timing**: 1 hour
 
