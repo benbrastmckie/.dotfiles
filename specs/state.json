@@ -6,11 +6,11 @@
       "project_name": "sf1_local_store_missing_changes_endpoint",
       "status": "not_started",
       "task_type": "nix",
-      "description": "Stop the sf1-local-store service polling an endpoint its engine does not have, by either removing the local-memory units or giving them an engine that serves it, and land the choice in modules/home/services/sf1-local-memory.nix. Since 2026-12-04 `sf1-local-store` (engram REST on 127.0.0.1:8741, about 660 MB resident) has logged `GET /v1/changes` 404 every minute, because its engine is the vendored engram 5.6.0 read live from ~/Projects/Sapience/sf1-engine through the symlink built in packages/sf1-engine-python.nix. As a result `sf1-dev doctor` reports `embedder + index: keyword only: store not readable (LocalStoreError)`, the embedder index never builds, and the store holds 4 KOs apart from the lab store the plugin actually uses (~/.sapience/lab/sf1-daily). Decide between two outcomes, state the choice and why in the task's own artifact, and implement only the chosen one. (a) Drop: remove the `sf1-local-store` and `sf1-embed-models` units and the ~/.sapience/sf1/embed-venv file from the module, accept keyword-only memory, and confirm sf1-dev still starts. (b) Keep: leave the units, but only after the engine in the sf1-engine checkout serves `/v1/changes`, which is an sf1-engine change made in that repository, not here. Verification: after `home-manager switch --flake .#benjamin`, the journal shows no per-minute 404 (outcome b) or no sf1-local-store unit (outcome a), `sf1-dev doctor` no longer reports LocalStoreError, and `nix flake check` passes. Engine and doctor fixes belong to the sf1-engine repository and are out of scope here.",
+      "description": "Drop the sf1-local-store service and run sf1-dev with no local KO store, so startup stops reporting MEMORY DEGRADED and the 660 MB service and its per-minute polling go away. The decision is made and recorded in the seed report: keep-and-upgrade is rejected (the engram 6.7.6 wheel is not obtainable on this host, and the vendored 5.6.0 engine has no /v1/changes route, which the SF-1 index builds from). With SF1_LOCAL_STORE_URL=off the health classifier returns ok (\"SF-1 store only\") and `sf1-dev doctor` shows `local KO store: off` and `embedder + index: not used`; this was run read-only and is a supported configuration, not a workaround. Steps, in order: (1) in packages/sf1-dev.nix, export SF1_LOCAL_STORE_URL defaulting to off (an explicit value wins), rebuild, and re-run `sf1-dev doctor`; (2) inspect the 4 KOs in the service's store and keep or export any that matter; (3) remove the sf1-local-store and sf1-embed-models units and the embed-venv file from modules/home/services/sf1-local-memory.nix, keeping packages/sf1-engine-python.nix, which SF1_ENGINE_PY still needs; (4) confirm the two background index processes exit, and remove the leftover ~/.sapience/sf1/local-index, embed-venv and embed-models directories only after the user agrees. Verification: after `home-manager switch --flake .#benjamin` the journal shows no sf1-local-store unit and no per-minute 404, a real sf1-dev launch prints no degraded line, and `nix flake check` passes. Cost accepted: typed-decision write-back to the local store stops and there is no semantic index (search is already keyword-only). Not verified yet: an interactive TUI launch with the store off, and whether the index processes exit on their own. Engine guard, doctor, startup banner and footer work belong to the sf1-engine repository and are out of scope here. Seed findings: specs/151_sf1_local_store_missing_changes_endpoint/reports/01_seed-local-store-findings.md.",
       "topic": "services",
       "dependencies": [],
       "created": "2026-12-06T01:27:16Z",
-      "last_updated": "2026-12-06T01:27:16Z",
+      "last_updated": "2026-12-06T01:43:33Z",
       "audit_verdict": {
         "proposal": {
           "id": "sf1_local_store_missing_changes_endpoint",
@@ -27,7 +27,19 @@
           "semantic": true
         },
         "degradations_count": 116
-      }
+      },
+      "file_scope": [
+        "packages/sf1-dev.nix",
+        "modules/home/services/sf1-local-memory.nix"
+      ],
+      "next_artifact_number": 2,
+      "artifacts": [
+        {
+          "path": "specs/151_sf1_local_store_missing_changes_endpoint/reports/01_seed-local-store-findings.md",
+          "type": "report",
+          "summary": "Seed report: the local store answers but cannot serve the index (no /v1/changes in engram 5.6.0); with SF1_LOCAL_STORE_URL=off the health check and doctor read ok. Decides drop over keep-and-upgrade and lists the steps and unverified items."
+        }
+      ]
     },
     {
       "project_number": 150,
