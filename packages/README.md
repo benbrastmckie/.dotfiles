@@ -127,6 +127,25 @@ building Markdown-based presentation slides without pinning a nixpkgs version.
 
 **Wired via**: `overlays/unstable-packages.nix` (`slidev = final.callPackage ../packages/slidev.nix { };`).
 
+### sf1-room.nix
+`writeShellApplication` wrapper giving an `sf1-room` command: Ben's terminal view of the
+`oliver-ben` shared SF-1 project room, independent of `sf1-dev`. It wraps the sf1-engine
+checkout's `hub/room-terminal/sf1_room.py` directly from a mutable checkout (`SF1_DEV_CHECKOUT`,
+default `~/Projects/Sapience/sf1-engine`), the same pattern `sf1-dev.nix` uses, so the checked-out
+branch is what runs with no rebuild after a commit. `SF1_ROOM_ME` defaults to `benjamin` here
+(the engine's own default is `oliver`); `SF1_ROOM_NO_NOTIFY` defaults to `1` because the client's
+notification path targets macOS.
+
+```bash
+sf1-room status   # the room, and whether a token is present (never prints the token)
+sf1-room read 3   # the latest messages
+sf1-room          # the live terminal view
+```
+
+**Wired via**: `overlays/unstable-packages.nix`
+(`sf1-room = final.callPackage ../packages/sf1-room.nix { };`). Installed from
+`modules/home/packages/dev-tools.nix`.
+
 ### sf1-dev.nix
 `writeShellApplication` wrapper giving an `sf1-dev` command that launches the SF-1 checkout under
 development (`SF1_DEV_CHECKOUT`, default `~/Projects/Sapience/sf1-engine`) with the task engine
@@ -141,6 +160,38 @@ cd <project> && sf1-dev --new
 ```
 
 **Wired via**: `overlays/unstable-packages.nix` (`sf1-dev = final.callPackage ../packages/sf1-dev.nix { };`).
+Installed from `modules/home/packages/dev-tools.nix`.
+
+### sapience-dev.nix
+`writeShellApplication` wrapper giving a `sapience-dev` command that serves the Sapience App
+checkout (`SAPIENCE_APP_CHECKOUT`, default `~/Projects/Sapience/sapience-app`) in the browser. It
+hands over to that repository's own `scripts/dev.sh` unmodified — which boots `brain_server.py`
+on a throwaway `DATA_DIR`, seeds the synthetic "Riva" fixture brain, builds `web/` on first run
+and prints the ready URL — and supplies only the two things that script cannot find on this
+machine.
+
+The first is a retrieval engine. `brain_server.py` spawns one as `sapience-api`, upstream an
+entry point of the gitignored `sapience-*.whl`; no wheel is present and none can be built here,
+because `wheel-build/build.sh` packages five modules the local engine checkout does not carry.
+The wrapper therefore writes `<checkout>/.venv/bin/sapience-api` as a shim onto
+`sf1-engine-python`, where `python -I -m engram.api` serves the same REST surface from the engine
+source read live out of `sf1-engine/mcp-ko-server`. That exact path is used because `dev.sh`
+assigns `ENGINE_BIN` itself and installs a wheel whenever the file is not already executable;
+`.venv/` is gitignored, so nothing tracked in the app repository changes. Because the local
+engine source is older than the hosted engine, the `/v1/recent` and `/v1/network/inbox` routes
+answer 404 and the Home panel degrades rather than breaking.
+
+The second is the Anthropic key, read at run time from the sops-nix secret
+(`/run/secrets/anthropic_api_key`, overridable with `SAPIENCE_APP_KEY_FILE`) into the process
+environment only. A missing key warns rather than aborting: only ask and extraction need it.
+
+```bash
+sapience-dev                                    # http://127.0.0.1:8123/?token=fixture-riva
+PORT=9000 sapience-dev                          # another port
+DEV_UPSTREAM=https://app.spnc.ai sapience-dev   # local UI against the real hosted brain
+```
+
+**Wired via**: `overlays/unstable-packages.nix` (`sapience-dev = final.callPackage ../packages/sapience-dev.nix { };`).
 Installed from `modules/home/packages/dev-tools.nix`.
 
 ### loogle.nix

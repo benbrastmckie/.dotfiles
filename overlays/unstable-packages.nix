@@ -15,8 +15,10 @@ pkgs-unstable: final: prev: {
   zot = final.callPackage ../packages/zot.nix { }; # Zotero CLI (zotero-cli-cc wrapper, uvx-fetched)
   slidev = final.callPackage ../packages/slidev.nix { }; # Presentation slides from Markdown
   sf1-dev = final.callPackage ../packages/sf1-dev.nix { }; # Launches the SF-1 checkout under development (wrapper; key read from sops at run time)
+  sf1-room = final.callPackage ../packages/sf1-room.nix { }; # Ben's terminal view of the oliver-ben shared SF-1 project room (wrapper over sf1-engine's room client)
   sf1-engine-python = final.callPackage ../packages/sf1-engine-python.nix { }; # Engine python for the lab engine role: deps from Nix, engram's own code read live from the checkout (packages/sf1-dev.nix's SF1_ENGINE_PY)
   sf1-embed-python = final.callPackage ../packages/sf1-embed-python.nix { }; # Deliberately torch-free embedder python, available for provisioning an embedder; no current consumer (SF1_LOCAL_INDEX defaults to off)
+  sapience-dev = final.callPackage ../packages/sapience-dev.nix { }; # Launches the Sapience App checkout in the browser (wraps its scripts/dev.sh; engine shimmed onto the local engram source, key read from sops at run time)
   playwright-mcp = final.callPackage ../packages/playwright-mcp.nix { }; # Latest version, reuses cached browser (deliberately shadows nixpkgs' derivation)
   kooha = import ../packages/kooha.nix prev.kooha final.gst_all_1; # Screen recorder with full GStreamer plugin support
   meetily = final.callPackage ../packages/meetily.nix { }; # AI meeting assistant (official .deb repackaged; not in nixpkgs)
