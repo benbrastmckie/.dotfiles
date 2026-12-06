@@ -43,8 +43,8 @@
 # (~/Projects/Sapience/sf1-engine), not to whatever SF1_DEV_CHECKOUT is set to at run time --
 # the engram symlink's target is a Nix build-time input (packages/sf1-engine-python.nix), while
 # SF1_DEV_CHECKOUT is a shell-level override read here at run time. Pointing both at a moved
-# checkout needs a rebuild of sf1-engine-python (or modules/home/services/sf1-local-memory.nix's
-# `checkout` module option, for the store unit's own copy of the same environment).
+# checkout needs a rebuild of sf1-engine-python, now the only route to repoint the engine
+# environment.
 {
   writeShellApplication,
   nodejs_24,

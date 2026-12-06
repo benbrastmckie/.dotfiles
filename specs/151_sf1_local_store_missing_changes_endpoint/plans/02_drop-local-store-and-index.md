@@ -286,40 +286,48 @@ a count of one or three as a measurement to record, not a contradiction.
 
 ---
 
-### Phase 3: Remove the units, the module, and every reference to it [NOT STARTED]
+### Phase 3: Remove the units, the module, and every reference to it [COMPLETED]
 
 **Goal**: The configuration declares no `sf1-local-store` unit, no `sf1-embed-models` unit and no
 embed-venv `home.file` entry, and no file in the repository names the deleted module.
 
 **Tasks**:
-- [ ] Delete `modules/home/services/sf1-local-memory.nix` (`git rm`).
-- [ ] Remove `./services/sf1-local-memory.nix` from `modules/home/default.nix`'s import list.
-- [ ] Remove the `services.sf1-local-memory = { enable = true; };` stanza from `home.nix`,
-      together with its preceding explanatory comment block.
-- [ ] Reword `packages/sf1-engine-python.nix`'s header sentence that names the module's
+- [x] Delete `modules/home/services/sf1-local-memory.nix` (`git rm`). *(completed)*
+- [x] Remove `./services/sf1-local-memory.nix` from `modules/home/default.nix`'s import list.
+      *(completed)*
+- [x] Remove the `services.sf1-local-memory = { enable = true; };` stanza from `home.nix`,
+      together with its preceding explanatory comment block. *(completed)*
+- [x] Reword `packages/sf1-engine-python.nix`'s header sentence that names the module's
       `sf1-local-store` unit as a consumer, so it describes its one remaining consumer: the lab
-      engine python `packages/sf1-dev.nix` exports as `SF1_ENGINE_PY`.
-- [ ] Reword `packages/sf1-embed-python.nix`'s header sentence that names the module's
+      engine python `packages/sf1-dev.nix` exports as `SF1_ENGINE_PY`. *(completed)*
+- [x] Reword `packages/sf1-embed-python.nix`'s header sentence that names the module's
       model-download oneshot, so it describes the environment on its own terms (a torch-free
       embedder environment, available for provisioning an embedder, with no current consumer).
-- [ ] Reword `overlays/unstable-packages.nix`'s trailing comment on the `sf1-engine-python`
-      registration, which cites the deleted module.
-- [ ] Reword `packages/sf1-dev.nix`'s header note that offers the module's `checkout` option as
+      *(completed)*
+- [x] Reword `overlays/unstable-packages.nix`'s trailing comment on the `sf1-engine-python`
+      registration, which cites the deleted module. *(completed — reworded both the
+      `sf1-engine-python` and `sf1-embed-python` registration comments, since both cited the
+      deleted module)*
+- [x] Reword `packages/sf1-dev.nix`'s header note that offers the module's `checkout` option as
       an alternative way to point the engine environment at a moved checkout; a rebuild of
-      `sf1-engine-python` is now the only route.
-- [ ] Confirm no reference survives:
+      `sf1-engine-python` is now the only route. *(completed)*
+- [x] Confirm no reference survives:
       `grep -rn 'sf1-local-memory\|sf1-local-store\|sf1-embed-models' --include='*.nix' .`
-      returns nothing, and `grep -rn 'sf1-local-store' docs/` is left for Phase 4.
-- [ ] Run `nix flake check` and confirm it passes.
-- [ ] Run `home-manager switch --flake .#benjamin`.
-- [ ] Confirm the units are gone: `systemctl --user is-active sf1-local-store` reports
+      returns nothing, and `grep -rn 'sf1-local-store' docs/` is left for Phase 4. *(completed —
+      zero `.nix` matches; `docs/sf1-dev-memory.md` still has matches, correctly deferred)*
+- [x] Run `nix flake check` and confirm it passes. *(completed — `all checks passed!`)*
+- [x] Run `home-manager switch --flake .#benjamin`. *(completed — succeeded, exit 0; activation
+      log itself printed `Stopping units: sf1-embed-models.service, sf1-local-store.service`)*
+- [x] Confirm the units are gone: `systemctl --user is-active sf1-local-store` reports
       `inactive` or `unknown`, `systemctl --user cat sf1-local-store` fails with no such unit,
       and no `sf1-local-store.service`/`sf1-embed-models.service` symlink remains under
-      `~/.config/systemd/user/default.target.wants/`.
-- [ ] Confirm the embedder symlink is gone: `~/.sapience/sf1/embed-venv/bin/python` no longer
-      exists (home-manager removes the managed file on switch).
-- [ ] Confirm nothing is listening on the store port: `curl -sS -m 2 http://127.0.0.1:8741/v1/list`
-      fails to connect.
+      `~/.config/systemd/user/default.target.wants/`. *(completed — `is-active` returned
+      `inactive`, `cat` reported "No files found for sf1-local-store.service", no symlink in
+      `default.target.wants/`)*
+- [x] Confirm the embedder symlink is gone: `~/.sapience/sf1/embed-venv/bin/python` no longer
+      exists (home-manager removes the managed file on switch). *(completed — confirmed absent)*
+- [x] Confirm nothing is listening on the store port: `curl -sS -m 2 http://127.0.0.1:8741/v1/list`
+      fails to connect. *(completed — `curl: (7) Failed to connect`)*
 
 **Timing**: 1.25 hours
 

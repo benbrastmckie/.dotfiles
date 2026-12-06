@@ -15,8 +15,8 @@ pkgs-unstable: final: prev: {
   zot = final.callPackage ../packages/zot.nix { }; # Zotero CLI (zotero-cli-cc wrapper, uvx-fetched)
   slidev = final.callPackage ../packages/slidev.nix { }; # Presentation slides from Markdown
   sf1-dev = final.callPackage ../packages/sf1-dev.nix { }; # Launches the SF-1 checkout under development (wrapper; key read from sops at run time)
-  sf1-engine-python = final.callPackage ../packages/sf1-engine-python.nix { }; # Engine python for the SF-1 local KO store and lab engine role: deps from Nix, engram's own code read live from the checkout (modules/home/services/sf1-local-memory.nix)
-  sf1-embed-python = final.callPackage ../packages/sf1-embed-python.nix { }; # Deliberately torch-free embedder python for SF-1's local index server (modules/home/services/sf1-local-memory.nix)
+  sf1-engine-python = final.callPackage ../packages/sf1-engine-python.nix { }; # Engine python for the lab engine role: deps from Nix, engram's own code read live from the checkout (packages/sf1-dev.nix's SF1_ENGINE_PY)
+  sf1-embed-python = final.callPackage ../packages/sf1-embed-python.nix { }; # Deliberately torch-free embedder python, available for provisioning an embedder; no current consumer (SF1_LOCAL_INDEX defaults to off)
   playwright-mcp = final.callPackage ../packages/playwright-mcp.nix { }; # Latest version, reuses cached browser (deliberately shadows nixpkgs' derivation)
   kooha = import ../packages/kooha.nix prev.kooha final.gst_all_1; # Screen recorder with full GStreamer plugin support
   meetily = final.callPackage ../packages/meetily.nix { }; # AI meeting assistant (official .deb repackaged; not in nixpkgs)

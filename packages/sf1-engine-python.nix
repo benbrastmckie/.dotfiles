@@ -12,9 +12,8 @@
 # accept it as a package: `import engram` then succeeds under -I and reports the checkout's own
 # live __version__, confirmed with `readlink` to terminate at the checkout.
 #
-# This one environment serves both engram roles: the REST KO store on 127.0.0.1:8741
-# (modules/home/services/sf1-local-memory.nix's `sf1-local-store` unit) and the lab engine
-# python the plugin test suite and the picker spawn (packages/sf1-dev.nix's SF1_ENGINE_PY).
+# This environment's one consumer is the lab engine python the plugin test suite and the picker
+# spawn (packages/sf1-dev.nix's SF1_ENGINE_PY).
 #
 # The checkout path is a build-time input of the symlink target: moving the checkout needs a
 # rebuild, but editing a file inside it needs only a service restart, since the symlink chain
