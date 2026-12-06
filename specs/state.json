@@ -962,12 +962,12 @@
     ]
   },
   "roadmap_previous_batch": {
-    "session_id": "sess_1796448054_1aea0d",
-    "recorded_at": "2026-12-05T07:55:54Z",
+    "session_id": "sess_1796526355_9cb34d",
+    "recorded_at": "2026-12-06T04:03:35Z",
     "tasks": [
       {
-        "number": 150,
-        "title": "provision_sf1_dev_local_memory",
+        "number": 151,
+        "title": "sf1_local_store_missing_changes_endpoint",
         "outcome": "completed"
       }
     ]
