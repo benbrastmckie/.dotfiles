@@ -1,6 +1,426 @@
 {
   "completed_projects": [
     {
+      "project_number": 151,
+      "project_name": "sf1_local_store_missing_changes_endpoint",
+      "status": "completed",
+      "task_type": "nix",
+      "description": "Drop the sf1-local-store service and run sf1-dev with no local KO store and no local index, so startup stops reporting MEMORY DEGRADED and roughly 900 MB of resident processes and their per-minute polling go away. The decision is made and recorded in the seed report: keep-and-upgrade is rejected (the engram 6.7.6 wheel is not obtainable on this host, and the vendored 5.6.0 engine has no /v1/changes route, which the SF-1 index builds from). With SF1_LOCAL_STORE_URL=off the health classifier returns ok (\"SF-1 store only\") and `sf1-dev doctor` shows `local KO store: off` and `embedder + index: not used`; this was run read-only and is a supported configuration, not a workaround.\n\nTWO SWITCHES, NOT ONE. SF1_LOCAL_STORE_URL=off does NOT stop the index. The index server's spawn gate is `disabled()` in sf1-v2/sapience-mcp/local_index.py (around line 94), which reads ONLY SF1_LOCAL_INDEX and never consults the store URL, and sf1-v2/bin/sf1.ts defaults SF1_LOCAL_INDEX to \"on\" at two sites (around lines 531 and 862). packages/sf1-dev.nix must therefore default SF1_LOCAL_INDEX to off as well; otherwise removing the units leaves the index servers spawning on every launch and polling an endpoint nothing answers.\n\nMEASURED 2026-12-05, AND IT RELOCATES THE SYMPTOM: the per-minute 404 in the journal comes from the INDEX SERVERS, not from anything the store unit does on its own. Each ~/.sapience/sf1/local-index/<model>/index.log carries one `refresh failed: LocalStoreError: local store HTTP 404 on /changes` per minute per server. Removing the store unit alone would leave that polling running against a dead endpoint.\n\nTHE RUNNING PROCESSES, MEASURED: one index server PER EMBEDDING MODEL, not a double-spawn -- each runs with its own cwd under ~/.sapience/sf1/local-index/<model> and holds its own server.lock, so the count follows the number of models configured, and modules/home/services/sf1-local-memory.nix provisions three. Two were live at 212 MB and 180 MB resident beside the store's 520-700 MB (it varies), serving 4 KOs with no index ever built. They do NOT reliably exit on their own: both were still polling 95 minutes after the session that spawned them, past the 3600 s SF1_LOCAL_INDEX_IDLE_S default, and start_new_session=True reparents them away so no unit supervises them. Expect to kill them once by hand.\n\nSTATE ON DISK: step (1) below is already committed -- the sf1-dev wrapper exports SF1_LOCAL_STORE_URL=off, and also SF1_BRIEF=off, a separate quiet-start choice this task now carries because it lives in the same file -- but it is NOT live: no switch has run, and the profile wrapper still carries no SF1_LOCAL_STORE_URL. The doctor re-run in step (1) has not yet happened against a built artifact.\n\nSteps, in order: (1) in packages/sf1-dev.nix, export SF1_LOCAL_STORE_URL and SF1_LOCAL_INDEX both defaulting to off (an explicit value wins), rebuild, and re-run `sf1-dev doctor`; (2) inspect the 4 KOs in the service's store and keep or export any that matter; (3) kill the running `local_index.py --serve` processes once, then launch sf1-dev for real and confirm none respawns; (4) remove the sf1-local-store and sf1-embed-models units and the embed-venv file from modules/home/services/sf1-local-memory.nix, keeping packages/sf1-engine-python.nix, which SF1_ENGINE_PY still needs; (5) remove the leftover ~/.sapience/sf1/local-index, embed-venv and embed-models directories only after the user agrees.\n\nVerification: after `home-manager switch --flake .#benjamin` the journal shows no sf1-local-store unit and no per-minute 404, no `local_index.py --serve` process survives a real sf1-dev launch, a real launch prints no degraded line, and `nix flake check` passes. Cost accepted: typed-decision write-back to the local store stops and there is no semantic index (search is already keyword-only). Not verified yet: an interactive TUI launch with both switches off. Engine guard, doctor, startup banner and footer work belong to the sf1-engine repository and are out of scope here; the route gap that caused this is tracked there as the engram route-contract task, which also owns the test that would have caught it. Seed findings: specs/151_sf1_local_store_missing_changes_endpoint/reports/01_seed-local-store-findings.md.\n",
+      "topic": "services",
+      "dependencies": [],
+      "created": "2026-12-06T01:27:16Z",
+      "last_updated": "2026-12-06T04:02:50Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "sf1_local_store_missing_changes_endpoint",
+          "project_number": null,
+          "title": "Stop the sf1-local-store service polling a missing endpoint"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 2,
+          "scope-blind": 116
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 116
+      },
+      "file_scope": [
+        "docs/sf1-dev-memory.md",
+        "home.nix",
+        "modules/home/default.nix",
+        "modules/home/services/sf1-local-memory.nix",
+        "overlays/unstable-packages.nix",
+        "packages/sf1-dev.nix",
+        "packages/sf1-embed-python.nix",
+        "packages/sf1-engine-python.nix"
+      ],
+      "next_artifact_number": 3,
+      "artifacts": [
+        {
+          "path": "specs/151_sf1_local_store_missing_changes_endpoint/reports/02_two-switches-live-state-verification.md",
+          "type": "report",
+          "summary": "Re-validates the dispatch's carried figures against live state: confirms the SF1_LOCAL_STORE_URL=off switch is already live (home-manager generation 300), confirms the two-switches mechanism and adds a sharper spawn trigger (sapience_pick.py's direct ensure_started() call), confirms the two live local_index.py processes and the 4 self-referential KOs, and surfaces docs/sf1-dev-memory.md and home.nix's enable stanza as removal-adjacent files the dispatch's 5-step list does not name. Baseline nix flake check passes."
+        },
+        {
+          "path": "specs/151_sf1_local_store_missing_changes_endpoint/plans/02_drop-local-store-and-index.md",
+          "type": "plan",
+          "summary": "5 phases, 4 hours, fully sequential: wrapper switch, spawn-gate proof and process kill, module/unit removal, doc rewrite, final verification with a user-gated cleanup record."
+        },
+        {
+          "path": "packages/sf1-dev.nix",
+          "type": "implementation",
+          "summary": "Exports SF1_LOCAL_INDEX defaulting to off"
+        }
+      ],
+      "session_id": "sess_1796526355_9cb34d",
+      "completion_summary": "Dropped the sf1-local-store/sf1-embed-models units and their module, defaulted SF1_LOCAL_INDEX off alongside the already-live SF1_LOCAL_STORE_URL=off, killed the two orphaned local_index.py --serve processes, and rewrote docs/sf1-dev-memory.md to match. All verification (nix flake check, home-manager switch, process/port/unit absence, quiet journal, clean doctor output) passes on the final tree.",
+      "archived_at": "2026-12-06T08:41:38Z"
+    },
+    {
+      "project_number": 150,
+      "project_name": "provision_sf1_dev_local_memory",
+      "status": "completed",
+      "task_type": "nix",
+      "description": "Bring the local memory that `sf1-dev` (packages/sf1-dev.nix) runs on to a working state on this NixOS host, declaratively.\n\n`sf1-dev` launches the SF-1 checkout under development (`~/Projects/Sapience/sf1-engine`): the OpenCode TUI with the SF-1 plugin and the task engine, on the Anthropic key from the sops secret. It starts, but `sf1-dev doctor` reports `DEGRADED local KO store: down (local store did not answer (URLError))` and `DEGRADED embedder + index: keyword only: no embedder venv at ~/.sapience/sf1/embed-venv/bin/python`, and every session's receipt line says memory DEGRADED.\n\nMeasured on 2026-12-04:\n- Nothing listens on 127.0.0.1:8741, the address the launcher reads the store at (`SF1_LOCAL_STORE_URL`, default `http://127.0.0.1:8741/v1`). The store is Engram's REST API (`engram-api`, `mcp-ko-server/` in the sf1-engine checkout).\n- The lab venv the launcher uses as its engine Python (`~/coretx-worktrees/sf1-opencode/lab/venv`) holds only python 3.13 and pip: Engram is not installed in it. The checkout's own provisioning route is `bash sf1-v2/bin/setup-lab-venv.sh <path-to-engram-wheel>`.\n- `sf1-v2/bin/setup-embed.sh` needs `python3.12` on PATH (absent here) and pip-installs numpy, onnxruntime, tokenizers and huggingface_hub wheels, then downloads three quantized ONNX models into `~/.sapience/sf1/embed-models`. The launcher accepts `SF1_EMBED_PY`, `SF1_EMBED_HOME` and `SF1_EMBED_MODELS` overrides. nix-ld is already configured in modules/system/nix.nix.\n- 27 of 876 tests of `sf1-v2/opencode-plugin` fail on this host with or without local changes; most are store and picker tests, consistent with the incomplete lab venv.\n\nWhat:\n1. The local KO store runs on 127.0.0.1:8741 as a user service, from the sf1-engine checkout's own Engram, started at login and restarted on failure. Decide between a Nix-built Python environment and the checkout's own venv route, and say why; the checkout is mutable and must stay the source of the code that runs.\n2. The embedder environment and its models exist where the launcher looks, or the launcher is pointed at them through the overrides above from `sf1-dev`.\n3. The 27 failing plugin tests are re-run once the lab venv is complete, and whatever still fails is recorded with its cause.\n4. `packages/sf1-dev.nix` defaults `SF1_BRIEF=off` because the launcher spawned a hardcoded `/usr/bin/python3` and died. That was fixed in sf1-engine (commit 6c5ccfcc: python3 on PATH where the system path is absent, and a handled spawn error). Once a morning brief is shown to build on this host, drop that default and its comment, adding python3 to `runtimeInputs` if the build needs it.\n\nConstraints: `sf1-dev` keeps wrapping the mutable checkout and must not shadow the installed `sf1` of packages/sapience-flake; no secret reaches the Nix store.\n\nAcceptance: `sf1-dev doctor` reports the local KO store and the embedder + index as ok; an interactive `sf1-dev` session's footer no longer says memory DEGRADED; both survive a rebuild and a reboot.",
+      "topic": "sapience",
+      "created": "2026-12-05T04:54:34Z",
+      "last_updated": "2026-12-05T07:55:27Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "provision_sf1_dev_local_memory",
+          "project_number": null,
+          "title": "Provision the SF-1 dev local memory (KO store and embedder) for sf1-dev"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 5,
+          "scope-blind": 116
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 116
+      },
+      "session_id": "sess_1796448054_1aea0d",
+      "artifacts": [
+        {
+          "path": "specs/150_provision_sf1_dev_local_memory/reports/01_provision-sf1-dev-memory.md",
+          "type": "report",
+          "summary": "Research on provisioning sf1-dev's local KO store and embedder: recommends a Nix-built Python dependency environment with engram's own code read live from the mutable checkout via PYTHONPATH, root-causes all 27 failing opencode-plugin tests to one missing-engram-module cause, and documents an external engram version gap (5.6.0 vendored vs 6.7.6 expected) as a non-blocking risk."
+        },
+        {
+          "path": "specs/150_provision_sf1_dev_local_memory/plans/01_provision-sf1-dev-memory.md",
+          "type": "plan",
+          "summary": "All 6 phases annotated complete (4) or completed-with-exclusions (2), each with a Reasoned Exclusions table or Residual Failure Classification as evidence."
+        }
+      ],
+      "next_artifact_number": 2,
+      "file_scope": [
+        "docs/README.md",
+        "docs/sf1-dev-memory.md",
+        "home.nix",
+        "modules/home/default.nix",
+        "modules/home/services/sf1-local-memory.nix",
+        "overlays/unstable-packages.nix",
+        "packages/sf1-dev.nix",
+        "packages/sf1-embed-python.nix",
+        "packages/sf1-engine-python.nix"
+      ],
+      "completion_summary": "Provisioned sf1-dev's local KO store and embedder declaratively via two Nix Python environments with engram's code read live from the mutable checkout; both systemd.user units are active, enabled, and survive a from-clean re-apply. SF1_ENGINE_PY redirect verified against the real plugin suite (876 tests, 846 pass, 0 ModuleNotFoundError); SF1_BRIEF=off dropped after one real brief build succeeded. The embedder+index half of the acceptance criterion is structurally unreachable on this host (engram-api 5.6.0 lacks a /changes route) and is reported as a decided, evidenced exclusion rather than fixed or hidden.",
+      "archived_at": "2026-12-06T08:41:38Z"
+    },
+    {
+      "project_number": 149,
+      "project_name": "thermal_ceiling_optimization",
+      "status": "completed",
+      "task_type": "nix",
+      "description": "Design and land a thermal-ceiling system optimization for hamsa in modules/system/power.nix, modules/system/nix.nix and hosts/hamsa/default.nix, with the rationale recorded in docs/. Grounded in the seed report at specs/149_thermal_ceiling_optimization/reports/01_thermal-ceiling-findings.md, which measured 96 minutes of real Lean workload and found the machine thermally bound rather than CPU-, memory- or IO-bound: 99C peak, 87 percent of build intervals above 90C, mean clock pinned at 50 percent of the 5.16 GHz ceiling, and memory stall of 0.000 percent across 575 samples. Evaluate thermal remediation (fan curve, repaste, cooling stand, sustained power limit), concurrency tuning (max-jobs 2 versus 4 under a fixed power budget), and the two options the seed report rejects (platform_profile performance, undervolting) with undervolting's silent-miscompile risk to Lean build artifacts argued explicitly rather than assumed. A measured no-change verdict is an acceptable outcome, but must be recorded in docs/ rather than left implicit.",
+      "topic": "nixos-config",
+      "dependencies": [],
+      "created": "2026-11-30T22:31:28Z",
+      "last_updated": "2026-11-30T23:24:13Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "thermal_ceiling_optimization",
+          "project_number": null,
+          "title": "Design and land a thermal-ceiling system optimization for hamsa in modules/system/power.nix, modules/system/nix.nix and hosts/hamsa/default.nix, with the rationale recorded in docs/. Grounded in the seed report at specs/149_thermal_ceiling_optimization/reports/01_thermal-ceiling-findings.md, which measured 96 minutes of real Lean workload and found the machine thermally bound rather than CPU-, memory- or IO-bound: 99C peak, 87 percent of build intervals above 90C, mean clock pinned at 50 percent of the 5.16 GHz ceiling, and memory stall of 0.000 percent across 575 samples. Evaluate thermal remediation (fan curve, repaste, cooling stand, sustained power limit), concurrency tuning (max-jobs 2 versus 4 under a fixed power budget), and the two options the seed report rejects (platform_profile performance, undervolting) with undervolting's silent-miscompile risk to Lean build artifacts argued explicitly rather than assumed. A measured no-change verdict is an acceptable outcome, but must be recorded in docs/ rather than left implicit."
+        },
+        "verdict_counts": {
+          "covered-by-closed": 1,
+          "overlaps-open": 1,
+          "scope-blind": 116
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 117,
+            "project_name": "laptop_lid_close_no_sleep_headless",
+            "shared_paths": [
+              "modules/system/power.nix"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.010266346409138715
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 116
+      },
+      "artifacts": [
+        {
+          "path": "specs/149_thermal_ceiling_optimization/reports/02_thermal-ceiling-research.md",
+          "type": "report",
+          "summary": "Research report: hamsa is bound by the balanced profile's firmware power policy (25.0 W clamp stepping to 15.0 W), not by temperature at all-core load; corrects the seed report's frequency denominator and its max-jobs premise, argues the undervolting rejection, and reopens platform_profile=performance as a thresholded measurement."
+        },
+        {
+          "path": "specs/149_thermal_ceiling_optimization/plans/02_thermal-ceiling-plan.md",
+          "type": "plan",
+          "summary": "Four-phase implementation plan with a measurement decision gate and a no-change contingency branch."
+        },
+        {
+          "path": "docs/thermal-ceiling.md",
+          "type": "implementation",
+          "summary": "New rationale document: mechanism, evidence, no-change verdict, comparison procedure, options not taken"
+        }
+      ],
+      "session_id": "sess_1796078467_2108bf",
+      "next_artifact_number": 2,
+      "file_scope": [
+        "docs/README.md",
+        "docs/resource-sampling.md",
+        "docs/thermal-ceiling.md",
+        "hosts/hamsa/default.nix",
+        "modules/system/default.nix",
+        "modules/system/power-profile.nix",
+        "modules/system/power.nix",
+        "scripts/resource-report.sh",
+        "scripts/resource-sample.sh",
+        "specs/149_thermal_ceiling_optimization/reports/ab-balanced.csv",
+        "specs/149_thermal_ceiling_optimization/reports/ab-measurement.md",
+        "specs/149_thermal_ceiling_optimization/reports/ab-performance.csv"
+      ],
+      "completion_summary": "Sampler and reporter now record package power and per-core-class clock; docs/thermal-ceiling.md records the 25 W / 15 W firmware-clamp mechanism and a measured no-change verdict, with the performance-profile comparison documented as an untested lever.",
+      "archived_at": "2026-12-06T08:41:38Z"
+    },
+    {
+      "project_number": 147,
+      "project_name": "sapience_linked_repo_capture_policy_and_docs",
+      "status": "completed",
+      "task_type": "nix",
+      "description": "Record the Sapience capture policy for linked repositories and correct docs/sapience.md against the installed state; nothing here waits on a vendor release. RULING (decided by the owner, not open for research): a repository link file (.sapience/project.json) does NOT imply capture. The link file and the capture map are independent gates: the link says which vault project a call belongs to, the capture map (capture.projects in ~/.sapience/config.json) says whether anything leaves the folder, and enabling a linked repository stays an explicit per-machine owner action. (1) Document that ruling in docs/sapience.md: the two gates, what a linked but un-enabled repository does (explicit MCP calls work, hooks exit through folder_allowed, sync skips its transcripts), and the procedure to enable one, either in the app's capture settings (adopted on the next sync by capture_sync in upload.py) or by adding a path_prefix/name/target/enabled entry to config.json while no extraction holds .run.lock. State that the module does not and should not write capture.projects: it is vendor- and app-written mutable state under a two-way sync, so no Nix option is added. (2) Prepare the entry for sf1-engine, which lives at ~/Projects/Sapience/sf1-engine and is absent from the map today (enabled: .dotfiles, ~/.config/nvim, abood, sapience-app). Establish from the client source what the entry's target field does (every existing entry says personal) and whether it should differ for a repository linked to a shared project, and note the docs' own warning that a folder with a different content profile changes the measured classifier cost. Applying the entry is the owner's action, not the task's: the task hands over the exact entry and the command, and does not edit ~/.sapience/config.json. (3) Correct the grant count: docs/sapience.md says eleven tool grants in three places (the What is installed table, the Why the hooks live in the repo section, and Rollback); the extension's settings-fragment.json grants seven. (4) Reconcile the payload file count: the docs say ten Python files, eleven are installed in ~/.sapience; check against requiredPayload and optionalPayload in modules/home/services/sapience.nix and its mirror packages/sapience-flake/modules/sapience.nix and correct whichever is wrong. (5) Record in the docs why the installed client lacks the repo-link resolver: the module pins nothing (it seeds files only when absent and the vendor's daily self-update reports current), so the client lags only because the deployed host does not yet serve the resolver. No machine-specific path may enter a committed file beyond what docs/sapience.md already carries. Done when docs/sapience.md states the ruling and the enable procedure, the two counts match the installed state, and the sf1-engine entry is handed to the owner with its target value justified.",
+      "topic": "sapience",
+      "parent_task": 145,
+      "created": "2026-11-26T01:35:41Z",
+      "last_updated": "2026-11-26T02:15:26Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "sapience_linked_repo_capture_policy_and_docs",
+          "project_number": null,
+          "title": "Record the Sapience linked-repo capture policy and correct docs/sapience.md counts"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 3,
+          "duplicate-of-open": 1,
+          "scope-blind": 113
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 145,
+            "project_name": "sapience_client_payload_with_repo_link_and_capture_map",
+            "shared_paths": null,
+            "mechanical_class": "scope-blind",
+            "semantic_score": 0.5811965811965812
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 113
+      },
+      "session_id": "sess_1795657128_a51211",
+      "artifacts": [
+        {
+          "path": "specs/147_sapience_linked_repo_capture_policy_and_docs/reports/01_linked-repo-capture-policy.md",
+          "type": "report",
+          "summary": "Confirms the two-gate linked-repo/capture-map ruling against existing extension design docs, corrects the docs' grant count (eleven -> seven) and payload count (ten -> eleven) against settings-fragment.json and the installed payload, explains the repo-link resolver's absence from the vendor client via the module's unpinned-payload design, hands over the exact capture-map entry and sapience CLI command for the pending repository with its target value justified, and flags a separate packages/sapience-flake payload-list drift bug as an optional follow-up."
+        },
+        {
+          "path": "specs/147_sapience_linked_repo_capture_policy_and_docs/plans/01_linked-repo-capture-policy-docs.md",
+          "type": "plan",
+          "summary": "Five-phase plan: docs count corrections, the two-gate capture ruling and enable procedure, flake-mirror payload reconciliation, and the owner handover record."
+        },
+        {
+          "path": "docs/sapience.md",
+          "type": "implementation",
+          "summary": "Six count claims corrected; new two-gate capture-policy subsection and Known-gaps resolver-absence paragraph added"
+        }
+      ],
+      "next_artifact_number": 2,
+      "file_scope": [
+        "docs/sapience.md",
+        "packages/sapience-flake/README.md",
+        "packages/sapience-flake/lib/wrappers.nix",
+        "specs/147_sapience_linked_repo_capture_policy_and_docs/records/01_owner-handover-capture-map-entry.md"
+      ],
+      "completion_summary": "Documented the Sapience linked-repo capture policy (link file and capture map are independent gates) in docs/sapience.md, corrected its grant and payload counts, reconciled the standalone flake mirror, and handed the owner a durable sf1-engine capture-map entry without editing ~/.sapience/config.json.",
+      "archived_at": "2026-12-06T08:41:38Z"
+    },
+    {
+      "project_number": 146,
+      "project_name": "add_msmtp_config_and_pin_himalaya_cli",
+      "status": "completed",
+      "task_type": "nix",
+      "description": "Add a declarative msmtp configuration and pin the Himalaya CLI at v1.2.0. (1) msmtp: declare ~/.config/msmtp/config via home-manager (new module under modules/home/email/, imported alongside mbsync.nix/notmuch.nix/aerc.nix) with two accounts mirroring aerc's outgoing settings in modules/home/email/aerc.nix: gmail (smtp.gmail.com:465, implicit TLS, user benbrastmckie@gmail.com, passwordeval `secret-tool lookup service gmail-app-password username benbrastmckie@gmail.com`) and logos (127.0.0.1:1025 Proton Bridge, user benjamin@logos-labs.ai, passwordeval `secret-tool lookup service protonmail-bridge username benjamin@logos-labs.ai`; research must determine the bridge's TLS/STARTTLS and cert-trust requirements rather than guess). Account selection must work by envelope-from, because the consumer (notmuch.nvim in the ~/.config/nvim repo) hardcodes `msmtp -t --read-envelope-from`; set a sensible default account. The msmtp binary is currently installed bare from modules/home/packages/email-tools.nix with no config file anywhere; avoid a duplicate package declaration if programs.msmtp is used. Verify without sending real mail (e.g. `msmtp --pretend` / `--serverinfo` per account). (2) Himalaya pin: modules/home/packages/email-tools.nix builds `pkgs-unstable.himalaya` with `--features=oauth2,keyring`; upstream v2.0.0 removed both features and changed commands (v3.0.0 also renames --json keys), while email-delete-confirmed and modules/home/email/agent-tools/lib.nix call the v1 CLI directly (`himalaya message delete`, `folder expunge`, `envelope list -o json`, `message read -p -H`). Pin the package to v1.2.0 so a nixpkgs-unstable bump cannot break the build or the email wrappers, choosing the pin mechanism in research (pinned nixpkgs rev input vs. overriding src/cargoHash), and leave config/himalaya-config.toml in place. Constraints: the five email wrapper binaries, the mail-guard hook, mbsync/mail-sync, and aerc must keep working unchanged; build-verify with the flake before completion. Cross-repo ordering note: this must land before the nvim repo's task 719 (install notmuch.nvim and build the data-layer adapter) exercises its send path",
+      "topic": "nixos-config",
+      "created": "2026-11-25T19:42:10Z",
+      "last_updated": "2026-11-25T20:13:12Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "add_msmtp_config_and_pin_himalaya_cli",
+          "project_number": null,
+          "title": "Add a declarative msmtp configuration and pin the Himalaya CLI at v1.2.0. (1) msmtp: declare ~/.config/msmtp/config via home-manager (new module under modules/home/email/, imported alongside mbsync.nix/notmuch.nix/aerc.nix) with two accounts mirroring aerc's outgoing settings in modules/home/email/aerc.nix: gmail (smtp.gmail.com:465, implicit TLS, user benbrastmckie@gmail.com, passwordeval `secret-tool lookup service gmail-app-password username benbrastmckie@gmail.com`) and logos (127.0.0.1:1025 Proton Bridge, user benjamin@logos-labs.ai, passwordeval `secret-tool lookup service protonmail-bridge username benjamin@logos-labs.ai`; research must determine the bridge's TLS/STARTTLS and cert-trust requirements rather than guess). Account selection must work by envelope-from, because the consumer (notmuch.nvim in the ~/.config/nvim repo) hardcodes `msmtp -t --read-envelope-from`; set a sensible default account. The msmtp binary is currently installed bare from modules/home/packages/email-tools.nix with no config file anywhere; avoid a duplicate package declaration if programs.msmtp is used. Verify without sending real mail (e.g. `msmtp --pretend` / `--serverinfo` per account). (2) Himalaya pin: modules/home/packages/email-tools.nix builds `pkgs-unstable.himalaya` with `--features=oauth2,keyring`; upstream v2.0.0 removed both features and changed commands (v3.0.0 also renames --json keys), while email-delete-confirmed and modules/home/email/agent-tools/lib.nix call the v1 CLI directly (`himalaya message delete`, `folder expunge`, `envelope list -o json`, `message read -p -H`). Pin the package to v1.2.0 so a nixpkgs-unstable bump cannot break the build or the email wrappers, choosing the pin mechanism in research (pinned nixpkgs rev input vs. overriding src/cargoHash), and leave config/himalaya-config.toml in place. Constraints: the five email wrapper binaries, the mail-guard hook, mbsync/mail-sync, and aerc must keep working unchanged; build-verify with the flake before completion. Cross-repo ordering note: this must land before the nvim repo's task 719 (install notmuch.nvim and build the data-layer adapter) exercises its send path"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 4,
+          "scope-blind": 112
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 112
+      },
+      "session_id": "sess_1795635944_3e3b7a",
+      "artifacts": [
+        {
+          "path": "specs/146_add_msmtp_config_and_pin_himalaya_cli/reports/01_msmtp-config-himalaya-pin.md",
+          "type": "report",
+          "summary": "Research report: himalaya v1.2.0 pin via a fixed-rev nixpkgs input (verified identical store path), msmtp via programs.msmtp.configContent, Proton Bridge STARTTLS/cert-trust findings from live probes, and the mail-guard constraint on msmtp verification"
+        },
+        {
+          "path": "specs/146_add_msmtp_config_and_pin_himalaya_cli/plans/01_msmtp-config-himalaya-pin.md",
+          "type": "plan",
+          "summary": "4-phase implementation plan for the himalaya pin and the declarative msmtp config."
+        },
+        {
+          "path": "overlays/himalaya-pin.nix",
+          "type": "implementation",
+          "summary": "Curried overlay supplying himalaya v1.2.0 with oauth2 and keyring features from the frozen input"
+        }
+      ],
+      "next_artifact_number": 2,
+      "file_scope": [
+        "docs/email-workflow.md",
+        "docs/himalaya.md",
+        "flake.lock",
+        "flake.nix",
+        "modules/home/default.nix",
+        "modules/home/email/msmtp.nix",
+        "modules/home/packages/email-tools.nix",
+        "overlays/README.md",
+        "overlays/himalaya-pin.nix"
+      ],
+      "completion_summary": "Pinned the Himalaya CLI at v1.2.0 via a dedicated flake input and overlay, and added a declarative Home Manager module generating ~/.config/msmtp/config with gmail and logos accounts selected by envelope-from. Flake check and both builds pass; user-level generation activated.",
+      "archived_at": "2026-12-06T08:41:38Z"
+    },
+    {
+      "project_number": 139,
+      "project_name": "reduce_sapience_classifier_cost",
+      "status": "completed",
+      "task_type": "nix",
+      "description": "Reduce or accept the Sapience extraction classifier cost now that extraction is metered. The classifier re-runs across the entire not-yet-extracted backlog on every run, which was free on the Ollama backend but is now the dominant per-run cost on the anthropic backend. A measured run took 29 minutes wall clock against only 3.5s CPU (entirely network-bound) to extract 71 sources and stage 1208 knowledge objects, with the classifier phase accounting for roughly the first 20 minutes before chunk extraction began. The Known gaps section of docs/sapience.md already records that the classifier classifies every not-yet-extracted session on every run while a backlog exists. Weigh the available levers: setting NO_CLASSIFY=1 (the vendor client comment is that redaction is the privacy guarantee, not this filter, at the cost of no longer filtering personal conversations out), caching classifier verdicts across runs the way source_skip verdicts are already cached in the source_rules.json state file, or accepting the cost and documenting it. Implement whichever is right and record the per-pass cost measurement in the Cost shape section of docs/sapience.md.",
+      "topic": "sapience",
+      "file_scope": [
+        "docs/sapience.md",
+        "home.nix",
+        "modules/home/services/sapience.nix",
+        "packages/sapience-flake/README.md",
+        "packages/sapience-flake/checks/default.nix",
+        "packages/sapience-flake/flake.nix",
+        "packages/sapience-flake/lib/wrappers.nix",
+        "packages/sapience-flake/modules/sapience.nix",
+        "specs/139_reduce_sapience_classifier_cost/summaries/01_reduce-classifier-cost-summary.md"
+      ],
+      "created": "2026-11-13T20:19:34Z",
+      "last_updated": "2026-11-18T23:56:20Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "reduce_sapience_classifier_cost"
+        },
+        "verdict": "genuinely-new",
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "matches": [],
+        "degradation_count": 116
+      },
+      "dependencies": [
+        136,
+        140
+      ],
+      "roadmap_annotation": "needs 136's measured backlog; not attendable while 136 is parked",
+      "session_id": "sess_1795042143_9ae6ed",
+      "artifacts": [
+        {
+          "path": "specs/139_reduce_sapience_classifier_cost/reports/01_reduce-classifier-cost.md",
+          "type": "report",
+          "summary": "Weighs NO_CLASSIFY=1, verdict caching, and accept-and-document for the Sapience classifier cost; recommends wiring a new NO_CLASSIFY toggle mirroring the existing memoryFiles/NO_MEMFILES precedent and rejects vendor-code verdict caching as fragile against the client's daily self-update."
+        },
+        {
+          "path": "specs/139_reduce_sapience_classifier_cost/plans/01_reduce-classifier-cost.md",
+          "type": "plan",
+          "summary": "4-phase plan wiring a NO_CLASSIFY=1 module option into both sapience module trees and recording the measured per-pass cost in docs/sapience.md."
+        },
+        {
+          "path": "specs/139_reduce_sapience_classifier_cost/summaries/01_reduce-classifier-cost-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all 4 phases, decisions, deviations, and verification evidence."
+        }
+      ],
+      "next_artifact_number": 2,
+      "completion_summary": "Implemented the NO_CLASSIFY=1 lever as a new programs.sapience.sessionClassifier module option in both sapience trees (dotfiles module default false, standalone flake default true), with a classifier-aware ticker, applied the change live via home-manager switch, and recorded the measured per-pass cost shape (classifier dominates roughly the first 20 of 29 minutes per pass; the classify-eligible backlog holds flat at 136 and does not drain) in docs/sapience.md as settled fact.",
+      "archived_at": "2026-12-06T08:41:38Z"
+    },
+    {
+      "project_number": 136,
+      "project_name": "evaluate_sapience_coverage_and_tune_extraction_scope",
+      "status": "completed",
+      "task_type": "general",
+      "description": "GOAL. Measure how much of this machine's session history Sapience actually captures, and decide\nfrom that measurement whether to widen the extraction scope, raise the per-run chunk cap, put\nextraction on a schedule, or leave the arrangement as it stands. The deliverable is a decision\ngrounded in collected numbers, not a configuration change chosen up front.\n\nBASELINE STARTS AFTER TASK 138. Task 138 (`retire_machine_wide_sapience_surface`) rewrites\nexactly what Sapience captures. Its owner-action instruction reconciles `~/.sapience/config.json`\nso that `/home/benjamin/Projects/BimodalLogic`, `/home/benjamin/Philosophy/Papers/PossibleWorlds`\nand `/home/benjamin/Projects/Logos/Verification` are set `enabled: false` for capture, so that\n`/home/benjamin/Projects/abood` and `/home/benjamin/Projects/Sapience/sapience-app` are added as\nenabled entries, and so that the top-level `folders` allowlist is reduced to the\ntranscript-directory keys of the four repositories that actually load the sapience extension.\nThat reconciliation changes the source population this task exists to measure. A coverage or\npending figure collected before it is applied characterises a corpus that is about to be\ndiscarded, and any MAX_CHUNKS or coverage conclusion drawn from such a figure rests on the wrong\ndenominator. The measurement window therefore opens only once 138's reconciliation is applied on\ndisk; readings taken before that point are not usable as a baseline. Record in this task's\nartifacts how the reconciliation was confirmed applied before the first reading was taken.\n\nNOTHING EXTRACTS ON A SCHEDULE. `programs.sapience.backgroundSync` defaults to false and\n`home.nix` does not set it, so no `sapience-sync.timer` is installed and nothing reads a\ntranscript unless asked -- see `docs/sapience.md`, \"Nothing extracts on a schedule\". The two ways\nto run a pass are `sapience sync` in a terminal and `systemctl --user start\nsapience-sync.service` for a detached run that logs to the journal. The measurement is therefore\na series of hand-run passes; there is no cadence to observe passively.\n\nMETHOD.\n\n1. Measure the current backlog first, after 138 has landed. Run `sapience coverage` and record\n   its \"Available on disk\" block verbatim: \"would ingest now\", \"skipped (outside Nd window)\",\n   \"skipped (headless/agent)\", \"skipped (subagent / harness-started transcripts)\", \"skipped\n   (folder not chosen)\", together with the \"Per-run extraction cap: N chunks (MAX_CHUNKS)\" line\n   and the folders-selected line. Run `sapience pending` and record it too. These readings are\n   the baseline; take the backlog size from this measurement rather than from any figure carried\n   in from elsewhere.\n2. Run at least five extraction passes by hand, spaced at least a day apart and spanning at least\n   a week of ordinary work, so each pass has fresh transcripts to find and the drain rate is\n   observable rather than inferred from a single run. Capture `sapience coverage` and `sapience\n   pending` after every pass, along with that run's own skip counts.\n3. After the series, review what the vault actually holds -- not only the counters. Read through\n   `sapience review` output and spot-check that the captured material is substantive work rather\n   than thread mechanics.\n\nWHAT THE FILTERS DO. Two independent filters drop transcripts, and telling them apart is the\npoint of the measurement.\n\n- An overridable interactivity predicate (`_interactive` in `~/.sapience/upload.py`) requires at\n  least two DISTINCT substantive human turns -- each at least 20 characters and not beginning\n  with `<`, `[` or `{`. Transcripts failing it are reported as \"skipped (headless/agent)\" and can\n  be kept for a single run with `--include-agents` or `SAPIENCE_INCLUDE_HEADLESS=1`.\n- A non-overridable rule (`source_skip` in the same file) classifies a transcript as `subagent`\n  or `harness-started` and never reads it. The client says so outright: the skip message states\n  that `SAPIENCE_INCLUDE_HEADLESS=1` does not override this. These appear in coverage output as\n  \"skipped (subagent / harness-started transcripts)\".\n\nOn an orchestration-heavy workflow the second filter removes more than the first, so measured\ncoverage can fall far below the session counts the folder picker shows. `sapience coverage`\nreports the two counts separately, and which one dominates drives the decision below.\n\nTHE CHUNK CAP. `MAX_CHUNKS` defaults to 50 per run (`~/.sapience/upload.py`,\n`~/.sapience/extract_local.py`). Whether 50 chunks per hand-run pass drains the measured backlog\nat a useful rate, or whether a wider pass is needed (`sapience backfill 365` raises the cap and\nwidens the window for one pass), is a question this task answers from the measured backlog.\n\nCANDIDATE OUTCOMES. Any combination of these, or none:\n\n- Add a `programs.sapience.includeAgentSessions` option wiring `SAPIENCE_INCLUDE_HEADLESS` into\n  the sync unit, if the headless/agent skip count is large and that material proves worth\n  keeping.\n- Adjust the per-run chunk cap, or prescribe a periodic wider backfill pass, if 50 per pass\n  cannot keep up with the measured backlog.\n- Turn on `programs.sapience.backgroundSync` (with `syncInterval`, default \"hourly\") so\n  extraction runs on a timer, if hand-running proves too easy to forget. This is one candidate\n  outcome among several, weighed against the stated reason the default is false: extraction\n  spends real money or CPU per run.\n- Leave all three as they are.\n\nThis requires observation over time, not a one-shot change.",
+      "topic": "services",
+      "created": "2026-11-03T23:50:08Z",
+      "last_updated": "2026-11-18T23:08:55Z",
+      "dependencies": [
+        138
+      ],
+      "title": "Measure Sapience capture coverage under manual extraction and decide whether to widen the scope, the cap, or the cadence",
+      "session_id": "sess_1795042143_9ae6ed",
+      "artifacts": [
+        {
+          "path": "specs/136_evaluate_sapience_coverage_and_tune_extraction_scope/reports/02_baseline-and-extraction-backend-blocked.md",
+          "type": "report",
+          "summary": "Research report: 02_baseline-and-extraction-backend-blocked.md"
+        },
+        {
+          "path": "specs/136_evaluate_sapience_coverage_and_tune_extraction_scope/records/01_coverage-pass-ledger.md",
+          "type": "record",
+          "summary": "Measurement ledger, unchanged this dispatch: last entry is the Pass-3 block plus mid-series filter-ratio and daily-cap-headroom checks."
+        },
+        {
+          "path": "specs/136_evaluate_sapience_coverage_and_tune_extraction_scope/plans/03_single-sitting-decision-from-ledger.md",
+          "type": "plan",
+          "summary": "Seven-phase revised plan: phases 1-3 completed extraction passes preserved; series closed at three real passes, remaining questions answered from the ledger plus read-only sampling, read-only vault audit, decision record carrying the reduced evidence base, conditional enactment."
+        },
+        {
+          "path": "specs/136_evaluate_sapience_coverage_and_tune_extraction_scope/summaries/03_extraction-scope-decision-summary.md",
+          "type": "summary",
+          "summary": "Completion summary for the full task."
+        }
+      ],
+      "roadmap_annotation": "parked for now; the measurement window is 5+ hand-run passes over 1+ week, not one dispatch",
+      "file_scope": [
+        "docs/sapience.md",
+        "home.nix",
+        "modules/home/services/sapience.nix",
+        "specs/136_evaluate_sapience_coverage_and_tune_extraction_scope/records/01_coverage-pass-ledger.md",
+        "specs/136_evaluate_sapience_coverage_and_tune_extraction_scope/records/02_vault-content-audit.md",
+        "specs/136_evaluate_sapience_coverage_and_tune_extraction_scope/records/03_extraction-scope-decision.md"
+      ],
+      "next_artifact_number": 4,
+      "completion_summary": "Closed the Sapience extraction measurement series at three real passes plus a read-only accrual sample and vault-content audit, then decided all four candidate outcomes from the recorded figures: adding includeAgentSessions, adjusting the chunk cap/backfill, and turning on backgroundSync were each rejected on measured grounds, and leaving the current manual, 50-chunk, no-timer arrangement unchanged was selected. No configuration file was modified; Phase 7 closed COMPLETED WITH EXCLUSIONS naming the decision record as the reason.",
+      "archived_at": "2026-12-06T08:41:38Z"
+    },
+    {
       "project_number": 144,
       "project_name": "sapience_fresh_machine_declarative_gaps",
       "status": "completed",
