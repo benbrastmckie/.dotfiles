@@ -542,12 +542,12 @@
     "sapience"
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796526355_9cb34d",
-    "recorded_at": "2026-12-06T04:03:35Z",
+    "session_id": "sess_1796584644_6f2254",
+    "recorded_at": "2026-12-06T19:44:06Z",
     "tasks": [
       {
-        "number": 151,
-        "title": "sf1_local_store_missing_changes_endpoint",
+        "number": 152,
+        "title": "Package an sf1-room command and turn on room tools in sf1-dev",
         "outcome": "completed"
       }
     ]
