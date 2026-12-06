@@ -166,9 +166,9 @@ Installed from `modules/home/packages/dev-tools.nix`.
 `writeShellApplication` wrapper giving a `sapience-dev` command that serves the Sapience App
 checkout (`SAPIENCE_APP_CHECKOUT`, default `~/Projects/Sapience/sapience-app`) in the browser. It
 hands over to that repository's own `scripts/dev.sh` unmodified — which boots `brain_server.py`
-on a throwaway `DATA_DIR`, seeds the synthetic "Riva" fixture brain, builds `web/` on first run
-and prints the ready URL — and supplies only the two things that script cannot find on this
-machine.
+on a throwaway `DATA_DIR`, seeds the synthetic "Riva" fixture brain, rebuilds `web/` whenever a
+declared input has changed since the last successful build and prints the ready URL — and
+supplies only the two things that script cannot find on this machine, plus one default.
 
 The first is a retrieval engine. `brain_server.py` spawns one as `sapience-api`, upstream an
 entry point of the gitignored `sapience-*.whl`; no wheel is present and none can be built here,
@@ -185,8 +185,17 @@ The second is the Anthropic key, read at run time from the sops-nix secret
 (`/run/secrets/anthropic_api_key`, overridable with `SAPIENCE_APP_KEY_FILE`) into the process
 environment only. A missing key warns rather than aborting: only ask and extraction need it.
 
+The default is `DEV_FLAGS=all`, which turns on every feature flag whose code-level default
+excludes the fixture token, so those surfaces are reachable without typing the flag each launch.
+`dev.sh` itself keeps the opt-in default, which is what makes the flags-off path provable and
+what a fresh clone gets; `DEV_FLAGS=off sapience-dev` restores it here. `coreutils` and
+`findutils` are declared runtime inputs rather than inherited, because `dev.sh`'s staleness test
+shells out to `find` and `writeShellApplication` only prepends to `$PATH` — a launch with a
+minimal `$PATH` would otherwise read "no output" as "not stale" and never rebuild `web/`.
+
 ```bash
 sapience-dev                                    # http://127.0.0.1:8123/?token=fixture-riva
+DEV_FLAGS=off sapience-dev                      # leave every feature flag unset
 PORT=9000 sapience-dev                          # another port
 DEV_UPSTREAM=https://app.spnc.ai sapience-dev   # local UI against the real hosted brain
 ```
