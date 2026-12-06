@@ -221,29 +221,41 @@ edited file; `bash .claude/scripts/lib/suite-selection-lib.sh`'s `suite_selectio
 
 ---
 
-### Phase 2: Prove the spawn gate is closed and clear the orphaned index servers [NOT STARTED]
+### Phase 2: Prove the spawn gate is closed and clear the orphaned index servers [COMPLETED]
 
 **Goal**: No `local_index.py --serve` process runs, and the gate that would respawn one is
 demonstrably closed under the wrapper's own environment.
 
 **Tasks**:
-- [ ] Re-identify the live index servers by command line and lock file rather than by the PIDs
+- [x] Re-identify the live index servers by command line and lock file rather than by the PIDs
       recorded in this plan (they will have changed):
       `ps -eo pid,etime,rss,args | grep '[l]ocal_index.py'`, cross-checked against
-      `ls ~/.sapience/sf1/local-index/*/server.lock`.
-- [ ] Probe the spawn gate directly, under `SF1_LOCAL_INDEX=off`: run the engine python with
+      `ls ~/.sapience/sf1/local-index/*/server.lock`. *(completed — PIDs 2106602/2106703,
+      matching the two lock files `all-MiniLM-L6-v2` and `bge-small-en-v1.5`; the third
+      provisioned model, `ms-marco-MiniLM-L-6-v2`, had no live server and no lock file, matching
+      the Scope Hypothesis's "ceiling, not a contradiction" note)*
+- [x] Probe the spawn gate directly, under `SF1_LOCAL_INDEX=off`: run the engine python with
       `-I`, inserting `$HOME/Projects/Sapience/sf1-engine/sf1-v2/sapience-mcp` on `sys.path`,
       import `local_index` and print `local_index.disabled()`. Expect `True`. Then repeat with
       `SF1_LOCAL_INDEX=on` and expect `False`, so the probe is shown to discriminate rather than
-      returning `True` for an unrelated reason (an import failure, a stale module).
-- [ ] Kill the identified processes once (`kill <pid>`, escalating to `kill -9` only if a process
+      returning `True` for an unrelated reason (an import failure, a stale module). *(completed
+      with a correction: `disabled()` returns a reason STRING, not a literal boolean —
+      `'SF1_LOCAL_INDEX is not on'` under `=off`, `''` under `=on`. `bool(disabled())` is `True`
+      under `=off` and `False` under `=on`, which is the discrimination the plan actually needs;
+      recorded here rather than silently reporting literal `True`/`False` that the function
+      never returns)*
+- [x] Kill the identified processes once (`kill <pid>`, escalating to `kill -9` only if a process
       survives 10 seconds), then confirm `ps -eo args | grep -c '[l]ocal_index.py'` is `0`.
-- [ ] Confirm the per-minute 404 stops: wait past two minute boundaries, then
+      *(completed — both exited on plain `kill`/SIGTERM within 3 s; no `kill -9` needed)*
+- [x] Confirm the per-minute 404 stops: wait past two minute boundaries, then
       `journalctl --user -u sf1-local-store --since "-2 min" | grep -c changes` is `0`, and no
       `~/.sapience/sf1/local-index/*/index.log` has gained a new `refresh failed` line (compare
-      each file's last line timestamp before and after the kill).
-- [ ] Run `sf1-dev doctor` once more and re-confirm `ps -eo args | grep -c '[l]ocal_index.py'`
+      each file's last line timestamp before and after the kill). *(completed — journal count
+      was 4 in the 2 min before the kill, 0 in the 2 min after a 125 s wait; both index.log
+      files' last line stayed at `19:36:43`, unchanged)*
+- [x] Run `sf1-dev doctor` once more and re-confirm `ps -eo args | grep -c '[l]ocal_index.py'`
       is still `0` — a weak check (doctor does not reach the pick path) recorded as such.
+      *(completed — doctor ran clean, process count stayed `0` afterward)*
 
 **Timing**: 0.5 hours
 
