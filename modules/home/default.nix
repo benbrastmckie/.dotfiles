@@ -9,6 +9,7 @@
     ./core/dotfiles.nix
     ./core/xdg.nix
     ./core/zotero.nix
+    ./core/sf1-opencode.nix
 
     # Desktop modules
     ./desktop/gnome.nix

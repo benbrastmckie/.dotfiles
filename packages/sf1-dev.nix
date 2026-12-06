@@ -18,8 +18,29 @@
 #   SF1_DEV_CHECKOUT   the sf1-engine checkout   (default ~/Projects/Sapience/sf1-engine)
 #   SF1_DEV_KEY_FILE   the Anthropic key file    (default /run/secrets/anthropic_api_key)
 #   SF1_TASK_WORKFLOW, SF1_WORK_TO_CC, SF1_SHADOW, SF1_PICKER, SF1_ENGINE_PY,
-#   SF1_LOCAL_STORE_URL, SF1_LOCAL_INDEX, SF1_BRIEF, SF1_ROOM, SF1_ROOM_ME, SF1_ROOM_NO_NOTIFY
+#   SF1_LOCAL_STORE_URL, SF1_LOCAL_INDEX, SF1_BRIEF, SF1_ROOM, SF1_ROOM_ME, SF1_ROOM_NO_NOTIFY,
+#   SF1_MODEL, SF1_MAIN_ROLL_CHARS, SF1_CONFIRM, SF1_FOOTER
 #     an explicit value wins
+#
+# SF1_CONFIRM and SF1_FOOTER default to off to keep the TUI's bottom area down to OpenCode's own
+# context/cost row. SF1_CONFIRM=off drops the "memory: Save to memory? ... alt+y save · alt+n
+# dismiss" cards (opencode-plugin/src/confirm.ts); SF1_FOOTER=off hides the healthy SF-1 status
+# line (project, /sources hint, memory budget) and the "Sapience ▸ recalled · written" receipt
+# (src/footer.ts). Fault text (unwritten turns, a stopped main link, a held budget, a DEGRADED or
+# UNKNOWN receipt) still shows. Set either to on to bring it back.
+#
+# SF1_MAIN_ROLL_CHARS defaults to 20000000 (the launcher's own default is 1500000). The launcher
+# rolls the main conversation over to a NEW session, seeded with a short handover, once its stored
+# data passes this size (opencode-plugin/src/mainsession.ts rollDue). The count is the raw message
+# data including tool output, so a working session passed 1.5M after about 30 messages and every
+# few launches started over. 20M leaves the 400-message limit (SF1_MAIN_ROLL_MESSAGES) as the
+# usual trigger; OpenCode compacts a long session's context on its own either way.
+#
+# SF1_MODEL defaults to opus-5.5: the launcher's main route is matrix > SF1_MODEL > --model > its own
+# default (Sonnet 5.5), and on every start it switches the reopened session to that route
+# (opencode-plugin/src/continueswitch.ts), so a model picked inside a session was lost at the next
+# launch. Pinning the standing model here keeps Opus 5.5. The pin outranks `--model`, so a single
+# launch on another model is `SF1_MODEL=sonnet-5.5 sf1-dev`.
 #
 # SF1_ROOM defaults to on here, which makes sf1-v2/bin/sf1.ts's roomScript() add the launcher's
 # opt-in `room` bridge server (room_read, and a two-step confirm-code room_post) to the agent's
@@ -97,6 +118,10 @@ writeShellApplication {
     export SF1_ROOM="''${SF1_ROOM:-on}"
     export SF1_ROOM_ME="''${SF1_ROOM_ME:-benjamin}"
     export SF1_ROOM_NO_NOTIFY="''${SF1_ROOM_NO_NOTIFY:-1}"
+    export SF1_MODEL="''${SF1_MODEL:-opus-5.5}"
+    export SF1_MAIN_ROLL_CHARS="''${SF1_MAIN_ROLL_CHARS:-20000000}"
+    export SF1_CONFIRM="''${SF1_CONFIRM:-off}"
+    export SF1_FOOTER="''${SF1_FOOTER:-off}"
     export SF1_ENGINE_PY="''${SF1_ENGINE_PY:-${sf1-engine-python}/bin/python}"
 
     exec bash "$launcher" "$@"
