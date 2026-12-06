@@ -1,17 +1,17 @@
 ---
-next_project_number: 151
+next_project_number: 152
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-05. Generated from state.json dependency graph.*
+*Updated 2026-12-06. Generated from state.json dependency graph.*
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148 | -- | nixos-config, nix-infrastructure, services, ... |
+| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148,151 | -- | nixos-config, nix-infrastructure, services, ... |
 | 2 | 117,120 | 77,124 | nixos-config, desktop |
 | 3 | 78 | 120 | desktop |
 
@@ -37,6 +37,7 @@ next_project_number: 151
 43 [RESEARCHED] — install\_forgejo\_self\_hosted\_git
 46 [RESEARCHED] — Investigate and fix Gmail OAuth2 token expiry - tokens keep...
 131 [NOT STARTED] — Install claude-refresh timer via home-manager and make mako...
+151 [NOT STARTED] — Stop the sf1-local-store service polling an endpoint its...
 
 ### Desktop
 
@@ -58,6 +59,16 @@ next_project_number: 151
 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
 
 ## Tasks
+
+### 151. Sf1 local store missing changes endpoint
+- **Status**: [NOT STARTED]
+- **Task Type**: nix
+- **Topic**: services
+- **Dependencies**: None
+
+**Description**: Stop the sf1-local-store service polling an endpoint its engine does not have, by either removing the local-memory units or giving them an engine that serves it, and land the choice in modules/home/services/sf1-local-memory.nix. Since 2026-12-04 `sf1-local-store` (engram REST on 127.0.0.1:8741, about 660 MB resident) has logged `GET /v1/changes` 404 every minute, because its engine is the vendored engram 5.6.0 read live from ~/Projects/Sapience/sf1-engine through the symlink built in packages/sf1-engine-python.nix. As a result `sf1-dev doctor` reports `embedder + index: keyword only: store not readable (LocalStoreError)`, the embedder index never builds, and the store holds 4 KOs apart from the lab store the plugin actually uses (~/.sapience/lab/sf1-daily). Decide between two outcomes, state the choice and why in the task's own artifact, and implement only the chosen one. (a) Drop: remove the `sf1-local-store` and `sf1-embed-models` units and the ~/.sapience/sf1/embed-venv file from the module, accept keyword-only memory, and confirm sf1-dev still starts. (b) Keep: leave the units, but only after the engine in the sf1-engine checkout serves `/v1/changes`, which is an sf1-engine change made in that repository, not here. Verification: after `home-manager switch --flake .#benjamin`, the journal shows no per-minute 404 (outcome b) or no sf1-local-store unit (outcome a), `sf1-dev doctor` no longer reports LocalStoreError, and `nix flake check` passes. Engine and doctor fixes belong to the sf1-engine repository and are out of scope here.
+
+---
 
 ### 150. Provision sf1 dev local memory
 - **Status**: [COMPLETED]
