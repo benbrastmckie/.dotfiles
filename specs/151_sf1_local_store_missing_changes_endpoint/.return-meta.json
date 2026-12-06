@@ -1,15 +1,106 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-12-06T03:33:54Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, beginning work on 5-phase plan (plans/02_drop-local-store-and-index.md)"
+  "status": "implemented",
+  "summary": "sf1-dev now runs with no local KO store and no local index: packages/sf1-dev.nix exports both SF1_LOCAL_STORE_URL and SF1_LOCAL_INDEX defaulting off, the sf1-local-store/sf1-embed-models systemd units and the module that declared them are removed from the configuration and the live generation, both orphaned local_index.py --serve processes were killed and do not respawn, and docs/sf1-dev-memory.md now describes the arrangement that exists. All 5 plan phases completed; nix flake check and home-manager switch --flake .#benjamin both pass on the final tree, and every end-state assertion (no unit, no process, no port listener, doctor clean, quiet journal) holds simultaneously.",
+  "artifacts": [
+    {
+      "type": "implementation",
+      "path": "packages/sf1-dev.nix",
+      "summary": "Exports SF1_LOCAL_INDEX defaulting to off alongside the already-live SF1_LOCAL_STORE_URL=off; header rationale and override list updated"
+    },
+    {
+      "type": "implementation",
+      "path": "modules/home/services/sf1-local-memory.nix",
+      "summary": "Deleted outright: both systemd units, the embed-venv home.file entry, and the four options whose only consumers were those units"
+    },
+    {
+      "type": "implementation",
+      "path": "modules/home/default.nix",
+      "summary": "Removed the deleted module's import"
+    },
+    {
+      "type": "implementation",
+      "path": "home.nix",
+      "summary": "Removed the services.sf1-local-memory enable stanza and its comment block"
+    },
+    {
+      "type": "implementation",
+      "path": "packages/sf1-engine-python.nix",
+      "summary": "Header comment reworded to name its one remaining consumer (SF1_ENGINE_PY)"
+    },
+    {
+      "type": "implementation",
+      "path": "packages/sf1-embed-python.nix",
+      "summary": "Header comment reworded: torch-free embedder environment, available for provisioning, no current consumer"
+    },
+    {
+      "type": "implementation",
+      "path": "overlays/unstable-packages.nix",
+      "summary": "Both sf1-engine-python and sf1-embed-python registration comments reworded to drop the deleted-module citation"
+    },
+    {
+      "type": "implementation",
+      "path": "docs/sf1-dev-memory.md",
+      "summary": "Rewritten to describe the current unit-free arrangement; engram version gap and plugin-suite figures carried over unchanged"
+    },
+    {
+      "type": "summary",
+      "path": "specs/151_sf1_local_store_missing_changes_endpoint/summaries/02_drop-local-store-and-index-summary.md",
+      "summary": "Implementation summary with measured verification, the user-run cleanup command block, and the unperformed interactive-launch note"
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Dropped the sf1-local-store/sf1-embed-models units and their module, defaulted SF1_LOCAL_INDEX off alongside the already-live SF1_LOCAL_STORE_URL=off, killed the two orphaned local_index.py --serve processes, and rewrote docs/sf1-dev-memory.md to match. All verification (nix flake check, home-manager switch, process/port/unit absence, quiet journal, clean doctor output) passes on the final tree."
   },
+  "modified_files": [
+    "docs/sf1-dev-memory.md",
+    "home.nix",
+    "modules/home/default.nix",
+    "modules/home/services/sf1-local-memory.nix",
+    "overlays/unstable-packages.nix",
+    "packages/sf1-dev.nix",
+    "packages/sf1-embed-python.nix",
+    "packages/sf1-engine-python.nix"
+  ],
   "metadata": {
     "session_id": "sess_1796526355_9cb34d",
+    "duration_seconds": 1497,
     "agent_type": "nix-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "nix-implementation-agent"]
-  }
+    "delegation_path": ["orchestrator", "implement", "nix-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
+  },
+  "sapience_notes": [
+    {
+      "subject": "sf1-engine's local_index.py disabled() return type",
+      "value": "local_index.disabled() returns a reason STRING ('SF1_LOCAL_INDEX is not on' under SF1_LOCAL_INDEX=off, '' under =on), not a literal Python boolean. bool(disabled()) is True under off and False under on, matching the intended discrimination, but a caller expecting a literal True/False return value will be surprised.",
+      "predicate": "finding is",
+      "confidence": 0.85
+    },
+    {
+      "subject": "sf1-engine index-server spawn trigger for a dev-profile session",
+      "value": "The concrete index-spawn trigger for an sf1-dev session is sapience_pick.py's direct _li.ensure_started() call on the MCP memory-search path, not bin/sf1.ts's startLocalIndex() helper, which is gated on SF1_PROFILE_APPLIED === 'daily' and never fires for a dev-profile launch. Consequence: sf1-dev doctor never exercises that spawn path, so a clean doctor run is not evidence the index stays down.",
+      "predicate": "finding is",
+      "confidence": 0.85
+    },
+    {
+      "subject": "sf1-engine orphaned local_index.py --serve processes outlive SF1_LOCAL_INDEX_IDLE_S",
+      "value": "Two local_index.py --serve processes (one per embedding model with a live server.lock) were still running and polling a dead store well past the 3600s SF1_LOCAL_INDEX_IDLE_S default -- confirmed over 128 minutes of uptime across two measurement rounds. They do not reliably self-exit; start_new_session=True reparents them away from any supervising unit, so a manual kill is needed after toggling the spawn gate off.",
+      "predicate": "finding is",
+      "confidence": 0.85
+    },
+    {
+      "subject": "home-manager module deletion decided by one override call-site grep",
+      "value": "A home-manager module that exists only to declare systemd units can be deleted outright rather than trimmed to zero units once a single grep confirms its package .override wiring has exactly one consumer. In this case, pkgs.sf1-engine-python.override { inherit (cfg) checkout; } fed only the removed store unit's ExecStart, while the surviving consumer (packages/sf1-dev.nix's SF1_ENGINE_PY) resolved the same package through the overlay's plain callPackage with no override -- so deleting the module could not affect it.",
+      "predicate": "finding is",
+      "confidence": 0.8
+    },
+    {
+      "subject": "ps -eo args grep transient false-positive in this harness",
+      "value": "ps -eo args | grep -c '[l]ocal_index.py' twice transiently returned 2 even though no such process existed, confirmed immediately by ps aux | grep -i local_index.py returning nothing and by an identical repeat command returning 0. Root cause not pinned down; treat a single grep-based process count as corroborating evidence only, not sole proof, when checking for a killed/respawned process in this environment.",
+      "predicate": "finding is",
+      "confidence": 0.6
+    }
+  ],
+  "next_steps": "Run /orchestrate 151 or let the current cycle's postflight transition the task to [COMPLETED]. User may run the recorded cleanup commands (specs/151_sf1_local_store_missing_changes_endpoint/summaries/02_drop-local-store-and-index-summary.md, Follow-ups section) when ready, and is encouraged to perform the one unperformed confirmation: an interactive sf1-dev TUI launch exercising an MCP memory-search call."
 }
