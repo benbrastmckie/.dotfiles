@@ -1,0 +1,20 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/151_sf1_local_store_missing_changes_endpoint/reports/02_two-switches-live-state-verification.md",
+      "summary": "Re-validates the dispatch's carried figures against live state: confirms the SF1_LOCAL_STORE_URL=off switch is already live (home-manager generation 300), confirms the two-switches mechanism and adds a sharper spawn trigger (sapience_pick.py's direct ensure_started() call), confirms the two live local_index.py processes and the 4 self-referential KOs, and surfaces docs/sf1-dev-memory.md and home.nix's enable stanza as removal-adjacent files the dispatch's 5-step list does not name. Baseline nix flake check passes."
+    }
+  ],
+  "next_steps": "Run /orchestrate 151 --plan to create an implementation plan covering: adding SF1_LOCAL_INDEX=off to packages/sf1-dev.nix, re-switching home-manager, killing the two live local_index.py processes in the correct order, deciding modules/home/services/sf1-local-memory.nix's post-removal shape and the matching home.nix enable-stanza edit, and updating docs/sf1-dev-memory.md.",
+  "dispatch_seq": 1,
+  "metadata": {
+    "session_id": "sess_1796526355_9cb34d_151",
+    "agent_type": "nix-research-agent",
+    "duration_seconds": 1655,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "nix-research-agent"],
+    "findings_count": 7
+  }
+}

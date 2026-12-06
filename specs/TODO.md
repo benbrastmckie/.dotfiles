@@ -37,7 +37,7 @@ next_project_number: 152
 43 [RESEARCHED] — install\_forgejo\_self\_hosted\_git
 46 [RESEARCHED] — Investigate and fix Gmail OAuth2 token expiry - tokens keep...
 131 [NOT STARTED] — Install claude-refresh timer via home-manager and make mako...
-151 [NOT STARTED] — Drop the sf1-local-store service and run sf1-dev with no...
+151 [RESEARCHED] — Drop the sf1-local-store service and run sf1-dev with no...
 
 ### Desktop
 
@@ -61,11 +61,11 @@ next_project_number: 152
 ## Tasks
 
 ### 151. Sf1 local store missing changes endpoint
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: nix
 - **Topic**: services
 - **Dependencies**: None
-- **Research**: [151_sf1_local_store_missing_changes_endpoint/reports/01_seed-local-store-findings.md]
+- **Research**: [151_sf1_local_store_missing_changes_endpoint/reports/02_two-switches-live-state-verification.md]
 
 **Description**: Drop the sf1-local-store service and run sf1-dev with no local KO store and no local index, so startup stops reporting MEMORY DEGRADED and roughly 900 MB of resident processes and their per-minute polling go away. The decision is made and recorded in the seed report: keep-and-upgrade is rejected (the engram 6.7.6 wheel is not obtainable on this host, and the vendored 5.6.0 engine has no /v1/changes route, which the SF-1 index builds from). With SF1_LOCAL_STORE_URL=off the health classifier returns ok ("SF-1 store only") and `sf1-dev doctor` shows `local KO store: off` and `embedder + index: not used`; this was run read-only and is a supported configuration, not a workaround.
 

@@ -4,13 +4,13 @@
     {
       "project_number": 151,
       "project_name": "sf1_local_store_missing_changes_endpoint",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "nix",
       "description": "Drop the sf1-local-store service and run sf1-dev with no local KO store and no local index, so startup stops reporting MEMORY DEGRADED and roughly 900 MB of resident processes and their per-minute polling go away. The decision is made and recorded in the seed report: keep-and-upgrade is rejected (the engram 6.7.6 wheel is not obtainable on this host, and the vendored 5.6.0 engine has no /v1/changes route, which the SF-1 index builds from). With SF1_LOCAL_STORE_URL=off the health classifier returns ok (\"SF-1 store only\") and `sf1-dev doctor` shows `local KO store: off` and `embedder + index: not used`; this was run read-only and is a supported configuration, not a workaround.\n\nTWO SWITCHES, NOT ONE. SF1_LOCAL_STORE_URL=off does NOT stop the index. The index server's spawn gate is `disabled()` in sf1-v2/sapience-mcp/local_index.py (around line 94), which reads ONLY SF1_LOCAL_INDEX and never consults the store URL, and sf1-v2/bin/sf1.ts defaults SF1_LOCAL_INDEX to \"on\" at two sites (around lines 531 and 862). packages/sf1-dev.nix must therefore default SF1_LOCAL_INDEX to off as well; otherwise removing the units leaves the index servers spawning on every launch and polling an endpoint nothing answers.\n\nMEASURED 2026-12-05, AND IT RELOCATES THE SYMPTOM: the per-minute 404 in the journal comes from the INDEX SERVERS, not from anything the store unit does on its own. Each ~/.sapience/sf1/local-index/<model>/index.log carries one `refresh failed: LocalStoreError: local store HTTP 404 on /changes` per minute per server. Removing the store unit alone would leave that polling running against a dead endpoint.\n\nTHE RUNNING PROCESSES, MEASURED: one index server PER EMBEDDING MODEL, not a double-spawn -- each runs with its own cwd under ~/.sapience/sf1/local-index/<model> and holds its own server.lock, so the count follows the number of models configured, and modules/home/services/sf1-local-memory.nix provisions three. Two were live at 212 MB and 180 MB resident beside the store's 520-700 MB (it varies), serving 4 KOs with no index ever built. They do NOT reliably exit on their own: both were still polling 95 minutes after the session that spawned them, past the 3600 s SF1_LOCAL_INDEX_IDLE_S default, and start_new_session=True reparents them away so no unit supervises them. Expect to kill them once by hand.\n\nSTATE ON DISK: step (1) below is already committed -- the sf1-dev wrapper exports SF1_LOCAL_STORE_URL=off, and also SF1_BRIEF=off, a separate quiet-start choice this task now carries because it lives in the same file -- but it is NOT live: no switch has run, and the profile wrapper still carries no SF1_LOCAL_STORE_URL. The doctor re-run in step (1) has not yet happened against a built artifact.\n\nSteps, in order: (1) in packages/sf1-dev.nix, export SF1_LOCAL_STORE_URL and SF1_LOCAL_INDEX both defaulting to off (an explicit value wins), rebuild, and re-run `sf1-dev doctor`; (2) inspect the 4 KOs in the service's store and keep or export any that matter; (3) kill the running `local_index.py --serve` processes once, then launch sf1-dev for real and confirm none respawns; (4) remove the sf1-local-store and sf1-embed-models units and the embed-venv file from modules/home/services/sf1-local-memory.nix, keeping packages/sf1-engine-python.nix, which SF1_ENGINE_PY still needs; (5) remove the leftover ~/.sapience/sf1/local-index, embed-venv and embed-models directories only after the user agrees.\n\nVerification: after `home-manager switch --flake .#benjamin` the journal shows no sf1-local-store unit and no per-minute 404, no `local_index.py --serve` process survives a real sf1-dev launch, a real launch prints no degraded line, and `nix flake check` passes. Cost accepted: typed-decision write-back to the local store stops and there is no semantic index (search is already keyword-only). Not verified yet: an interactive TUI launch with both switches off. Engine guard, doctor, startup banner and footer work belong to the sf1-engine repository and are out of scope here; the route gap that caused this is tracked there as the engram route-contract task, which also owns the test that would have caught it. Seed findings: specs/151_sf1_local_store_missing_changes_endpoint/reports/01_seed-local-store-findings.md.\n",
       "topic": "services",
       "dependencies": [],
       "created": "2026-12-06T01:27:16Z",
-      "last_updated": "2026-12-06T02:54:28Z",
+      "last_updated": "2026-12-06T03:21:05Z",
       "audit_verdict": {
         "proposal": {
           "id": "sf1_local_store_missing_changes_endpoint",
@@ -32,14 +32,15 @@
         "packages/sf1-dev.nix",
         "modules/home/services/sf1-local-memory.nix"
       ],
-      "next_artifact_number": 2,
+      "next_artifact_number": 3,
       "artifacts": [
         {
-          "path": "specs/151_sf1_local_store_missing_changes_endpoint/reports/01_seed-local-store-findings.md",
+          "path": "specs/151_sf1_local_store_missing_changes_endpoint/reports/02_two-switches-live-state-verification.md",
           "type": "report",
-          "summary": "Seed report: the local store answers but cannot serve the index (no /v1/changes in engram 5.6.0); with SF1_LOCAL_STORE_URL=off the health check and doctor read ok. Decides drop over keep-and-upgrade and lists the steps and unverified items."
+          "summary": "Re-validates the dispatch's carried figures against live state: confirms the SF1_LOCAL_STORE_URL=off switch is already live (home-manager generation 300), confirms the two-switches mechanism and adds a sharper spawn trigger (sapience_pick.py's direct ensure_started() call), confirms the two live local_index.py processes and the 4 self-referential KOs, and surfaces docs/sf1-dev-memory.md and home.nix's enable stanza as removal-adjacent files the dispatch's 5-step list does not name. Baseline nix flake check passes."
         }
-      ]
+      ],
+      "session_id": "sess_1796526355_9cb34d"
     },
     {
       "project_number": 150,
