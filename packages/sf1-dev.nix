@@ -18,8 +18,16 @@
 #   SF1_DEV_CHECKOUT   the sf1-engine checkout   (default ~/Projects/Sapience/sf1-engine)
 #   SF1_DEV_KEY_FILE   the Anthropic key file    (default /run/secrets/anthropic_api_key)
 #   SF1_TASK_WORKFLOW, SF1_WORK_TO_CC, SF1_SHADOW, SF1_PICKER, SF1_ENGINE_PY,
-#   SF1_LOCAL_STORE_URL, SF1_LOCAL_INDEX, SF1_BRIEF
+#   SF1_LOCAL_STORE_URL, SF1_LOCAL_INDEX, SF1_BRIEF, SF1_ROOM, SF1_ROOM_ME, SF1_ROOM_NO_NOTIFY
 #     an explicit value wins
+#
+# SF1_ROOM defaults to on here, which makes sf1-v2/bin/sf1.ts's roomScript() add the launcher's
+# opt-in `room` bridge server (room_read, and a two-step confirm-code room_post) to the agent's
+# tool set. SF1_ROOM_ME defaults to benjamin, which is what makes that bridge's agent-facing text
+# say Benjamin rather than the engine's own `oliver` default; SF1_ROOM_NAME is deliberately left
+# unset, since the client derives the display name from SF1_ROOM_ME when it is unset.
+# SF1_ROOM_NO_NOTIFY defaults to 1 because the client's notification path targets macOS.
+# SF1_ROOM=off turns the room tools back off.
 #
 # SF1_LOCAL_STORE_URL defaults to off: the vendored engram 5.6.0 has no /v1/changes route, which
 # the SF-1 index builds from, so a local KO store here can answer but never be indexed, and the
@@ -86,6 +94,9 @@ writeShellApplication {
     export SF1_LOCAL_STORE_URL="''${SF1_LOCAL_STORE_URL:-off}"
     export SF1_LOCAL_INDEX="''${SF1_LOCAL_INDEX:-off}"
     export SF1_BRIEF="''${SF1_BRIEF:-off}"
+    export SF1_ROOM="''${SF1_ROOM:-on}"
+    export SF1_ROOM_ME="''${SF1_ROOM_ME:-benjamin}"
+    export SF1_ROOM_NO_NOTIFY="''${SF1_ROOM_NO_NOTIFY:-1}"
     export SF1_ENGINE_PY="''${SF1_ENGINE_PY:-${sf1-engine-python}/bin/python}"
 
     exec bash "$launcher" "$@"
