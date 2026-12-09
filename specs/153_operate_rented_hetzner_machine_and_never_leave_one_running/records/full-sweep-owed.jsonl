@@ -1,2 +1,4 @@
 {"path":"docs/hetzner.md","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-09T19:43:49Z","discharged_ts":null}
 {"path":"docs/how-to-add-service.md","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-09T19:43:49Z","discharged_ts":null}
+{"path":"modules/home/services/hetzner-watchdog.nix","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-09T19:47:59Z","discharged_ts":null}
+{"path":"modules/home/default.nix","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-09T19:47:59Z","discharged_ts":null}
