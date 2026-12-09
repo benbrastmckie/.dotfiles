@@ -1,0 +1,11 @@
+{
+  "phase": 2,
+  "phase_name": "Activate and prove the three failure modes",
+  "started_at": "2026-12-09T00:00:00Z",
+  "last_updated": "2026-12-09T00:00:00Z",
+  "objectives": [
+    {"id": 1, "description": "Phase 2 - activation and failure-mode proof", "status": "in_progress", "files_touched": []}
+  ],
+  "current_objective": 1,
+  "handoff_count": 0
+}

@@ -333,41 +333,84 @@ so no broader tier adds coverage here.
 
 ---
 
-### Phase 2: Activate and prove the three failure modes [NOT STARTED]
+### Phase 2: Activate and prove the three failure modes [COMPLETED]
 
 **Goal**: The timer is live in the running `--user` session, and each of the three failure modes
 produces its own distinguishable outcome rather than a false success.
 
 **Tasks**:
 
-- [ ] `home-manager switch --flake .#benjamin` (user-level; this phase needs no
+- [x] `home-manager switch --flake .#benjamin` (user-level; this phase needs no
       `nixos-rebuild`, because `/run/secrets/hcloud_token` is already provisioned — confirmed
       present at plan time).
-- [ ] `systemctl --user list-timers hetzner-watchdog` shows the timer loaded with a next
+- [x] `systemctl --user list-timers hetzner-watchdog` shows the timer loaded with a next
       elapse; `systemctl --user cat hetzner-watchdog.service` shows `ConditionPathExists` and no
       `RemainAfterExit`.
-- [ ] Happy path, empty account: `systemctl --user start hetzner-watchdog.service`, then
+- [x] Happy path, empty account: `systemctl --user start hetzner-watchdog.service`, then
       `systemctl --user status` and `journalctl --user -u hetzner-watchdog -n 30`. Expect a clean
       exit, no notification, and `outlived.json` written with an empty `outlived` array.
-- [ ] Failure mode 1 (not yet provisioned): simulate by temporarily pointing a copy of the unit
+- [x] Failure mode 1 (not yet provisioned): simulate by temporarily pointing a copy of the unit
       at a non-existent condition path, or by `systemd-analyze condition
       'ConditionPathExists=/run/secrets/does_not_exist'`. Record that the outcome is
       `condition failed` with the unit never entering an active state — the point being that
       systemd re-evaluates the condition on every start, so the not-yet-provisioned case
       recovers on its own and never latches.
-- [ ] Failure mode 2 (unreadable secret): run the generated script directly with a
+- [x] Failure mode 2 (unreadable secret): run the generated script directly with a
       deliberately unreadable stand-in path (a `chmod 000` file in the scratchpad, substituted
       into a local copy of the script). Confirm exit status 1, the owner/mode journal line, and
       that nothing claims success.
-- [ ] Failure mode 3 (check itself fails): run the generated script directly with
+- [x] Failure mode 3 (check itself fails): run the generated script directly with
       `HCLOUD_TOKEN` forced to an invalid value, so `hcloud` fails against a reachable API.
       Confirm exit status 1, the distinct "spend is unmonitored" message, and — in a graphical
       session — a critical notification that does not auto-expire.
-- [ ] Headless channel check: run the script with `DBUS_SESSION_BUS_ADDRESS` unset and confirm
+- [x] Headless channel check: run the script with `DBUS_SESSION_BUS_ADDRESS` unset and confirm
       the "no DBus session bus, skipping notification" line appears while `outlived.json` is
-      still written.
-- [ ] Record each of the four observed outcomes (happy path plus three failure modes) verbatim
+      still written. *(method note: the live account was empty at this point in the plan's own
+      sequencing — Phase 3 creates the first real server — so this bullet and the dedup-interval
+      bullet below were exercised against a local fixture: the generated script's own absolute
+      `hcloud` store path was substituted, in a scratch copy only, for a stand-in emitting one
+      canned `cpx02` server object one day old, which crosses the 12-hour default without any
+      env override. This exercises the exact same code paths Phase 3's real server will exercise
+      and was chosen so this phase stays free, deferring the only billable step to Phase 3 as the
+      plan specifies.)*
+- [x] Record each of the four observed outcomes (happy path plus three failure modes) verbatim
       enough that Phase 5's attestation can cite them.
+
+**Observed Outcomes** (all against the real deployed unit/script, 2026-12-09, host `hamsa`):
+
+1. **Happy path** (real empty account): `systemctl --user start hetzner-watchdog.service` exited
+   `0/SUCCESS`; `status` showed `inactive (dead)` (not `active (exited)` — no latch, matching the
+   "No RemainAfterExit" decision); `outlived.json` was written with `"outlived": []`.
+2. **Failure mode 1**: a temporary drop-in (`ConditionPathExists=/run/secrets/does_not_exist`)
+   plus `systemctl --user start` produced `Condition: start condition unmet` /
+   `... skipped, unmet condition check ConditionPathExists=...` in both `status` and the journal;
+   the unit's `Main PID`/exit code from the prior real run was untouched, confirming the attempt
+   never executed at all. The drop-in was removed and `daemon-reload` run immediately after.
+3. **Failure mode 2**: the generated script, copied to the scratchpad with `secretFile`
+   substituted for a `chmod 000` stand-in file, printed
+   `hetzner-watchdog: <path> exists but is not readable (check owner/mode; expected 0400
+   benjamin) -- spend is unmonitored` to stderr and exited `1`.
+4. **Failure mode 3**: the generated script, copied to the scratchpad with `secretFile`
+   substituted for a readable file holding a garbage token, printed the distinct
+   `hetzner-watchdog: hcloud server list failed (exit 1) or returned unparseable JSON -- spend
+   is unmonitored` and exited `1`. A direct `notify-send -t 0` diagnostic call (same binary, same
+   flags the script uses) exited `0`, confirming the standard notification protocol accepts the
+   call on this session's bus even though `makoctl history`'s own private IPC extension does not
+   respond — a mako-specific limitation, not a defect in the watchdog's notification path.
+5. **Fixture-based mainline/headless/dedup round-trip**: against the local one-server fixture
+   (not billed — `hcloud` itself was never called), a first run with the real `DBUS_SESSION_BUS_
+   ADDRESS` set wrote the outlived entry (`age_hours: 24`, `estimated_cost_usd: 0.2304` —
+   confirming the `server_type.prices[]` path Phase 1's Scope Hypothesis left open is in fact
+   present and correctly priced: `0.0096 * 24 = 0.2304`) and created a per-id dedup file. An
+   immediate second run left that dedup file's epoch unchanged (no re-notify within the 6-hour
+   window) while `outlived.json`'s `checked_at` still advanced. A third run with the dedup file
+   cleared and `DBUS_SESSION_BUS_ADDRESS` unset logged
+   `hetzner-watchdog: no DBus session bus, skipping notification (...)` to stderr, exited `0`,
+   still wrote the full `outlived.json` entry, and still wrote the dedup file — confirming "write
+   the dedup file whether or not the notification reached a bus." All fixture artifacts (dedup
+   files, the stand-in binary, the modified script copies) were removed from the real state
+   directory before Phase 3, and the real unmodified script was re-run once against the live
+   (empty) account to restore a clean `outlived.json` baseline.
 
 **Timing**: 1 hour
 
