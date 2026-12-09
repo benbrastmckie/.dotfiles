@@ -13,10 +13,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-06T19:44:06Z -- session sess_1796584644_6f2254
+Recorded 2026-12-09T19:53:42Z -- session sess_1796842675_cb67ee
 
 ```
-152 completed       Package an sf1-room command and turn on room tools in sf1-dev
+153 completed       Operate a rented cloud machine from this configuration, and never leave one r...
 ```
 
 ### Dispatch order
@@ -28,7 +28,7 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 15, 19, 23, 41, 42, 43, 46, 67, 68, 77, 124, 125, 126, 131, 133, 148
+1. 15, 19, 23, 41, 42, 43, 46, 67, 68, 77, 124, 125, 126, 131, 133, 148, 154
 2. 117, 120
 3. 78
 
@@ -102,4 +102,5 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 68 ready            fix_broken_zfs_kernel_installer_builds
 126 ready           nix_fmt_whole_tree_formatter_drift
 133 ready           restructure_nix_configuration_layout
+154 ready           The rented solving machine as a host in this flake, at this machine's own nix...
 ```
