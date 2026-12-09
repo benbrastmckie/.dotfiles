@@ -1,18 +1,18 @@
 ---
-next_project_number: 153
+next_project_number: 155
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-06. Generated from state.json dependency graph.*
+*Updated 2026-12-09. Generated from state.json dependency graph.*
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148 | -- | nixos-config, nix-infrastructure, services, ... |
-| 2 | 117,120 | 77,124 | nixos-config, desktop |
+| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148,153 | -- | nixos-config, nix-infrastructure, services, ... |
+| 2 | 117,120,154 | 77,124,153 | nixos-config, nix-infrastructure, desktop |
 | 3 | 78 | 120 | desktop |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -29,6 +29,8 @@ next_project_number: 153
 
 67 [NOT STARTED] — Migrate R environment back to stable nixpkgs once nixos-26.05...
 68 [NOT STARTED] — The iso and usb-installer nixosConfigurations fail to build...
+153 [NOT STARTED] — Operate a rented cloud machine from this configuration, and...
+  └─ 154 [NOT STARTED] — The rented solving machine as a host in this flake, at this...
 
 ### Services
 
@@ -58,6 +60,26 @@ next_project_number: 153
 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
 
 ## Tasks
+
+### 154. The rented solving machine as a host in this flake, at this machine's own nixpkgs pin
+- **Status**: [NOT STARTED]
+- **Task Type**: nix
+- **Topic**: nix-infrastructure
+- **Dependencies**: Task 153
+
+**Description**: Define the rented solving machine declaratively, as a host of this flake, so that its environment is reviewable and reproducible rather than a snapshot nobody can describe. GROUND (measured 2026-12-08 on this machine): elan's own Lean binary and a Lake-built native library BOTH resolve their libc to `/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103`, and the elan toolchain runs here at all only because `programs.nix-ld` is enabled at `modules/system/nix.nix` line 38. A machine built on another distribution therefore produces native objects referencing a libc path that does not exist here, while a NixOS machine at the same nixpkgs pin produces the identical store path. `flake.nix` line 21 already records that the `lean4` input floats on upstream's default branch and is NOT the toolchain: elan owns the toolchain (six are installed) and Lake owns the build cache, which it separates per toolchain version. `lib/mkHost.nix` takes a hostname plus `extraModules`, and the `usb-installer` entry already builds an image from this flake, so a further host is a known operation rather than a new one. nixpkgs carries `nixos-anywhere` 1.13.0 and `hcloud-upload-image` 1.5.0. WORK: (1) A host for the rented machine, built through the existing factory rather than beside it, carrying `programs.nix-ld` so that an elan toolchain runs there as it does here, and carrying elan itself -- never a Nix-provided Lean, which would key Lake's cache to a different toolchain and miss every module. (2) Choose the route onto the provider, an SSH install or an uploaded image, and record why the other was not taken. (3) The pin: state exactly what must match for the store paths to match, and what happens when this machine's pin moves ahead of the rented machine's. (4) VERIFY THE PRIZE RATHER THAN ASSUME IT. That a machine at the same pin reproduces the libc path above is reasoning, not a measurement. Build one native object on the rented machine, resolve its libc path, and record both paths side by side. If they differ, say so and say what it costs. LEFT OUT: the offload transport and its scripts, which belong to the agent system's own source store; the account, the credential and the stray-machine guard, which are settled separately; and any widening of what the transport carries, which is a decision to take deliberately after the comparison in (4) and is not a consequence of this host existing. ORDER: nothing here depends mechanically on work in another repository, but building this host before a control has been shown to round-trip buys nothing, so expect to do it second. DONE WHEN: the host evaluates under `nix flake check`; a machine built from it runs the toolchain its target repository declares, under elan; one real module builds on it; the libc comparison of (4) is recorded with both paths quoted; and the pin-drift behaviour is written down
+
+---
+
+### 153. Operate a rented cloud machine from this configuration, and never leave one running
+- **Status**: [NOT STARTED]
+- **Task Type**: nix
+- **Topic**: nix-infrastructure
+- **Dependencies**: None
+
+**Description**: Put the provider's CLI, its credential and a guard against forgetting a rented machine into this configuration, so that renting one is an ordinary, safe operation. GROUND (measured 2026-12-08): nixpkgs carries `hcloud` 1.70.0. `sops-nix` is already a flake input and is wired through `lib/mkHost.nix`, so an age-encrypted secret needs no new machinery. `docs/how-to-add-package.md`'s decision tree puts a personal development CLI in `home.packages` under `modules/home/packages/`, and `modules/system/packages.nix` line 127 already carries `elan` as the comparable case. The provider's API token is project-scoped and read-or-write, and once its dialog closes it cannot be read again. The provider bills hourly postpaid and its own page states that deleting a server before the end of the billing month bills only the hourly rate; the pages read say NOTHING about a powered-off server, so the operating rule is delete-and-snapshot and never power-off. A forgotten 32-vCPU, 128 GB instance at EUR 0.7267 an hour is about EUR 17 a day, which is the failure this task exists to prevent. The sops layout is settled: `secrets/secrets.yaml` is the single encrypted file under one age key in `.sops.yaml`, `modules/system/secrets.nix` holds the file-scoped settings, and its own header records the convention that a per-service module declares only its own `sops.secrets.*` entries. `modules/home/services/` already carries fourteen modules, among them `claude-session-reaper.nix`, `screen-blank-watchdog.nix` and `cache-cleanup.nix`, which are the timer and watchdog patterns to follow. WORK: (1) `hcloud` into `home.packages` in the fitting category file. (2) The API token as a sops secret, reaching a shell the way the existing secrets do, and never present in any tracked file or shell profile. (3) A user-level timer that lists the account's servers and reports, loudly, any that has outlived its run -- built on the same pattern as the existing monitoring services. It must still work when whatever created the server has already crashed, which is the reason it lives here and not in the repository whose scripts create them. Decide and state what outlived means (a label carrying a run identifier or a creation time, a maximum age, or both) and what the timer does: it REPORTS, and does not delete, unless the design argues otherwise and records why. (4) Write the delete-not-power-off rule where an operator will meet it. LEFT OUT: the rented machine's own system configuration, which is settled separately; the offload transport and its scripts, which belong to the agent system's own source store; and the question of which provider, which is settled. DONE WHEN: `hcloud` is on PATH after a rebuild; the token reaches a shell without appearing in any tracked file; the timer is shown reporting a deliberately created server and then reporting nothing once it is deleted, or, where no account exists yet, shown against a recorded fixture of the CLI's output with the live check named as the one remaining step; and the delete-not-power-off rule is written down
+
+---
 
 ### 152. Package an sf1-room command and turn on room tools in sf1-dev
 - **Status**: [COMPLETED]

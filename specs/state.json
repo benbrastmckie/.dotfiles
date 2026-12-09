@@ -1,5 +1,5 @@
 {
-  "next_project_number": 153,
+  "next_project_number": 155,
   "active_projects": [
     {
       "project_number": 148,
@@ -521,6 +521,169 @@
         "packages/sf1-room.nix"
       ],
       "completion_summary": "Packaged sf1-room and defaulted sf1-dev's room tools on across 5 files; activated sudo-free via home-manager switch and verified live (status/read/tools-list all match plan-time measurements); removed the interim wrapper; nix flake check green."
+    },
+    {
+      "project_name": "operate_rented_hetzner_machine_and_never_leave_one_running",
+      "title": "Operate a rented cloud machine from this configuration, and never leave one running",
+      "status": "not_started",
+      "task_type": "nix",
+      "topic": "nix-infrastructure",
+      "description": "Put the provider's CLI, its credential and a guard against forgetting a rented machine into this configuration, so that renting one is an ordinary, safe operation. GROUND (measured 2026-12-08): nixpkgs carries `hcloud` 1.70.0. `sops-nix` is already a flake input and is wired through `lib/mkHost.nix`, so an age-encrypted secret needs no new machinery. `docs/how-to-add-package.md`'s decision tree puts a personal development CLI in `home.packages` under `modules/home/packages/`, and `modules/system/packages.nix` line 127 already carries `elan` as the comparable case. The provider's API token is project-scoped and read-or-write, and once its dialog closes it cannot be read again. The provider bills hourly postpaid and its own page states that deleting a server before the end of the billing month bills only the hourly rate; the pages read say NOTHING about a powered-off server, so the operating rule is delete-and-snapshot and never power-off. A forgotten 32-vCPU, 128 GB instance at EUR 0.7267 an hour is about EUR 17 a day, which is the failure this task exists to prevent. The sops layout is settled: `secrets/secrets.yaml` is the single encrypted file under one age key in `.sops.yaml`, `modules/system/secrets.nix` holds the file-scoped settings, and its own header records the convention that a per-service module declares only its own `sops.secrets.*` entries. `modules/home/services/` already carries fourteen modules, among them `claude-session-reaper.nix`, `screen-blank-watchdog.nix` and `cache-cleanup.nix`, which are the timer and watchdog patterns to follow. WORK: (1) `hcloud` into `home.packages` in the fitting category file. (2) The API token as a sops secret, reaching a shell the way the existing secrets do, and never present in any tracked file or shell profile. (3) A user-level timer that lists the account's servers and reports, loudly, any that has outlived its run -- built on the same pattern as the existing monitoring services. It must still work when whatever created the server has already crashed, which is the reason it lives here and not in the repository whose scripts create them. Decide and state what outlived means (a label carrying a run identifier or a creation time, a maximum age, or both) and what the timer does: it REPORTS, and does not delete, unless the design argues otherwise and records why. (4) Write the delete-not-power-off rule where an operator will meet it. LEFT OUT: the rented machine's own system configuration, which is settled separately; the offload transport and its scripts, which belong to the agent system's own source store; and the question of which provider, which is settled. DONE WHEN: `hcloud` is on PATH after a rebuild; the token reaches a shell without appearing in any tracked file; the timer is shown reporting a deliberately created server and then reporting nothing once it is deleted, or, where no account exists yet, shown against a recorded fixture of the CLI's output with the live check named as the one remaining step; and the delete-not-power-off rule is written down",
+      "dependencies": [],
+      "file_scope": [
+        "modules/home/packages/dev-tools.nix",
+        "modules/home/services/hetzner-stray-server.nix",
+        "secrets/secrets.yaml",
+        "docs/hetzner.md"
+      ],
+      "created": "2026-12-09T06:24:36Z",
+      "last_updated": "2026-12-09T06:24:36Z",
+      "session_id": "sess_1796797476_2bb973",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "project_number": 153,
+      "audit_verdict": {
+        "proposal": {
+          "id": "operate_rented_hetzner_machine_and_never_leave_one_running",
+          "project_number": null,
+          "title": "Operate a rented cloud machine from this configuration, and never leave one running"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 18,
+          "overlaps-open": 3,
+          "scope-blind": 116,
+          "superset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 125,
+            "project_name": "claude_session_scope_containment_and_reaper",
+            "shared_paths": [
+              "modules/home/services/claude-session-reaper.nix"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.03841593983017562
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 120,
+            "project_name": "niri_ac_battery_conditional_idle_suspend",
+            "shared_paths": [
+              "docs/no-sleep-agents.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.03630238221594237
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 117,
+            "project_name": "laptop_lid_close_no_sleep_headless",
+            "shared_paths": [
+              "docs/configuration.md",
+              "docs/gnome-settings.md",
+              "docs/niri.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.009925255687269562
+          },
+          {
+            "verdict": "superset-of-open",
+            "project_number": 78,
+            "project_name": "niri_documentation_rewrite",
+            "shared_paths": [
+              "docs/niri.md"
+            ],
+            "mechanical_class": "superset",
+            "semantic_score": 0.0294931625082463
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 116
+      }
+    },
+    {
+      "project_name": "rented_solving_machine_as_a_flake_host",
+      "title": "The rented solving machine as a host in this flake, at this machine's own nixpkgs pin",
+      "status": "not_started",
+      "task_type": "nix",
+      "topic": "nix-infrastructure",
+      "description": "Define the rented solving machine declaratively, as a host of this flake, so that its environment is reviewable and reproducible rather than a snapshot nobody can describe. GROUND (measured 2026-12-08 on this machine): elan's own Lean binary and a Lake-built native library BOTH resolve their libc to `/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103`, and the elan toolchain runs here at all only because `programs.nix-ld` is enabled at `modules/system/nix.nix` line 38. A machine built on another distribution therefore produces native objects referencing a libc path that does not exist here, while a NixOS machine at the same nixpkgs pin produces the identical store path. `flake.nix` line 21 already records that the `lean4` input floats on upstream's default branch and is NOT the toolchain: elan owns the toolchain (six are installed) and Lake owns the build cache, which it separates per toolchain version. `lib/mkHost.nix` takes a hostname plus `extraModules`, and the `usb-installer` entry already builds an image from this flake, so a further host is a known operation rather than a new one. nixpkgs carries `nixos-anywhere` 1.13.0 and `hcloud-upload-image` 1.5.0. WORK: (1) A host for the rented machine, built through the existing factory rather than beside it, carrying `programs.nix-ld` so that an elan toolchain runs there as it does here, and carrying elan itself -- never a Nix-provided Lean, which would key Lake's cache to a different toolchain and miss every module. (2) Choose the route onto the provider, an SSH install or an uploaded image, and record why the other was not taken. (3) The pin: state exactly what must match for the store paths to match, and what happens when this machine's pin moves ahead of the rented machine's. (4) VERIFY THE PRIZE RATHER THAN ASSUME IT. That a machine at the same pin reproduces the libc path above is reasoning, not a measurement. Build one native object on the rented machine, resolve its libc path, and record both paths side by side. If they differ, say so and say what it costs. LEFT OUT: the offload transport and its scripts, which belong to the agent system's own source store; the account, the credential and the stray-machine guard, which are settled separately; and any widening of what the transport carries, which is a decision to take deliberately after the comparison in (4) and is not a consequence of this host existing. ORDER: nothing here depends mechanically on work in another repository, but building this host before a control has been shown to round-trip buys nothing, so expect to do it second. DONE WHEN: the host evaluates under `nix flake check`; a machine built from it runs the toolchain its target repository declares, under elan; one real module builds on it; the libc comparison of (4) is recorded with both paths quoted; and the pin-drift behaviour is written down",
+      "dependencies": [
+        153
+      ],
+      "file_scope": [
+        "flake.nix",
+        "hosts/solve-box/default.nix",
+        "docs/hetzner.md"
+      ],
+      "created": "2026-12-09T06:24:36Z",
+      "last_updated": "2026-12-09T06:24:36Z",
+      "session_id": "sess_1796797476_2bb973",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "dependency_rationale": {
+        "153": {
+          "kind": "semantic",
+          "consumes": "the provider CLI and its credential, and the guard against a forgotten machine -- installing a system onto a rented machine needs the first two, and no machine should be rented for longer than a verification run before the third exists"
+        }
+      },
+      "project_number": 154,
+      "audit_verdict": {
+        "proposal": {
+          "id": "rented_solving_machine_as_a_flake_host",
+          "project_number": null,
+          "title": "The rented solving machine as a host in this flake, at this machine's own nixpkgs pin"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 16,
+          "overlaps-open": 2,
+          "scope-blind": 116,
+          "superset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 120,
+            "project_name": "niri_ac_battery_conditional_idle_suspend",
+            "shared_paths": [
+              "docs/no-sleep-agents.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.033443153351848144
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 117,
+            "project_name": "laptop_lid_close_no_sleep_headless",
+            "shared_paths": [
+              "docs/configuration.md",
+              "docs/gnome-settings.md",
+              "docs/niri.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.01236729353675813
+          },
+          {
+            "verdict": "superset-of-open",
+            "project_number": 78,
+            "project_name": "niri_documentation_rewrite",
+            "shared_paths": [
+              "docs/niri.md"
+            ],
+            "mechanical_class": "superset",
+            "semantic_score": 0.018374876784745576
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 116
+      }
     }
   ],
   "repository_health": {
