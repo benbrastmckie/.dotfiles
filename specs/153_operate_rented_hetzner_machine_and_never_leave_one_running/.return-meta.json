@@ -1,0 +1,19 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/153_operate_rented_hetzner_machine_and_never_leave_one_running/reports/01_hetzner-stray-server-watchdog.md",
+      "summary": "Confirms hcloud on PATH and live Hetzner API behavior (USD pricing, no billing/invoices endpoints, live create/delete test of a cpx02 server), decides 'outlived' = age from the server's native created timestamp against a configurable max_age_hours threshold (default 12h, optional non-load-bearing labels.max-age-hours override), confirms report-only (no delete) is correct, identifies sf1-hub-ben-guard-watch as the best local precedent for the notify-send/DBus-gated/dedup reporting shape, adds a third failure mode (the watchdog's own API call failing must surface, not silently report 'all clear'), and recommends a new modules/home/services/hetzner-watchdog.nix module plus a docs/hetzner.md addendum."
+    }
+  ],
+  "next_steps": "Run /orchestrate 153 to create an implementation plan for modules/home/services/hetzner-watchdog.nix",
+  "metadata": {
+    "session_id": "sess_1796842675_cb67ee_153",
+    "agent_type": "nix-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "nix-research-agent"],
+    "findings_count": 7
+  }
+}
