@@ -1,7 +1,7 @@
 # Implementation Plan: Task 153 - Hetzner stray-server watchdog
 
 - **Task**: 153 - Operate a rented Hetzner machine and never leave one running
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/153_operate_rented_hetzner_machine_and_never_leave_one_running/reports/01_hetzner-stray-server-watchdog.md
