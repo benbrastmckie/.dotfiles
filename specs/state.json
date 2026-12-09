@@ -726,12 +726,12 @@
     "sapience"
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796584644_6f2254",
-    "recorded_at": "2026-12-06T19:44:06Z",
+    "session_id": "sess_1796842675_cb67ee",
+    "recorded_at": "2026-12-09T19:53:42Z",
     "tasks": [
       {
-        "number": 152,
-        "title": "Package an sf1-room command and turn on room tools in sf1-dev",
+        "number": 153,
+        "title": "Operate a rented cloud machine from this configuration, and never leave one running",
         "outcome": "completed"
       }
     ]
