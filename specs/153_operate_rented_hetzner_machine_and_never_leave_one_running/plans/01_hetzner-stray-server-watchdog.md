@@ -553,7 +553,7 @@ repository file at all, so no flake or repository-wide gate has anything to obse
 
 ---
 
-### Phase 4: Document the watchdog and correct the superseded figures [NOT STARTED]
+### Phase 4: Document the watchdog and correct the superseded figures [COMPLETED]
 
 **Goal**: `docs/hetzner.md` states what "outlived" means, documents the watchdog as the automated
 replacement for the manual stray-server check, and no longer carries EUR figures in a
@@ -561,7 +561,7 @@ USD-billed account.
 
 **Tasks**:
 
-- [ ] Rewrite `## Stray-Server Check` (currently at `docs/hetzner.md:56`, opening "Until an
+- [x] Rewrite `## Stray-Server Check` (currently at `docs/hetzner.md:56`, opening "Until an
       automated watchdog exists, the check is manual and takes one command") into a section
       documenting the watchdog: the unit and timer names, the 15-minute cadence, the definition
       of "outlived" (age from `created`, 12-hour default), the
@@ -576,7 +576,8 @@ USD-billed account.
   implementation time, locate the section by its heading name rather than by line number; if the
   section is gone entirely, add the watchdog documentation as a new section after
   `## Billing Rule: Delete, Never Power Off` and note the divergence in the phase record.
-- [ ] Replace the superseded EUR figures at `docs/hetzner.md:52-54` ("about EUR 0.73 an hour
+  *(Both were present exactly as recorded; renamed the heading to `## Stray-Server Watchdog`.)*
+- [x] Replace the superseded EUR figures at `docs/hetzner.md:52-54` ("about EUR 0.73 an hour
       (read 2026-12-08)", "roughly EUR 17 a day") with USD figures read from this account's own
       `GET /v1/pricing` at implementation time, stating the currency, the read date, and that
       the account's `vat_rate` is `0.000000`. Re-read the API rather than converting the EUR
@@ -584,17 +585,32 @@ USD-billed account.
   **Correction-target existence**: confirmed present at plan time at those lines. If the figures
   have already been corrected, verify the currency and read date are current and leave them
   alone.
-- [ ] Record the actually deployed `hcloud` version in the "Verify After a Rebuild" section
+  *(Re-read live, 2026-12-09: `currency: "USD"`, `vat_rate: "0.000000"`. `ccx53` (32-vCPU/128GB
+  dedicated-vCPU) at `fsn1`: `$1.0088/hr` gross → `$24.21/day`.)*
+- [x] Record the actually deployed `hcloud` version in the "Verify After a Rebuild" section
       (measured at plan time as `1.64.1-dev`; re-run `hcloud version` after Phase 2's switch and
       record what it then reports). Do not write `1.70.0` — that figure does not match this host.
-- [ ] Update `docs/README.md:46`'s one-line description of `hetzner.md` so it names the
+      *(Re-confirmed post-switch: `hcloud 1.64.1-dev`, unchanged from plan time.)*
+- [x] Update `docs/README.md:46`'s one-line description of `hetzner.md` so it names the
       automated watchdog alongside the credential path and the billing rule.
-- [ ] Optional: add a `systemd.user.services.hetzner-watchdog` row to
+- [x] Optional: add a `systemd.user.services.hetzner-watchdog` row to
       `docs/how-to-add-service.md`'s "User Services (modules/home/)" table. That table is
       already non-exhaustive (verified at plan time: `cache-cleanup`, `mail-sync-timer`,
       `claude-session-reaper`, `zotero-env`, and `screen-blank-watchdog` are all absent from
       it), so skipping this is consistent with existing practice rather than an omission — do it
-      only if it is genuinely free.
+      only if it is genuinely free. *(Done — one row added.)*
+
+**Verification Notes**: `bash .claude/scripts/verify-touched.sh docs/hetzner.md docs/README.md
+docs/how-to-add-service.md --task-dir <this task dir>` ran the real resolved suite set (76
+passed, 4 failed, 10 skipped). All 4 failures (`test-common-lib.sh`,
+`test-lint-postflight-boundary.sh`, `test-return-meta-status-vocabulary.sh`,
+`test-task-lookup-lib.sh`) are agent-system internal harness tests that look for
+`agent-system/extensions/**` source-store files this deploy-consumer repository does not
+contain — unrelated to the content of any of the three touched docs files, and exactly the
+"most of that set has nothing here to check" outcome the plan's own Decisions section
+anticipated for this repository. Read as a scoped discharge over the three named paths, not a
+full-battery pass; the complete gate set remains deferred to the once-per-batch orchestration
+close per this dispatch's Batch Gate Deferral directive.
 
 **Timing**: 45 minutes
 

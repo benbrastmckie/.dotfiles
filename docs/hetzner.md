@@ -25,6 +25,7 @@ only. A fresh shell is required after `sudo nixos-rebuild switch --flake .#<host
 test -r /run/secrets/hcloud_token && echo "secret present"
 printf '%s\n' "${#HCLOUD_TOKEN}"   # expect 64
 hcloud server list                  # authenticates; empty list is a success
+hcloud version                      # deployed build: 1.64.1-dev
 ```
 
 If `HCLOUD_TOKEN` is empty, check `ls -l /run/secrets/hcloud_token` for owner `benjamin` and
@@ -49,13 +50,32 @@ Snapshots are themselves billed, but at a small fraction of a running server. Bi
 and postpaid, and deleting a server mid-month bills only the hours it existed, so a short-lived
 server is cheap — provided it is actually deleted.
 
-The failure this rule exists to prevent is a forgotten large instance. A 32-vCPU / 128 GB
-dedicated-vCPU server listed at about EUR 0.73 an hour (read 2026-12-08) is roughly EUR 17 a
-day, accruing silently whether or not anything is running on it.
+The failure this rule exists to prevent is a forgotten large instance. The account bills in
+**USD**, `vat_rate 0.000000` (read 2026-12-09 from this account's own `GET /v1/pricing`). A
+32-vCPU / 128 GB dedicated-vCPU server (`ccx53`) at `fsn1` is listed at about **USD 1.01 an
+hour**, roughly **USD 24.21 a day**, accruing silently whether or not anything is running on it.
 
-## Stray-Server Check
+## Stray-Server Watchdog
 
-Until an automated watchdog exists, the check is manual and takes one command:
+`systemd.user.services.hetzner-watchdog` and its matching `.timer`
+(`modules/home/services/hetzner-watchdog.nix`) check the account every 15 minutes and report,
+loudly, any server that has **outlived its run** — age from the server's own `created`
+timestamp (an ISO 8601 UTC field every server object carries) at or beyond a threshold,
+**12 hours by default**. The threshold is overridable at runtime, with no rebuild, via
+`HETZNER_WATCHDOG_MAX_AGE_HOURS`; an optional per-server override is read from the label
+`max-age-hours` when present and numeric (not load-bearing today — nothing in this repository
+sets that label).
+
+The watchdog **reports; it never deletes**. A finding is written to
+`~/.local/state/hetzner-watchdog/outlived.json` on every run (an empty `outlived` array is the
+"nothing is running" truth), logged to the journal (`journalctl --user -u hetzner-watchdog`),
+and raised as a critical, non-expiring desktop notification naming the snapshot-and-delete
+remediation to paste. None of its three failure modes (secret not yet provisioned, secret
+present but unreadable, or the check itself failing) can be mistaken for "nothing is running" —
+the first recovers on its own and never enters an active state, and the other two surface as a
+real unit failure plus a critical notification.
+
+This supplements, rather than replaces, a manual spot-check:
 
 ```bash
 hcloud server list
