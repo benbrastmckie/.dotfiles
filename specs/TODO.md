@@ -29,7 +29,7 @@ next_project_number: 155
 
 67 [NOT STARTED] — Migrate R environment back to stable nixpkgs once nixos-26.05...
 68 [NOT STARTED] — The iso and usb-installer nixosConfigurations fail to build...
-153 [PLANNED] — Operate a rented cloud machine from this configuration, and...
+153 [IMPLEMENTING] — Operate a rented cloud machine from this configuration, and...
   └─ 154 [NOT STARTED] — The rented solving machine as a host in this flake, at this...
 
 ### Services
@@ -72,7 +72,7 @@ next_project_number: 155
 ---
 
 ### 153. Operate a rented cloud machine from this configuration, and never leave one running
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: nix
 - **Topic**: nix-infrastructure
 - **Dependencies**: None

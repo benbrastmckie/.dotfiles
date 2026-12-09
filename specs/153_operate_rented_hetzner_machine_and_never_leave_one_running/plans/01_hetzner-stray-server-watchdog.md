@@ -1,7 +1,7 @@
 # Implementation Plan: Task 153 - Hetzner stray-server watchdog
 
 - **Task**: 153 - Operate a rented Hetzner machine and never leave one running
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/153_operate_rented_hetzner_machine_and_never_leave_one_running/reports/01_hetzner-stray-server-watchdog.md
@@ -214,52 +214,52 @@ consumes a measurement the previous one produces.
 
 ---
 
-### Phase 1: Author the watchdog module and wire it in [NOT STARTED]
+### Phase 1: Author the watchdog module and wire it in [COMPLETED]
 
 **Goal**: `modules/home/services/hetzner-watchdog.nix` exists, is imported, and the flake
 evaluates and lints clean.
 
 **Tasks**:
 
-- [ ] Write a module header comment recording, in prose: what "outlived" means and the default
+- [x] Write a module header comment recording, in prose: what "outlived" means and the default
       threshold; why the unit reads `/run/secrets/hcloud_token` itself rather than inheriting
       `HCLOUD_TOKEN` (exported from `interactiveShellInit`, not inherited by `--user` units);
       why there is no `RemainAfterExit` (stateless per tick — the latch hazard
       `zotero-env.nix`'s header records is designed out, not guarded); the three failure modes
       and their three distinguishable outcomes; and that the unit reports and never deletes.
       Cite `zotero-env.nix` and `sf1-hub-ben.nix`'s `sf1-hub-ben-guard-watch` by filename.
-- [ ] Signature `{ config, pkgs, ... }:` — `config` for `config.xdg.stateHome`, `pkgs` for the
+- [x] Signature `{ config, pkgs, ... }:` — `config` for `config.xdg.stateHome`, `pkgs` for the
       store paths. Do not pad with `lib` (unreferenced arguments fail `deadnix` under
       `nix flake check`).
-- [ ] Define the script in a top-level `let` binding via `pkgs.writeShellScript
+- [x] Define the script in a top-level `let` binding via `pkgs.writeShellScript
       "hetzner-watchdog"`, with `set -u` (not `set -e`: every external call is individually
       guarded so the script reaches exactly one of its intended exits).
-- [ ] Script: resolve the threshold as
+- [x] Script: resolve the threshold as
       `max_age_hours="''${HETZNER_WATCHDOG_MAX_AGE_HOURS:-12}"`, with `12` interpolated from the
       named `let` binding rather than typed twice.
-- [ ] Script: read the secret. If `/run/secrets/hcloud_token` is not readable, emit a journal
+- [x] Script: read the secret. If `/run/secrets/hcloud_token` is not readable, emit a journal
       line naming the expected owner/mode (`0400 benjamin`), send the deduped critical
       check-failed notification, and `exit 1`. Reachable only when `ConditionPathExists` passed,
       so it means "unreadable", never "absent".
-- [ ] Script: `export HCLOUD_TOKEN="$(cat /run/secrets/hcloud_token)"` and call
+- [x] Script: `export HCLOUD_TOKEN="$(cat /run/secrets/hcloud_token)"` and call
       `${pkgs.hcloud}/bin/hcloud server list -o json`. On a non-zero exit, or on output that
       `${pkgs.jq}/bin/jq -e .` rejects, emit the distinct "check failed — spend is unmonitored"
       journal line, send the deduped critical notification, and `exit 1`.
-- [ ] Script: per server, compute `age_seconds` from `created` via
+- [x] Script: per server, compute `age_seconds` from `created` via
       `${pkgs.coreutils}/bin/date -d "<created>" +%s` against `date +%s`; resolve the effective
       threshold as `labels."max-age-hours"` when present and numeric, else the default; mark the
       server outlived when `age_seconds >= threshold_hours * 3600`.
-- [ ] Script: write `${config.xdg.stateHome}/hetzner-watchdog/outlived.json` on **every**
+- [x] Script: write `${config.xdg.stateHome}/hetzner-watchdog/outlived.json` on **every**
       successful run, including runs with nothing outlived — shape
       `{"checked_at": "<ISO8601>", "outlived": [ {id, name, server_type, created, age_hours,
       estimated_cost_usd?} ]}`. An empty `outlived` array is the "nothing is running" truth, and
       is what makes Phase 3's "reports nothing once deleted" criterion a structural consequence
       rather than a special case.
-- [ ] Script: derive `estimated_cost_usd` best-effort from the server object's own
+- [x] Script: derive `estimated_cost_usd` best-effort from the server object's own
       `server_type.prices[] | select(.location == <the server's location>) | .price_hourly.gross`
       multiplied by `age_hours`. If that path is absent from the CLI's output, omit the field
       entirely — never substitute a figure from elsewhere.
-- [ ] Script: notification path, modeled on `sf1-hub-ben-guard-watch`. Gate on
+- [x] Script: notification path, modeled on `sf1-hub-ben-guard-watch`. Gate on
       `[ -n "''${DBUS_SESSION_BUS_ADDRESS:-}" ]`; on the else branch log
       "no DBus session bus, skipping notification". Use
       `${pkgs.libnotify}/bin/notify-send -a hetzner-watchdog -u critical -t 0`, never
@@ -267,25 +267,25 @@ evaluates and lints clean.
       is recorded in that precedent's own comment). Notification body names each outlived
       server, its age, and the `hcloud server create-image ... && hcloud server delete <name>`
       remediation to paste.
-- [ ] Script: dedup via `${config.xdg.stateHome}/hetzner-watchdog/notified/<server-id>` holding
+- [x] Script: dedup via `${config.xdg.stateHome}/hetzner-watchdog/notified/<server-id>` holding
       the last-notified epoch, re-notifying only when older than 6 hours; a separate
       `notified/_check_failed` file deduplicates the failure notification on the same interval.
       Write the dedup file whether or not the notification reached a bus, so an unreachable bus
       does not re-raise on every tick. Prune any `notified/<id>` whose id is absent from the
       live list — that pruning is what satisfies "reports nothing once deleted" for the dedup
       store as well as for `outlived.json`.
-- [ ] Script: every shell expansion written `''${VAR}`, not `${VAR}`. Audit the finished body
+- [x] Script: every shell expansion written `''${VAR}`, not `${VAR}`. Audit the finished body
       for this specifically before evaluating.
-- [ ] Declare `systemd.user.services.hetzner-watchdog`: `Unit.Description`,
+- [x] Declare `systemd.user.services.hetzner-watchdog`: `Unit.Description`,
       `Unit.ConditionPathExists = "/run/secrets/hcloud_token"`, `Service.Type = "oneshot"`,
       `Service.ExecStart = "${script}"`. No `RemainAfterExit`, no `Install` (timer-activated),
       no graphical-session dependency.
-- [ ] Declare `systemd.user.timers.hetzner-watchdog`: `OnCalendar = "*:0/15"`,
+- [x] Declare `systemd.user.timers.hetzner-watchdog`: `OnCalendar = "*:0/15"`,
       `Persistent = true`, `RandomizedDelaySec = 120`, `Install.WantedBy = [ "timers.target" ]`.
       Carry the no-`Requires` comment the sibling timers carry (`Requires=` stop-propagates, so
       stopping the service would silently deactivate the schedule).
-- [ ] Add `./services/hetzner-watchdog.nix` to the import list in `modules/home/default.nix`.
-- [ ] Extract the generated script from the store path and run `shellcheck` on it once by hand —
+- [x] Add `./services/hetzner-watchdog.nix` to the import list in `modules/home/default.nix`.
+- [x] Extract the generated script from the store path and run `shellcheck` on it once by hand —
       the flake's `shellcheck` check covers `.sh` files, not a `writeShellScript` body embedded
       in a `.nix` file, so this is not otherwise checked anywhere.
 

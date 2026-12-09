@@ -54,6 +54,7 @@
     ./services/screen-blank-watchdog.nix
     ./services/video-call-keepalive.nix
     ./services/meeting-recorder.nix
+    ./services/hetzner-watchdog.nix
 
     # Memory monitoring (co-located: scripts + systemd services, three-tier system)
     ./memory/monitor.nix

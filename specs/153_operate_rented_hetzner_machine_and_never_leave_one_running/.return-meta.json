@@ -1,30 +1,15 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/153_operate_rented_hetzner_machine_and_never_leave_one_running/plans/01_hetzner-stray-server-watchdog.md",
-      "summary": "5-phase, 4.5-hour sequential plan for a report-only Hetzner stray-server watchdog user timer plus docs/hetzner.md correction."
-    }
-  ],
+  "status": "in_progress",
+  "summary": "Implementation started: Hetzner stray-server watchdog, phase 1 of 5.",
+  "artifacts": [],
+  "modified_files": [],
   "metadata": {
-    "session_id": "sess_1796842675_cb67ee_153",
-    "agent_type": "planner-agent",
+    "session_id": "sess_1796842675_cb67ee",
+    "agent_type": "nix-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 4.5,
-    "dependency_waves": [[1], [2], [3], [4], [5]]
+    "delegation_path": ["orchestrator", "implement", "nix-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 5
   },
-  "memory_candidates": [
-    {
-      "content": "In this dotfiles repo, `nix flake check` can exit 0 with `all checks passed!` while printing `running 0 flake checks...` immediately after evaluating all five check derivations (deadnix, home-eval, nixfmt, shellcheck, statix). That line means every check output was already valid in the Nix store, so nothing was rebuilt and no lint actually executed. Measured at commit 1fb7b22 against an unmodified .nix tree. Consequence for plan-time baseline measurement and for implement-time verification: a green `nix flake check` on an unchanged tree is near-free and proves nothing was re-run. To observe the checks actually building, name them individually: `nix build --no-link .#checks.x86_64-linux.home-eval .#checks.x86_64-linux.nixfmt .#checks.x86_64-linux.statix .#checks.x86_64-linux.deadnix .#checks.x86_64-linux.shellcheck`. `home-eval` is the one that evaluates the Home Manager configuration, so it is the check that catches a broken new modules/home/** module.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/153_operate_rented_hetzner_machine_and_never_leave_one_running/plans/01_hetzner-stray-server-watchdog.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["nix-flake-check", "cached-gate", "baseline-measurement", "home-eval", "verification-honesty"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 153 to execute the plan",
-  "dispatch_seq": 2
+  "next_steps": "In progress"
 }
