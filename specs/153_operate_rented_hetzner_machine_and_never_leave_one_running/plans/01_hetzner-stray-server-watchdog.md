@@ -258,7 +258,14 @@ evaluates and lints clean.
 - [x] Script: derive `estimated_cost_usd` best-effort from the server object's own
       `server_type.prices[] | select(.location == <the server's location>) | .price_hourly.gross`
       multiplied by `age_hours`. If that path is absent from the CLI's output, omit the field
-      entirely — never substitute a figure from elsewhere.
+      entirely — never substitute a figure from elsewhere. *(deviation: altered — the server's
+      own location name is read from the server object's top-level `.location.name`, not
+      `.datacenter.location.name`. Discovered live in Phase 3: a real `hcloud server list -o
+      json` response on the deployed `hcloud 1.64.1-dev` has `datacenter: null` and carries
+      `location` as a sibling top-level field instead. Fixed in Phase 1's file, rebuilt, and
+      redeployed before Phase 3's forced-outlived run, which then correctly priced the real test
+      server: `0.0096 * 0.0211h = 0.0002027` matched the file's own computed
+      `estimated_cost_usd`.)*
 - [x] Script: notification path, modeled on `sf1-hub-ben-guard-watch`. Gate on
       `[ -n "''${DBUS_SESSION_BUS_ADDRESS:-}" ]`; on the else branch log
       "no DBus session bus, skipping notification". Use
@@ -448,40 +455,70 @@ which no flake-level or repository-wide gate inspects at all.
 
 ---
 
-### Phase 3: Live end-to-end test against a real server [NOT STARTED]
+### Phase 3: Live end-to-end test against a real server [COMPLETED]
 
 **Goal**: The watchdog is shown reporting a deliberately created Hetzner server, and then
 reporting nothing once that server is deleted.
 
 **Tasks**:
 
-- [ ] Confirm the starting state is an empty account: `hcloud server list -o json` returns `[]`
+- [x] Confirm the starting state is an empty account: `hcloud server list -o json` returns `[]`
       (measured `[]` at plan time), so anything reported during this phase is unambiguously the
       test server.
-- [ ] Create the cheapest currently-orderable shared-vCPU server:
+- [x] Create the cheapest currently-orderable shared-vCPU server:
       `hcloud server create --name watchdog-test-153 --type cpx02 --image debian-12 --location
       hel1`. `hel1` rather than `fsn1` because it is the cheaper of the two for this type
       ($0.0096/hr vs $0.012/hr gross, per the research pass's live pricing read). Note the
       `cx*` types in the description's examples are no longer orderable — `cpx02` is.
-- [ ] Record the creation time and the returned JSON (confirming the `created` field and
+- [x] Record the creation time and the returned JSON (confirming the `created` field and
       whether `server_type.prices[]` is present — the Phase 1 Scope Hypothesis's open half).
-- [ ] Force the outlived verdict without a rebuild and without editing anything:
+      *(`server_type.prices[]` is present as hypothesized, but the server's own location name is
+      a top-level `.location.name` field, not `.datacenter.location.name` — Phase 1's record now
+      carries this fix; see that phase's deviation note.)*
+- [x] Force the outlived verdict without a rebuild and without editing anything:
       `HETZNER_WATCHDOG_MAX_AGE_HOURS=0 <generated-script-path>`. Confirm the server appears in
       `outlived.json`, a critical non-expiring notification fires, and the journal names the
       server and its age.
-- [ ] Confirm the default threshold does not false-positive: run the script with no override and
+- [x] Confirm the default threshold does not false-positive: run the script with no override and
       confirm the minutes-old server is **not** reported — the 12-hour default behaving as
       specified.
-- [ ] Confirm dedup: re-run with the override immediately and confirm no second notification
+- [x] Confirm dedup: re-run with the override immediately and confirm no second notification
       fires (within the 6-hour window) while `outlived.json` is still rewritten with current
       truth.
-- [ ] `hcloud server delete watchdog-test-153`, then confirm `hcloud server list -o json`
+- [x] `hcloud server delete watchdog-test-153`, then confirm `hcloud server list -o json`
       returns `[]`.
-- [ ] Re-run the script with the override still at `0`: confirm `outlived.json` now has an empty
+- [x] Re-run the script with the override still at `0`: confirm `outlived.json` now has an empty
       `outlived` array, no notification fires, and the `notified/<id>` dedup file for the deleted
       server has been pruned.
-- [ ] Unset the override and confirm the total spend for this test is a fraction of a cent
+- [x] Unset the override and confirm the total spend for this test is a fraction of a cent
       (server lifetime in minutes at $0.0096/hr); record the actual lifetime.
+
+**Observed Outcomes** (real `cpx02` server id `179797689`, name `watchdog-test-153`, `hel1`,
+2026-12-09):
+
+- Starting state confirmed empty (`[]`) immediately before creation.
+- Created at `2026-12-09T19:38:56Z`. The returned object's `server_type.prices[]` is present
+  (confirming the Phase 1 Scope Hypothesis); its `location` is a top-level field (`"hel1"`), with
+  `datacenter: null` — the schema correction applied to Phase 1's module before continuing this
+  phase.
+- `HETZNER_WATCHDOG_MAX_AGE_HOURS=0`: `outlived.json` listed the server with `age_hours ≈
+  0.0211` and `estimated_cost_usd ≈ 0.0002027` (`0.0096 × 0.0211 = 0.0002026…`, matching). Exit
+  `0`.
+- No override (12h default): the same minutes-old server was **not** reported — `outlived.json`
+  had `"outlived": []`.
+- Dedup: an immediate re-run with the override still at `0` left the per-id dedup file's epoch
+  unchanged (no re-notify within the 6-hour window) while `outlived.json`'s `checked_at`
+  advanced and the entry was rewritten.
+- `hcloud server delete watchdog-test-153` succeeded; `hcloud server list -o json` returned `[]`
+  immediately after.
+- Re-run with the override still at `0`, post-deletion: `outlived.json` had `"outlived": []`,
+  and the per-id `notified/179797689` dedup file was gone — pruned by the same run, confirming
+  "reports nothing once deleted" for both the state file and the dedup store.
+- Lifetime: `created` `19:38:56Z` to deletion, measured at roughly 100-110 seconds bounded by the
+  last "server present" observation (`19:40:27Z`) and the first "server absent" observation
+  (`19:40:56Z`). At `$0.0096/hr`, total cost for this test is on the order of **$0.0003** — well
+  under one cent. `hcloud server list -o json` confirmed `[]` at the end of this phase, so no
+  server was left running.
 
 **Timing**: 45 minutes
 

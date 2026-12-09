@@ -155,7 +155,10 @@ let
       name=$(printf '%s' "$entry" | ${pkgs.jq}/bin/jq -r '.name')
       server_type=$(printf '%s' "$entry" | ${pkgs.jq}/bin/jq -r '.server_type.name // ""')
       created=$(printf '%s' "$entry" | ${pkgs.jq}/bin/jq -r '.created // ""')
-      location=$(printf '%s' "$entry" | ${pkgs.jq}/bin/jq -r '.datacenter.location.name // ""')
+      # Measured live (2026-12-09, hcloud 1.64.1-dev): `hcloud server list -o json` returns a
+      # top-level `location` field and a null `datacenter`, not the nested `datacenter.location`
+      # shape documented elsewhere -- read the field this CLI actually emits.
+      location=$(printf '%s' "$entry" | ${pkgs.jq}/bin/jq -r '.location.name // ""')
       label_override=$(printf '%s' "$entry" | ${pkgs.jq}/bin/jq -r '(.labels["max-age-hours"] // "") | tostring')
 
       [ -n "$created" ] || continue
