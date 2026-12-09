@@ -1,15 +1,15 @@
 {
-  "status": "planned",
-  "dispatch_seq": 2,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Wrote a 5-phase, 4.5-hour plan for the Hetzner stray-server watchdog: one new modules/home/services/hetzner-watchdog.nix module (oneshot + 15-minute timer, reads /run/secrets/hcloud_token itself, no RemainAfterExit, three distinguishable failure modes, three report channels), activation and failure-mode proof, a live cpx02 create/report/delete test, docs/hetzner.md rewritten with the watchdog and API-read USD figures replacing the superseded EUR ones, and a final gate phase. Research's design decisions were adopted except the threshold interface: a let-bound constant plus a HETZNER_WATCHDOG_MAX_AGE_HOURS runtime override replaces the recommended lib.mkOption, because it matches the dominant pattern in that directory and makes the live test runnable without a rebuild. Baseline nix flake check measured green at the starting commit 1fb7b22, so every criterion is absolute rather than baseline-relative. All eight description trigger-class claims re-validated: hcloud is on PATH (that DONE WHEN clause is already discharged), the secret is 0400/benjamin, the account bills USD at vat_rate 0.000000 and currently has zero servers; the 1.70.0 version figure and the 'fourteen modules' count are both wrong and corrected in the plan.",
+  "summary": "Implemented and live-verified the Hetzner stray-server watchdog: a new modules/home/services/hetzner-watchdog.nix systemd.user oneshot+timer (15-minute cadence) that reports any server outliving a 12-hour default age threshold (env/label overrides) via a critical notification, a journal line, and a durable state file, surviving three distinguishable failure modes without ever deleting anything. A real cpx02 server was created, reported under a forced threshold, confirmed absent under the default, deduped, deleted, and confirmed no longer reported, for a total measured cost of about $0.0003. A live schema mismatch (hcloud 1.64.1-dev's server list returns datacenter: null with location as a top-level field) was discovered in Phase 3 and fixed in Phase 1's module before continuing. docs/hetzner.md, docs/README.md, and docs/how-to-add-service.md were updated; the EUR cost example was replaced with a live USD read ($1.0088/hr ccx53 at fsn1).",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/153_operate_rented_hetzner_machine_and_never_leave_one_running/plans/01_hetzner-stray-server-watchdog.md",
-      "summary": "5-phase, 4.5-hour sequential plan for a report-only Hetzner stray-server watchdog user timer, plus docs correction."
+      "type": "summary",
+      "path": "specs/153_operate_rented_hetzner_machine_and_never_leave_one_running/summaries/01_hetzner-stray-server-watchdog-summary.md",
+      "summary": "Implementation summary covering all 5 phases, the location-field deviation, and full verification evidence."
     }
   ]
 }

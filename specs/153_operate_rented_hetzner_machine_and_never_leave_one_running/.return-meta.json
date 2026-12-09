@@ -1,15 +1,56 @@
 {
-  "status": "in_progress",
-  "summary": "Implementation started: Hetzner stray-server watchdog, phase 1 of 5.",
-  "artifacts": [],
-  "modified_files": [],
+  "status": "implemented",
+  "summary": "Added modules/home/services/hetzner-watchdog.nix: a systemd.user oneshot+timer (15-minute cadence) that lists the Hetzner Cloud account's servers and reports any that has outlived its run (age from the server's own created timestamp, 12-hour default, env/label overrides) via a critical desktop notification, a journal line, and a durable state file, distinguishing three failure modes so none masquerades as success. Proven live: a real cpx02 server was created, reported, deleted, and confirmed no longer reported, for a total measured cost of about $0.0003. docs/hetzner.md, docs/README.md, and docs/how-to-add-service.md were updated; the EUR cost example was replaced with a live USD read. nix flake check and the five individual check derivations all pass; shellcheck on the extracted generated script is clean.",
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/153_operate_rented_hetzner_machine_and_never_leave_one_running/summaries/01_hetzner-stray-server-watchdog-summary.md",
+      "summary": "Implementation summary covering all 5 phases, the location-field deviation, and full verification evidence."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented and live-verified a report-only Hetzner stray-server watchdog (modules/home/services/hetzner-watchdog.nix): a 15-minute systemd.user timer that notices a server outliving a 12-hour default age threshold and reports it via notification, journal, and a durable state file, surviving three distinguishable failure modes without ever deleting anything. docs/hetzner.md, docs/README.md, and docs/how-to-add-service.md were updated; the account's EUR cost example was replaced with a live USD read."
+  },
+  "modified_files": [
+    "docs/README.md",
+    "docs/hetzner.md",
+    "docs/how-to-add-service.md",
+    "modules/home/default.nix",
+    "modules/home/services/hetzner-watchdog.nix"
+  ],
   "metadata": {
     "session_id": "sess_1796842675_cb67ee",
     "agent_type": "nix-implementation-agent",
     "delegation_depth": 1,
     "delegation_path": ["orchestrator", "implement", "nix-implementation-agent"],
-    "phases_completed": 0,
+    "phases_completed": 5,
     "phases_total": 5
   },
-  "next_steps": "In progress"
+  "sapience_notes": [
+    {
+      "subject": "hcloud 1.64.1-dev server list JSON schema",
+      "value": "On this deployed hcloud build (1.64.1-dev), `hcloud server list -o json` returns `datacenter: null` on every server object; the datacenter's location is instead a top-level sibling field `location: {id, name, description, country, city, ...}`. Any jq path assuming `.datacenter.location.name` (as Hetzner's broader API docs might suggest) silently resolves to null/empty rather than erroring, so a cost-lookup keyed on that path fails open (silently omits the field) rather than failing loud. Discovered live by creating and inspecting a real cpx02 server; fixed by reading `.location.name` directly."
+    },
+    {
+      "subject": "Realizing a Nix writeShellScript body for manual shellcheck",
+      "value": "To extract and shellcheck the real generated script body of a pkgs.writeShellScript referenced only from a systemd.user.services ExecStart inside a Home Manager module (not exposed as a flake output), build the homeConfiguration's activationPackage (`nix build .#homeConfigurations.<user>.activationPackage --no-link`), which forces realization of every referenced unit-script derivation as a build dependency; the derivations-to-be-built list it prints names the exact .drv to `nix-store --realise` and then read/shellcheck. A bare `nix eval ...Service.ExecStart --raw` fails with 'cannot coerce a list to a string' (ExecStart is a list) but its error text usefully prints the store path anyway."
+    },
+    {
+      "subject": "Decision: shared notification dedup file for two related failure modes",
+      "value": "In a watchdog/monitoring systemd unit with multiple failure modes, when two modes both mean 'the check could not run' (e.g. unreadable secret vs. the check command itself failing) but need different operator remediation, sharing ONE notification dedup file across both (with distinct journal/log messages) is a reasonable deliberate choice: it avoids independent notification floods from two failure modes that are, from the notification-recipient's point of view, the same signal ('spend is unmonitored'), while the journal retains the operator-actionable distinction."
+    },
+    {
+      "subject": "mako notification delivery vs. makoctl history/list",
+      "value": "On this host, `makoctl history`/`makoctl list` returned 'Object does not exist at path \"/fr/emersion/Mako\"' (an UnknownMethod DBus error) even while a direct `notify-send -t 0` call to the same session bus returned exit 0 (successful delivery via the standard org.freedesktop.Notifications interface). This mako build/config apparently does not expose (or does not retain) notification history via its own private IPC extension, which is a mako-specific limitation and not evidence that notify-send delivery is failing -- do not use makoctl history's failure as a proxy for 'no notification was sent' on this host."
+    },
+    {
+      "subject": "Measured cost of a live Hetzner cpx02 create/delete cycle",
+      "value": "A real cpx02 server (1 vCPU/1GB) created at hel1 ($0.0096/hr gross) and deleted roughly 100-110 seconds later cost on the order of $0.0003 total, confirming Hetzner's hourly-postpaid billing charges only for actual elapsed existence down to very short lifetimes, not a minimum-hour floor -- useful baseline for scoping any future live Hetzner Cloud API test in this environment."
+    },
+    {
+      "subject": "Decision: pruning a per-id dedup file by exact live-list membership, not substring match",
+      "value": "When pruning per-id state files against a live numeric-id list fetched from an API, check exact membership against the live JSON array (e.g. `jq -e 'any(.[]; (.id|tostring)==$id)'`) rather than a substring test against a flattened newline-joined id list (`case \"$ids\" in *\"$id\"*)`) -- the substring form has a real correctness bug when one id is a textual substring of another (e.g. id 5 vs id 51), which is easy to miss in initial review since it 'looks fine' for small test cases."
+    }
+  ],
+  "next_steps": "Mark task 153 complete. Operator follow-up (not blocking): confirm the watchdog's first live 15-minute timer tick on the real schedule, and optionally extend the suite with an automated regression test for the schema fix (datacenter null / top-level location) if this module gains test coverage later."
 }
