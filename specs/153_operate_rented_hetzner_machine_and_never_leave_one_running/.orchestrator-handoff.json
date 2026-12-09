@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "dispatch_seq": 2,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a 5-phase, 4.5-hour plan for the Hetzner stray-server watchdog: one new modules/home/services/hetzner-watchdog.nix module (oneshot + 15-minute timer, reads /run/secrets/hcloud_token itself, no RemainAfterExit, three distinguishable failure modes, three report channels), activation and failure-mode proof, a live cpx02 create/report/delete test, docs/hetzner.md rewritten with the watchdog and API-read USD figures replacing the superseded EUR ones, and a final gate phase. Research's design decisions were adopted except the threshold interface: a let-bound constant plus a HETZNER_WATCHDOG_MAX_AGE_HOURS runtime override replaces the recommended lib.mkOption, because it matches the dominant pattern in that directory and makes the live test runnable without a rebuild. Baseline nix flake check measured green at the starting commit 1fb7b22, so every criterion is absolute rather than baseline-relative. All eight description trigger-class claims re-validated: hcloud is on PATH (that DONE WHEN clause is already discharged), the secret is 0400/benjamin, the account bills USD at vat_rate 0.000000 and currently has zero servers; the 1.70.0 version figure and the 'fourteen modules' count are both wrong and corrected in the plan.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/153_operate_rented_hetzner_machine_and_never_leave_one_running/plans/01_hetzner-stray-server-watchdog.md",
+      "summary": "5-phase, 4.5-hour sequential plan for a report-only Hetzner stray-server watchdog user timer, plus docs correction."
+    }
+  ]
+}
