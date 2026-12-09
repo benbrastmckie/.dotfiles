@@ -23,6 +23,12 @@ _: {
         # are not secret); recorded as a plain constant rather than re-derived on every rebuild.
         set -gx ZOT_LIBRARY_ID 2622830
       end
+
+      # Hetzner Cloud API token (read from sops-nix secret). HCLOUD_TOKEN is the variable
+      # the hcloud CLI itself reads, so no `hcloud context` login is needed on any host.
+      if test -r /run/secrets/hcloud_token
+        set -gx HCLOUD_TOKEN (cat /run/secrets/hcloud_token)
+      end
     '';
   };
 
@@ -38,6 +44,11 @@ _: {
         ZOTERO_API_KEY="$(cat /run/secrets/zotero_api_key)"; export ZOTERO_API_KEY
         ZOT_API_KEY="$ZOTERO_API_KEY"; export ZOT_API_KEY
         export ZOT_LIBRARY_ID=2622830
+      fi
+
+      # Hetzner Cloud API token (read from sops-nix secret). Mirrors the fish block above.
+      if [ -r /run/secrets/hcloud_token ]; then
+        HCLOUD_TOKEN="$(cat /run/secrets/hcloud_token)"; export HCLOUD_TOKEN
       fi
     '';
   };

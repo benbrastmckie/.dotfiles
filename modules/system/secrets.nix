@@ -35,6 +35,15 @@
         owner = config.users.users.${username}.name;
         mode = "0400";
       };
+
+      # Hetzner Cloud API token (project-scoped, read-write). Consumed as HCLOUD_TOKEN by the
+      # hcloud CLI, exported from /run/secrets/hcloud_token by modules/system/shell.nix. Same
+      # owner/mode shape as the keys above: readable only by this user, never in the
+      # world-readable Nix store.
+      "hcloud_token" = {
+        owner = config.users.users.${username}.name;
+        mode = "0400";
+      };
     };
   };
 }

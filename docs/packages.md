@@ -216,6 +216,24 @@ git config --global delta.navigate true
 git config --global delta.side-by-side true
 ```
 
+### Cloud Infrastructure (home.nix)
+
+- `hcloud` - Hetzner Cloud CLI for managing cloud servers, images, and SSH keys
+
+Authenticates from `HCLOUD_TOKEN`, exported by `modules/system/shell.nix` from the
+`hcloud_token` sops secret, so no `hcloud context create` login is needed. See
+[hetzner.md](hetzner.md) for the credential path and the billing rule that governs
+how a rented server is shut down.
+
+**Example usage:**
+```bash
+# List every server on the account (this is also the stray-server check)
+hcloud server list
+
+# Delete a server -- the correct way to stop paying for one
+hcloud server delete <name>
+```
+
 ### System Monitoring (home.nix)
 
 - `btop` - Modern, beautiful system monitor with mouse support

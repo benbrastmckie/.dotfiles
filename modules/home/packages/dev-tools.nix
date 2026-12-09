@@ -23,6 +23,9 @@
     glab # GitLab CLI
     delta # Better git diff viewer
 
+    # Cloud Infrastructure
+    hcloud # Hetzner Cloud CLI; reads HCLOUD_TOKEN (modules/system/shell.nix)
+
     # System Monitoring
     btop # Modern, beautiful system monitor
     htop # Interactive process viewer
