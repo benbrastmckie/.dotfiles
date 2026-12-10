@@ -406,6 +406,22 @@
         "type": "indirect"
       }
     },
+    "nixpkgs-excalidraw": {
+      "locked": {
+        "lastModified": 1796541329,
+        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "type": "github"
+      }
+    },
     "nixpkgs-himalaya": {
       "locked": {
         "lastModified": 1781577229,
@@ -552,6 +568,7 @@
         "niri": "niri",
         "nix-ai-tools": "nix-ai-tools",
         "nixpkgs": "nixpkgs_5",
+        "nixpkgs-excalidraw": "nixpkgs-excalidraw",
         "nixpkgs-himalaya": "nixpkgs-himalaya",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "nixpkgs-zotero": "nixpkgs-zotero",

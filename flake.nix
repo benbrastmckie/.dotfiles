@@ -18,6 +18,13 @@
     # revision whose Firefox ESR base compiles; current nixos-26.05 cannot build
     # firefox-esr-140 at all. Same zotero version, so nothing user-visible differs.
     nixpkgs-zotero.url = "github:NixOS/nixpkgs/1e8bc658fc985ef27ccd66d107d767b32bb7ef98";
+    # Frozen on purpose, same as the two inputs above: an exact revision `nix flake update`
+    # cannot move. It exists only to supply `excalidraw-cli`
+    # (overlays/excalidraw-pin.nix), which landed in nixpkgs on 2026-11-09 and so reaches
+    # neither nixos-26.05 nor the revision this lock holds `nixpkgs-unstable` at. Drop it once
+    # `nixpkgs-unstable` can move past the r-V8 breakage documented in
+    # modules/system/packages.nix.
+    nixpkgs-excalidraw.url = "github:NixOS/nixpkgs/f13cc2263db2091fb4650f8029eb334455cbde33";
     # NOTE: this input floats on leanprover/lean4's default branch and is NOT the toolchain
     # source for the Comparator proof-verification packaging (packages/comparator.nix,
     # packages/lean-toolchain-bin.nix). That packaging fetches a specific, pinned release
@@ -69,6 +76,7 @@
       nixpkgs-unstable,
       nixpkgs-himalaya,
       nixpkgs-zotero,
+      nixpkgs-excalidraw,
       home-manager,
       niri,
       lectic,
@@ -129,6 +137,10 @@
       himalayaPinOverlay = import ./overlays/himalaya-pin.nix nixpkgs-himalaya.legacyPackages.${system};
       # zotero-pin overlay is curried the same way, with its own frozen package set
       zoteroPinOverlay = import ./overlays/zotero-pin.nix nixpkgs-zotero.legacyPackages.${system};
+      # excalidraw-pin overlay is curried the same way, with its own frozen package set
+      excalidrawPinOverlay =
+        import ./overlays/excalidraw-pin.nix
+          nixpkgs-excalidraw.legacyPackages.${system};
       # voxcpm-rocm overlay is curried the same way, with the rocmSupport package set above
       voxcpmRocmOverlay = import ./overlays/voxcpm-rocm.nix pkgs-rocm;
 
@@ -144,6 +156,7 @@
           pythonPackagesOverlay
           himalayaPinOverlay
           zoteroPinOverlay
+          excalidrawPinOverlay
           voxcpmRocmOverlay
         ];
       };

@@ -174,6 +174,9 @@
     evince # GNOME document viewer (handles PDF, PS, DVI, etc.)
     tinymist # Typst language server with bundled formatter
     svg-text-to-path # Convert SVG text elements to paths
+    # Sourced from the frozen nixpkgs-excalidraw input (overlays/excalidraw-pin.nix): too new
+    # for nixos-26.05 or the pinned unstable rev. Binary is `excalidraw`.
+    excalidraw-cli # Excalidraw workspace management over the public API; renders scenes to PNG
 
     # GNOME Extensions and Tools
     gnome-tweaks # Tool to customize advanced GNOME settings

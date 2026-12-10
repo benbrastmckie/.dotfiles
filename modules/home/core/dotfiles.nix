@@ -17,6 +17,14 @@
       LD_LIBRARY_PATH = "${pkgs.stdenv.cc.cc.lib}/lib";
       # Centralized literature repository for all projects (Claude Code --lit flag)
       LITERATURE_DIR = "${config.home.homeDirectory}/Projects/Literature";
+      # `excalidraw render` drives a real browser over CDP and probes only for binaries named
+      # chrome/chromium/edge/firefox, so it does not find Brave on its own and exits rather
+      # than downloading one. The absolute `/run/current-system/sw/bin` path is deliberate,
+      # matching `services/sapience.nix` and `core/xdg.nix`: Brave is a *system* package
+      # carrying a `commandLineArgs` override (ScreenWakeLock plus the renderer-memory flags,
+      # see `modules/system/packages.nix`), and a `${pkgs.brave}/bin/brave` reference
+      # from this home-manager module would resolve to a second, unoverridden Brave.
+      EXCALIDRAW_BROWSER_PATH = "/run/current-system/sw/bin/brave";
     };
 
     file = {
