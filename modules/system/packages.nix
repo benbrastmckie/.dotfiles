@@ -1,6 +1,11 @@
 # System-wide packages (environment.systemPackages).
 # Packages owned by home-manager are documented inline with ownership comments.
-{ pkgs, pkgs-unstable, ... }:
+{
+  lib,
+  pkgs,
+  pkgs-unstable,
+  ...
+}:
 {
   environment.systemPackages = with pkgs; [
     # GNOME Tools (useful for both GNOME and niri if re-enabled)
@@ -46,8 +51,23 @@
     # ScreenWakeLock is disabled so a page holding navigator.wakeLock cannot pin the
     # session awake: Brave's wake lock registers a GNOME SessionManager idle inhibitor
     # (flag 8), which suppresses the 5-minute screen blank. See docs/no-sleep-agents.md.
+    #
+    # The two memory flags target a tab set dominated by long-lived Google Workspace
+    # SPAs (Gmail, Drive, Calendar, Docs), where per-renderer baseline dominates:
+    #   --process-per-site        collapses every tab of one site into a single renderer
+    #                             instead of one per tab. Trade-off: a renderer crash
+    #                             takes out all tabs of that site at once, and same-site
+    #                             tabs lose process-level isolation from each other.
+    #                             Cross-site isolation is unaffected.
+    #   --renderer-process-limit  caps renderer count and forces process reuse past it.
+    # Neither replaces Memory Saver (brave://settings/performance), which is a profile
+    # pref rather than a launch flag and does the actual discarding of idle tabs.
     (brave.override {
-      commandLineArgs = "--disable-blink-features=ScreenWakeLock";
+      commandLineArgs = lib.concatStringsSep " " [
+        "--disable-blink-features=ScreenWakeLock"
+        "--process-per-site"
+        "--renderer-process-limit=32"
+      ];
     })
     discord # Voice, video, and text chat platform
     zapzap # WhatsApp desktop client (Qt6/QtWebEngine wrapper around WhatsApp Web)
