@@ -53,6 +53,16 @@
         owner = config.users.users.${username}.name;
         mode = "0400";
       };
+
+      # TypeSafe account key for the Jev System One decision models at
+      # https://api.typesafe.ai. Account-scoped, not per-model: it serves jev-latest,
+      # jev-preview and the pinned jev-1.13.0/jev-1.14.0. Consumed as TYPESAFE_API_KEY (the
+      # name the vendor's own quickstart uses), exported from /run/secrets/typesafe_api_key by
+      # modules/system/shell.nix. Same owner/mode shape as the keys above.
+      "typesafe_api_key" = {
+        owner = config.users.users.${username}.name;
+        mode = "0400";
+      };
     };
   };
 }

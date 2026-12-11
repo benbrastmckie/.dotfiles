@@ -37,6 +37,15 @@ _: {
       if test -r /run/secrets/subq_api_key
         set -gx SUBQ_API_KEY (cat /run/secrets/subq_api_key)
       end
+
+      # TypeSafe account key for the Jev System One decision models (read from sops-nix
+      # secret). TYPESAFE_API_KEY is the name the vendor's quickstart uses. Jev answers only
+      # POST https://api.typesafe.ai/v1/systemone and returns typed probabilities rather than
+      # text, so there is no chat-completions surface and no opencode provider to register --
+      # this export is the whole integration.
+      if test -r /run/secrets/typesafe_api_key
+        set -gx TYPESAFE_API_KEY (cat /run/secrets/typesafe_api_key)
+      end
     '';
   };
 
@@ -62,6 +71,11 @@ _: {
       # SubQ provider key. Mirrors the fish block above — see its comments for the rationale.
       if [ -r /run/secrets/subq_api_key ]; then
         SUBQ_API_KEY="$(cat /run/secrets/subq_api_key)"; export SUBQ_API_KEY
+      fi
+
+      # TypeSafe account key for the Jev decision models. Mirrors the fish block above.
+      if [ -r /run/secrets/typesafe_api_key ]; then
+        TYPESAFE_API_KEY="$(cat /run/secrets/typesafe_api_key)"; export TYPESAFE_API_KEY
       fi
     '';
   };
