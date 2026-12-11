@@ -15,6 +15,32 @@
         "llama4-maverick": { "name": "Llama 4 Maverick", "tool_call": true },
         "deepseek-r1": { "name": "DeepSeek R1", "tool_call": true }
       }
+    },
+    "subq": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "SubQ",
+      "options": {
+        "baseURL": "https://api.subq.ai/v1",
+        "apiKey": "{env:SUBQ_API_KEY}"
+      },
+      "models": {
+        "subq-savant-latest": {
+          "name": "SubQ Savant Latest",
+          "tool_call": true,
+          "reasoning": true,
+          "attachment": true,
+          "temperature": false,
+          "limit": { "context": 4000000, "output": 64000 }
+        },
+        "subq-savant-1.4": {
+          "name": "SubQ Savant 1.4",
+          "tool_call": true,
+          "reasoning": true,
+          "attachment": true,
+          "temperature": false,
+          "limit": { "context": 4000000, "output": 64000 }
+        }
+      }
     }
   },
   "theme": "gruvbox",

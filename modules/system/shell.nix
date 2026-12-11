@@ -29,6 +29,14 @@ _: {
       if test -r /run/secrets/hcloud_token
         set -gx HCLOUD_TOKEN (cat /run/secrets/hcloud_token)
       end
+
+      # SubQ provider key (read from sops-nix secret). SUBQ_API_KEY is the name the vendor's
+      # own quickstart uses and the name config/opencode.json's `subq` provider interpolates,
+      # so no separate opencode login step is needed. The endpoint is OpenAI-compatible at
+      # https://api.subq.ai/v1, which is also what an ad-hoc `openai` SDK script needs.
+      if test -r /run/secrets/subq_api_key
+        set -gx SUBQ_API_KEY (cat /run/secrets/subq_api_key)
+      end
     '';
   };
 
@@ -49,6 +57,11 @@ _: {
       # Hetzner Cloud API token (read from sops-nix secret). Mirrors the fish block above.
       if [ -r /run/secrets/hcloud_token ]; then
         HCLOUD_TOKEN="$(cat /run/secrets/hcloud_token)"; export HCLOUD_TOKEN
+      fi
+
+      # SubQ provider key. Mirrors the fish block above — see its comments for the rationale.
+      if [ -r /run/secrets/subq_api_key ]; then
+        SUBQ_API_KEY="$(cat /run/secrets/subq_api_key)"; export SUBQ_API_KEY
       fi
     '';
   };
