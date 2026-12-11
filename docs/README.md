@@ -43,6 +43,7 @@ This directory contains comprehensive documentation for the NixOS configuration 
 
 ### Development & Hardware
 - **[development.md](development.md)** - Development notes and workflows
+- **[decision-models.md](decision-models.md)** - SubQ (Savant, Snap) and TypeSafe Jev: the sops key paths, why a `GET /v1/models` 200 does not verify a key, which models have no chat surface, and where a model that returns no reasoning belongs
 - **[hetzner.md](hetzner.md)** - Hetzner Cloud CLI and API credential: the sops token path, the delete-never-power-off billing rule, and the automated stray-server watchdog
 - **[memory-monitoring.md](memory-monitoring.md)** - Three-tier memory monitoring (earlyoom, aggregate logging, per-process attribution), log schemas, and analysis recipes
 - **[wifi.md](wifi.md)** - **CRITICAL:** WiFi configuration requirements and troubleshooting

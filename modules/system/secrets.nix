@@ -48,7 +48,7 @@
       # SubQ (subquadratic) provider key for the OpenAI-compatible endpoint at
       # https://api.subq.ai/v1. Consumed as SUBQ_API_KEY, exported from /run/secrets/subq_api_key
       # by modules/system/shell.nix and read from there by config/opencode.json's `subq`
-      # provider. Same owner/mode shape as the keys above.
+      # provider. Same owner/mode shape as the keys above. See docs/decision-models.md.
       "subq_api_key" = {
         owner = config.users.users.${username}.name;
         mode = "0400";
@@ -59,6 +59,7 @@
       # jev-preview and the pinned jev-1.13.0/jev-1.14.0. Consumed as TYPESAFE_API_KEY (the
       # name the vendor's own quickstart uses), exported from /run/secrets/typesafe_api_key by
       # modules/system/shell.nix. Same owner/mode shape as the keys above.
+      # See docs/decision-models.md.
       "typesafe_api_key" = {
         owner = config.users.users.${username}.name;
         mode = "0400";

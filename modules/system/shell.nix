@@ -34,6 +34,7 @@ _: {
       # own quickstart uses and the name config/opencode.json's `subq` provider interpolates,
       # so no separate opencode login step is needed. The endpoint is OpenAI-compatible at
       # https://api.subq.ai/v1, which is also what an ad-hoc `openai` SDK script needs.
+      # See docs/decision-models.md.
       if test -r /run/secrets/subq_api_key
         set -gx SUBQ_API_KEY (cat /run/secrets/subq_api_key)
       end
@@ -42,7 +43,7 @@ _: {
       # secret). TYPESAFE_API_KEY is the name the vendor's quickstart uses. Jev answers only
       # POST https://api.typesafe.ai/v1/systemone and returns typed probabilities rather than
       # text, so there is no chat-completions surface and no opencode provider to register --
-      # this export is the whole integration.
+      # this export is the whole integration. See docs/decision-models.md.
       if test -r /run/secrets/typesafe_api_key
         set -gx TYPESAFE_API_KEY (cat /run/secrets/typesafe_api_key)
       end

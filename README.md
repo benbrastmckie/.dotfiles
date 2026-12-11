@@ -95,6 +95,7 @@ These dotfiles provide a complete NixOS setup with:
 - [`docs/meetily.md`](docs/meetily.md): Local AI meeting notes, audio capture requirements, and summary backends
 - [`docs/meeting-recorder.md`](docs/meeting-recorder.md): Unattended meeting capture and local transcription into `~/Meetings`
 - [`docs/voxcpm.md`](docs/voxcpm.md): Zero-shot voice cloning on the Radeon 890M via ROCm, and its measured performance limits
+- [`docs/decision-models.md`](docs/decision-models.md): SubQ and TypeSafe Jev model providers, their sops key paths, and how to verify a key properly
 - [`docs/testing.md`](docs/testing.md): Testing and validation procedures
 
 See [`docs/README.md`](docs/README.md) for complete documentation index.
