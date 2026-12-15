@@ -85,7 +85,23 @@
       "description": "Conduct systematic research, both locally (audit current split between configuration.nix, home.nix, lib/mkHost.nix, modules/, hosts, flake.nix outputs) and online (NixOS/Home Manager/flake structuring best practices, e.g. flake-parts, dendritic/aspect-oriented patterns, NixOS-integrated vs standalone home-manager, system vs home package placement), to rethink how this Nix configuration is structured; identify the best, most maintainable structure going forward, then design and implement a systematic refactor",
       "topic": "nixos-config",
       "created": "2026-09-16T18:35:01Z",
-      "last_updated": "2026-09-16T18:35:01Z"
+      "last_updated": "2026-09-16T18:35:01Z",
+      "dependencies": [
+        126,
+        131,
+        154
+      ],
+      "dependency_rationale": {
+        "154": {
+          "kind": "serialization"
+        },
+        "131": {
+          "kind": "serialization"
+        },
+        "126": {
+          "kind": "serialization"
+        }
+      }
     },
     {
       "project_number": 131,

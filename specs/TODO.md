@@ -6,13 +6,13 @@ next_project_number: 155
 
 ## Task Order
 
-*Updated 2026-12-09. Generated from state.json dependency graph.*
+*Updated 2026-12-15. Generated from state.json dependency graph.*
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,133,148,154 | -- | nixos-config, nix-infrastructure, services, ... |
-| 2 | 117,120 | 77,124 | nixos-config, desktop |
+| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,131,148,154 | -- | nixos-config, nix-infrastructure, services, ... |
+| 2 | 117,120,133 | 77,124,126,131,154 | nixos-config, desktop |
 | 3 | 78 | 120 | desktop |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -23,7 +23,7 @@ next_project_number: 155
   └─ 117 [PARTIAL] — Configure laptop lid-close to blank screen but not sleep...
 125 [PARTIAL] — Contain every Claude Code session in its own systemd user...
 126 [NOT STARTED] — Run the flake formatter over the whole tree and commit the...
-133 [NOT STARTED] — Conduct systematic research, both locally (audit current...
+  └─ 133 [NOT STARTED] — Conduct systematic research, both locally (audit current...
 
 ### Nix Infrastructure
 
@@ -122,7 +122,7 @@ next_project_number: 155
 - **Status**: [NOT STARTED]
 - **Task Type**: nix
 - **Topic**: nixos-config
-- **Dependencies**: None
+- **Dependencies**: Task 126, Task 131, Task 154
 
 **Description**: Conduct systematic research, both locally (audit current split between configuration.nix, home.nix, lib/mkHost.nix, modules/, hosts, flake.nix outputs) and online (NixOS/Home Manager/flake structuring best practices, e.g. flake-parts, dendritic/aspect-oriented patterns, NixOS-integrated vs standalone home-manager, system vs home package placement), to rethink how this Nix configuration is structured; identify the best, most maintainable structure going forward, then design and implement a systematic refactor
 
