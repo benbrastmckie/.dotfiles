@@ -140,19 +140,19 @@ re-derive the `# Service modules` block's current last entry at HEAD rather than
 
 ---
 
-### Phase 2: Mako `app-name=claude-refresh` Criteria Section [NOT STARTED]
+### Phase 2: Mako `app-name=claude-refresh` Criteria Section [COMPLETED]
 
 **Goal**: A `claude-refresh` notification never auto-expires and is visually distinct.
 
 **Tasks**:
-- [ ] In `modules/home/desktop/mako.nix`, add `"app-name=claude-refresh" = { default-timeout = 0;
+- [x] In `modules/home/desktop/mako.nix`, add `"app-name=claude-refresh" = { default-timeout = 0;
       border-color = "#bf616a"; };` as a nested attrset inside the existing `settings` block,
       leaving every current global setting (including `default-timeout = 5000`) untouched.
-- [ ] Add no `on-button-left`/`on-button-right` lines — `invoke-default-action` and `dismiss` are
+- [x] Add no `on-button-left`/`on-button-right` lines — `invoke-default-action` and `dismiss` are
       already mako's defaults; a comment in the section records why they are deliberately absent.
-- [ ] Note in a comment that this section exists so the idle Lean LSP Kill/Keep prompt stays on
+- [x] Note in a comment that this section exists so the idle Lean LSP Kill/Keep prompt stays on
       screen until acted on, and cite `docs/` or the module header rather than any task number.
-- [ ] Keep the module's `_:` argument pattern unless a new argument is genuinely referenced.
+- [x] Keep the module's `_:` argument pattern unless a new argument is genuinely referenced.
 
 **Timing**: 0.25 hours
 
