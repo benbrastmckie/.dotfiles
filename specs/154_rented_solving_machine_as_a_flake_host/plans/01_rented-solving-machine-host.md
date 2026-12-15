@@ -298,7 +298,27 @@ instead of inheriting the factory's desktop stack — with the reduction *measur
       **explicitly re-adds `elan`** — `elan`, `git`, `curl`, `gnumake`, `gcc`, `python3`, `neovim`,
       `tmux`, `ripgrep`, `fd`, `htop` — and nothing graphical. Add a comment stating that the
       override replaces rather than appends, so `elan`'s presence here is load-bearing and must not
-      be "tidied away" as a duplicate of `modules/system/packages.nix`.
+      be "tidied away" as a duplicate of `modules/system/packages.nix`. *(deviation: altered,
+      found and fixed during Phase 5's real install — recorded here rather than only there
+      because it changes this phase's own measured numbers below. A first version of this force
+      was a bare `lib.mkForce (with pkgs; [ elan git curl ... ]);`, with no other packages.
+      nixpkgs's own `nixos/modules/config/system-path.nix` sets
+      `environment.systemPackages = config.environment.corePackages ++
+      config.environment.defaultPackages;` at the SAME (normal) priority as
+      `modules/system/packages.nix`'s list, so that bare `mkForce` discarded NixOS's own
+      baseline too — `bashInteractive`, `coreutils-full`, `findutils`, `gnugrep`, `gnused`,
+      `util-linux`, `stdenv.cc.libc`, and the rest of `corePackages`/`defaultPackages` — not
+      only `packages.nix`'s GUI-heavy list. This was invisible to every check in this phase
+      (`nix flake check`, the dry-run `toplevel` build, the package-count and closure-size
+      deltas) because none of them execute anything inside the built closure; it surfaced only
+      when Phase 5's real `nixos-anywhere` install tried to chroot into the installed target and
+      failed with "chroot: failed to run command
+      '/nix/var/nix/profiles/system/sw/bin/bash': No such file or directory" — confirmed by
+      inspecting the target's own `/mnt/nix/store` directly over SSH. Fixed by explicitly
+      including `config.environment.corePackages ++ config.environment.defaultPackages` in the
+      forced list — both are public options, unaffected by this file's own force on
+      `systemPackages` itself, so reading them back here is safe. This is the kind of
+      "measured, not assumed" gap WORK(4) exists to catch, just one phase earlier than expected.)*
 - [x] Force off the graphical surface by option name: `services.xserver.enable`,
       `services.desktopManager.gnome.enable`, `services.displayManager` auto-login, and the GNOME
       service cluster `modules/system/desktop.nix` enables. Use `lib.mkForce false` on each —
@@ -321,9 +341,14 @@ instead of inheriting the factory's desktop stack — with the reduction *measur
 - [x] Enable `services.openssh` with `PasswordAuthentication = false` and a root/`benjamin`
       `authorizedKeys` entry — without it the installed machine is unreachable and Phase 5 cannot
       proceed. *(The key used is this machine's own `~/.ssh/id_ed25519.pub`, already public.)*
-- [x] Measure the after-state with the same two commands and record the delta. *(Measured: 11
-      packages (was 367); closure 6,096,025,744 bytes (~6.1 GB, was ~57.7 GB) — a reduction of
-      roughly 51.6 GB.)*
+- [x] Measure the after-state with the same two commands and record the delta. *(Measured, after
+      the `corePackages`/`defaultPackages` fix above: 49 packages (was 367); closure
+      6,090,095,872 bytes (~6.09 GB, was ~57.7 GB) — a reduction of roughly 51.6 GB. An earlier,
+      buggy measurement before that fix read 11 packages / 6,096,025,744 bytes — almost the same
+      closure size, because the missing `corePackages`/`defaultPackages` were a small fraction
+      of the ~51 GB `packages.nix` itself accounted for — which is exactly why the bug was
+      invisible to this phase's own size-delta check; `/sw/bin/bash` existing in the built
+      closure is confirmed directly, not inferred from the byte count.)*
 - [x] Run `nix fmt`.
 
 **Timing**: 1.5 hours
@@ -521,7 +546,7 @@ structure before writing, not after.
 
 ---
 
-### Phase 5: Install on a Real Rented Machine and Measure the Prize [NOT STARTED]
+### Phase 5: Install on a Real Rented Machine and Measure the Prize [IN PROGRESS]
 
 **Goal**: WORK(4) — a machine built from this host actually boots, runs its target repository's
 declared toolchain under elan, builds one real module, and yields a libc store path that can be

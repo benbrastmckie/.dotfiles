@@ -7,6 +7,7 @@
 # module's setting below: modules/system/boot.nix sets `loader.systemd-boot.enable = true` as
 # a plain `true`, which only `mkForce` can override.
 {
+  config,
   lib,
   pkgs,
   username,
@@ -25,14 +26,33 @@
   # not `lib.mkDefault`, because every option it overrides is set as a plain value (not already
   # a default) in the module it comes from.
 
-  # Re-adds `elan` explicitly: this `environment.systemPackages` override REPLACES rather than
-  # appends, so `elan`'s presence here is load-bearing and must not be "tidied away" as a
-  # duplicate of modules/system/packages.nix's own `elan` entry (see WORK(1): the whole point
-  # of this host is that an elan-managed toolchain runs under nix-ld exactly as it does on this
-  # machine, never a Nix-provided Lean).
+  # Re-adds `elan` explicitly: this `environment.systemPackages` override REPLACES
+  # `modules/system/packages.nix`'s own GUI-heavy list rather than appending to it, so `elan`'s
+  # presence here is load-bearing and must not be "tidied away" as a duplicate of that module's
+  # own `elan` entry (see WORK(1): the whole point of this host is that an elan-managed
+  # toolchain runs under nix-ld exactly as it does on this machine, never a Nix-provided Lean).
+  #
+  # `config.environment.corePackages ++ config.environment.defaultPackages` MUST be included
+  # explicitly in this forced list — this is the one genuinely load-bearing correction a real
+  # install caught: `environment.systemPackages = config.environment.corePackages ++
+  # config.environment.defaultPackages;` in nixpkgs's own
+  # `nixos/modules/config/system-path.nix` sets `environment.systemPackages` itself, at the same
+  # (normal) priority as `modules/system/packages.nix`'s list, so a bare `lib.mkForce [...]`
+  # here does not just replace packages.nix's contribution — it discards NixOS's own baseline
+  # too (`bashInteractive`, `coreutils-full`, `findutils`, `gnugrep`, `gnused`, `util-linux`,
+  # `stdenv.cc.libc`, and the rest of `corePackages`/`defaultPackages`), since the module system
+  # keeps only the lowest-priority (most forceful) definitions for a given option and discards
+  # every other definition entirely, regardless of which module provided it. A first attempt
+  # that omitted this produced a target system with no `/bin/bash`: `nixos-anywhere`'s chroot
+  # step failed with "chroot: failed to run command
+  # '/nix/var/nix/profiles/system/sw/bin/bash': No such file or directory", confirmed by
+  # inspecting the target's own `/mnt/nix/store` after the failed install. `environment.corePackages`
+  # and `environment.defaultPackages` are public options (not internal), so reading them back
+  # here is unaffected by this file's own force on `systemPackages`.
   environment.systemPackages = lib.mkForce (
-    with pkgs;
-    [
+    config.environment.corePackages
+    ++ config.environment.defaultPackages
+    ++ (with pkgs; [
       elan
       git
       curl
@@ -44,7 +64,7 @@
       ripgrep
       fd
       htop
-    ]
+    ])
   );
 
   # Graphical surface and audio, forced off by option name in one `services` block (statix's
