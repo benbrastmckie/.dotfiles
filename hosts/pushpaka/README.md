@@ -70,5 +70,32 @@ hcloud server list   # confirm nothing remains
 
 ## The Measured Comparison
 
-<!-- Populated by the implementation plan's Phase 6: the verbatim libc store paths from both
-     machines, quoted side by side, plus the pin-drift cost if they diverged. -->
+The first (and so far only) real install and measurement, against a Hetzner Cloud `cx23` VM at
+`fsn1`: `nixos-anywhere --flake .#pushpaka --target-host root@<ip>` completed cleanly, the
+machine rebooted into "NixOS 26.05 (Yarara)", `elan --version` ran, `systemctl is-active sshd`
+reported `active`, and `/run/secrets` did not exist (the zero-secrets decision held — nothing
+for sops-nix's activation step to fail on).
+
+A real elan toolchain was installed (`leanprover/lean4:v4.37.0`, via `elan toolchain install` +
+`elan default` — a different version from this development machine's own
+`leanprover/lean4:v4.27.0-rc1`, deliberately, to confirm the libc match below tracks the nixpkgs
+pin rather than the toolchain version) and a minimal `lake new offloadtest exe` project built
+one native object and one linked executable (`lake build` reported "Built Main", "Built
+Main:c.o", "Built offloadtest:exe").
+
+`ldd` resolved the identical `libc.so.6` store path on all three of: this machine's own
+elan-managed Lean binary, pushpaka's elan-managed Lean binary, and pushpaka's Lake-built
+executable:
+
+```
+/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libc.so.6
+```
+
+Both machines were built from the identical nixpkgs flake-lock revision and the identical
+`system`, through the same `mkHost` factory and the same `nixpkgsConfig.overlays` list — see
+`docs/hetzner.md`'s pin-equality criterion for exactly what has to keep matching for this
+result to keep holding, and its pin-drift behaviour for what happens, and how it fails
+(silently, as a Lake cache miss, never an error), the day it stops matching.
+
+The server was deleted immediately after capturing this measurement (`hcloud server delete`,
+confirmed with `hcloud server list`), per the billing rule above.

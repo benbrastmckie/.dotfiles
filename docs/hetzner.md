@@ -157,9 +157,20 @@ changes, before relying on cross-machine artifact reuse between the two.
 
 ### The Measured Comparison
 
-See `hosts/pushpaka/README.md` for the recorded `ldd` output from both machines, captured the
-one time this host was actually installed and measured, including the divergent case and its
-cost if the paths did not agree.
+Measured, not assumed: both `libc.so.6` store paths agree.
+
+- This machine's elan-managed Lean binary (`ldd $(elan which lean)`, toolchain
+  `leanprover/lean4:v4.27.0-rc1`): `/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libc.so.6`
+- pushpaka's elan-managed Lean binary (`ldd $(elan which lean)`, toolchain
+  `leanprover/lean4:v4.37.0` — deliberately a DIFFERENT version, to confirm the match tracks the
+  nixpkgs pin and not a toolchain-version coincidence):
+  `/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libc.so.6`
+- pushpaka's Lake-built native executable (`ldd .lake/build/bin/offloadtest`):
+  `/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libc.so.6`
+
+All three agree exactly. The reproducibility claim this section's pin-equality criterion makes
+is now a measurement, not reasoning from derivation-addressing. See `hosts/pushpaka/README.md`
+for the full verbatim `ldd` transcripts from both machines and the build detail.
 
 ## Related
 

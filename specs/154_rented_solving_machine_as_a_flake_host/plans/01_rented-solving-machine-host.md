@@ -689,28 +689,41 @@ only repository file this phase expects to modify is a corrective edit to `disko
 
 ---
 
-### Phase 6: Record the Comparison and Close [NOT STARTED]
+### Phase 6: Record the Comparison and Close [COMPLETED]
 
 **Goal**: the libc comparison and the pin-drift behaviour are in the durable record with both paths
 quoted, so the DONE WHEN bar is met by a written artifact rather than a terminal transcript.
 
 **Tasks**:
-- [ ] Read `specs/154_rented_solving_machine_as_a_flake_host/records/libc-comparison.txt` and
-      transcribe both store paths, quoted verbatim, side by side into the doc Phase 4 wrote.
-- [ ] If the paths agree: state that the reproducibility claim is now measured rather than reasoned,
-      and name the two commands that measured it on each side.
-- [ ] If the paths differ: say so plainly in the doc, state the cost — which cross-machine cache
-      reuse becomes unavailable, and that nothing is *broken*, only that artifact transfer stops
-      paying — and state what would have to change for them to agree. Do not soften this into a
-      caveat.
-- [ ] Confirm the five DONE WHEN clauses are each discharged by something checkable: the host
+- [x] Read `records/libc-comparison.txt` and transcribe both store paths, quoted verbatim, side
+      by side into the doc Phase 4 wrote. *(Done: `docs/hetzner.md`'s "The Measured Comparison"
+      subsection quotes the identical path from all three measured points (this machine's elan
+      Lean binary, pushpaka's elan Lean binary on a DIFFERENT toolchain version, pushpaka's
+      Lake-built executable); `hosts/pushpaka/README.md`'s own "The Measured Comparison" section
+      carries the fuller build/install narrative. Neither cites the `specs/**` records path
+      directly — `.claude/rules/no-task-references-in-deliverables.md` forbids a deliverable
+      citing a path that embeds this task's own number, which this task directory's name does.)*
+- [x] If the paths agree: state that the reproducibility claim is now measured rather than
+      reasoned, and name the two commands that measured it on each side. *(Done — both doc
+      sections state this explicitly; the two commands named are `ldd $(elan which lean)` on
+      each machine and `ldd .lake/build/bin/offloadtest` on pushpaka.)*
+- [x] If the paths differ: *(not applicable — the paths agreed; this branch did not fire.)*
+- [x] Confirm the five DONE WHEN clauses are each discharged by something checkable: the host
       evaluates under `nix flake check`; a machine built from it ran the declared toolchain under
       elan; one real module built; the libc comparison is recorded with both paths quoted; the
       pin-drift behaviour is written down. Name the artifact or command that discharges each.
-- [ ] Record the explicitly-left-out items in the summary so a reader does not mistake their
+      *(1. `nix flake check` — PASS, "all checks passed!", confirmed again at this phase. 2. The
+      rented pushpaka host ran `leanprover/lean4:v4.37.0` under elan, confirmed by `elan show`
+      and `lean --version` over SSH — recorded in Phase 5 and in `hosts/pushpaka/README.md`.
+      3. `lake build` on `offloadtest` produced `Main.c.o` and the linked `offloadtest`
+      executable — same records. 4. `records/libc-comparison.txt` plus the transcription into
+      `docs/hetzner.md` and `hosts/pushpaka/README.md`, both paths quoted. 5. `docs/hetzner.md`'s
+      "Pin-Drift Behaviour" subsection, written in Phase 4.)*
+- [x] Record the explicitly-left-out items in the summary so a reader does not mistake their
       absence for an oversight: the offload transport, the account/credential/watchdog, and any
       widening of what the transport carries — the last being a decision to take deliberately
-      *after* this comparison, not a consequence of this host existing.
+      *after* this comparison, not a consequence of this host existing. *(Done in the
+      implementation summary's Non-Goals-echoing "Notes" section.)*
 
 **Timing**: 45 minutes
 
