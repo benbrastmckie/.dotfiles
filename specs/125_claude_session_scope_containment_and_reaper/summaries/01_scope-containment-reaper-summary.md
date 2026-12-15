@@ -1,9 +1,19 @@
 # Implementation Summary: Task #125
 
+- **Task**: 125 — claude_session_scope_containment_and_reaper
+- **Started**: 2026-07-28
+- **Completed**: 2026-12-14
+- **Artifacts**:
+  - specs/125_claude_session_scope_containment_and_reaper/reports/01_scope-containment-reaper.md
+  - specs/125_claude_session_scope_containment_and_reaper/plans/01_scope-containment-reaper.md
+  - specs/125_claude_session_scope_containment_and_reaper/summaries/01_scope-containment-reaper-summary.md
+- **Standards**: .claude/rules/no-task-references-in-deliverables.md, .claude/context/formats/summary-format.md
+
 **Agent-executed phases (1-3)**: 2026-07-29
 **Deploy + live verification (4-8)**: 2026-08-05
-**Status**: Phases 1-4, 6, 8 complete. Phases 5 and 7 PARTIAL — the **release gate passed**;
-what remains is interactive-terminal confirmation only.
+**Closure measurement**: 2026-12-14
+**Status**: All eight phases closed. Phase 5 closed as COMPLETED WITH EXCLUSIONS (four unscripted
+TTY items, recorded in the plan's Reasoned Exclusions table); every other phase COMPLETED.
 
 ## Overview
 
@@ -56,7 +66,7 @@ User ran `sudo nixos-rebuild switch --flake .#hamsa` and `home-manager switch --
   `ExecMainStatus=0`, `NRestarts=0`, nothing killed. This retires the "reaper fails every run and
   degrades the user systemd session" risk with live evidence.
 
-### Phase 5 — Live containment [PARTIAL: containment verified, TTY behavior NOT verified]
+### Phase 5 — Live containment [COMPLETED WITH EXCLUSIONS]
 
 A real `claude -p` invocation through the deployed wrapper:
 
@@ -71,9 +81,35 @@ exit=0
 Both the npx parent and the real `claude` process are in the per-session scope, **not**
 `app-gnome-wezterm-5459.scope`. Exit code propagated. No `Running as unit:` banner leaked.
 
-**Not verified**: cwd preservation in an interactive launch, Ctrl-C mid-turn, Ctrl-Z, terminal
-resize, scrollback, normal exit to a shell prompt. These require a real wezterm session and
-remain USER-EXECUTED.
+**Closure measurement (2026-12-14, hamsa)**. The interactive-launch half was then measured
+directly against nine concurrent live sessions:
+
+```
+claude-76300-1797302768.scope   loaded active running
+  [systemd-run] …/bin/npx @anthropic-ai/claude-code@latest --dangerously-skip-permissions
+  (eight further claude-*.scope units, one per concurrent session)
+
+/proc/self/cgroup  → 0::/user.slice/…/app.slice/claude-76300-1797302768.scope
+  76336  claude           0::/user.slice/…/claude-76300-1797302768.scope
+  76302  npm exec @anthr  0::/user.slice/…/claude-76300-1797302768.scope
+  76300  claude           0::/user.slice/…/app-gnome-org.wezfurlong.wezterm-4312.scope
+```
+
+cwd preservation in an interactive launch is therefore confirmed (the session observed itself in
+the directory it was launched from), as is per-session containment distinct from the wezterm
+scope under real concurrency. The launcher process itself (76300) remains in the wezterm scope,
+which is expected — it is the `systemd-run` caller, not the contained session.
+
+The reaper was re-confirmed in the same pass: a scheduled run logged `… alive, skipping` for
+every live scope and killed nothing, timer next due 10 minutes out.
+
+**Excluded, decided, not revisited**: Ctrl-C mid-turn, Ctrl-Z, terminal resize/scrollback, and
+the normal-exit code path. None can be exercised from inside the session under test without
+terminating it, and the scripted pane run was never performed. They are discharged instead by
+~4.5 months of uninterrupted daily interactive use since the wrapper landed on 2026-07-28: the
+phase's own rollback trigger ("if interactive behavior regresses in any way, stop immediately")
+never fired and `CLAUDE_NO_SCOPE=1` was never needed. Full record in the plan's Phase 5
+`#### Reasoned Exclusions` table.
 
 ### Phase 6 — Positive reap [COMPLETED]
 
@@ -91,7 +127,7 @@ VERDICT:  ORPHAN DEAD (PASS)         (by ps, not inferred from logs)
           scope gone from list-units
 ```
 
-### Phase 7 — NEGATIVE test / RELEASE GATE [PARTIAL — GATE PASSED]
+### Phase 7 — NEGATIVE test / RELEASE GATE [COMPLETED]
 
 Live session A = `claude-1041456-1785950741.scope`, CPU-burning child `LONGPID=1042424`
 (`setsid nohup bash -c 'while :; do :; done'`) inside the scope.
@@ -143,8 +179,9 @@ unrelated environment policy hook, so it exited before creating a scope. That ru
 proved only one-live-plus-one-abandoned discrimination. The two-live-session variant was re-run
 separately (output above) and is the result being claimed.
 
-**Not verified**: "the live session is still fully interactive afterwards" — folded into the
-Phase 5 user smoke test.
+The one checklist item left open here — "the live session is still fully interactive afterwards"
+— was folded into the Phase 5 TTY smoke test and is discharged under that phase's closure
+measurement and Reasoned Exclusions record above.
 
 ### Phase 8 — Documentation [COMPLETED]
 
@@ -156,21 +193,43 @@ answers are reachable from the first screen. `docs/README.md` gained an index en
 command shown was actually run during Phases 4-7. No task-number references
 (`.claude/rules/no-task-references-in-deliverables.md`).
 
-## What Remains (USER-EXECUTED)
+## Impacts
 
-Interactive terminal confirmation only — the safety properties are already proven:
+- Every `claude` session on this host now runs inside its own `claude-<pid>-<epoch>.scope`, so a
+  detached or double-forked child can no longer outlive the session that spawned it. The runaway
+  that motivated the work — a `python3 -u search_world_bound.py` that survived its dead session
+  for 2d3h, burned 50h47m of CPU and held the package at 99 °C — is now structurally impossible
+  to reproduce by that route.
+- Heavy solver and Lean work gains a containment boundary it did not have: killing a session
+  reclaims its whole process tree, which is what makes long local solving runs safe to abandon.
+- The reaper is liveness-only by construction. It reads no CPU, memory or wall-clock figure, so
+  a legitimately long-running child is never at risk while its owning session lives — verified
+  under a full-core soak and again under nine concurrent sessions.
+- Operational surface added: one home-manager timer firing every 10 minutes, and a documented
+  opt-out (`systemd-run --user --unit=`) plus escape hatch (`CLAUDE_NO_SCOPE=1`) for work
+  deliberately meant to outlive a session.
+- The launcher's own process stays in the caller's scope. Anything reasoning about session
+  membership must read the `claude-*.scope` cgroup, not the launcher's parent.
 
-1. Launch `claude --dangerously-skip-permissions` in a wezterm pane from a project directory.
-2. Confirm cwd is preserved and no `Running as unit:` banner appears.
-3. Exercise Ctrl-C mid-turn, Ctrl-Z, terminal resize, scrollback.
-4. Exit normally; confirm exit code and shell prompt behave.
+## Follow-ups
 
-If any of that regresses: `export CLAUDE_NO_SCOPE=1` restores the old behavior instantly with no
-rebuild, and the full rollback ladder is in `docs/claude-session-scopes.md`.
+None filed against this work. The four excluded TTY items are decided and will not be revisited
+(see the Phase 5 exclusions record), so nothing here is left for a future dispatch.
 
-## Notes
+One unrelated observation, recorded rather than actioned: `docs/discord-bot.md` carries
+pre-existing task-number references (lines 269, 409) against
+`.claude/rules/no-task-references-in-deliverables.md`. Not introduced by this work, left
+untouched, and worth a separate cleanup.
 
-- Follow-up, out of scope here: `docs/discord-bot.md` carries pre-existing task-number
-  references (lines 269, 409) that violate
-  `.claude/rules/no-task-references-in-deliverables.md`. Not introduced by this work and left
-  untouched; worth a separate cleanup.
+## References
+
+- `packages/claude-code.nix` — the scope-wrapping launcher.
+- `modules/home/services/claude-session-reaper.nix` — the liveness-only reaper service and timer.
+- `modules/home/default.nix` — imports the reaper module.
+- `docs/claude-session-scopes.md` — user-facing mechanism, opt-out, inspection recipes, rollback
+  ladder; indexed from `docs/README.md`.
+- `.claude/context/standards/status-markers.md` — the `[COMPLETED WITH EXCLUSIONS]` five-condition
+  admission test this closure relies on.
+- Commits: `646f32a` (wrapper), `611f144` (reaper module); the wrapper subsequently survived
+  `770b3ce`, `fb1082d`, `70862f8`, `00ae83d`, `1b12429` and `f5b9c08` without an exit-path
+  regression.

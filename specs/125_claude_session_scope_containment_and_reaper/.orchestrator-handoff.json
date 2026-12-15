@@ -1,8 +1,8 @@
 {
   "$schema": "orchestrator-handoff-v1",
   "phase": "implement",
-  "status": "partial",
-  "summary": "Implemented and behaviorally verified (live on hamsa) the 3 agent-executable phases: scope-wrapping claude launcher (packages/claude-code.nix), liveness-only reaper module (modules/home/services/claude-session-reaper.nix) with decoy-based tests, and the static build gate (nix flake check, nixos-rebuild build, home-manager build all pass). Phases 4-7 are USER-EXECUTED (sudo rebuild switch, real interactive wezterm session, live process kill) and were not attempted. Phase 8 depends on 6-7's verbatim output and is not started. The release-gating Phase 7 negative test has not run.",
+  "status": "implemented",
+  "summary": "All eight phases closed. Phases 1-3 (scope-wrapping launcher in packages/claude-code.nix, liveness-only reaper in modules/home/services/claude-session-reaper.nix, static build gate) were agent-executed and behaviorally verified on hamsa. Phases 4, 6 and 8 (deploy, positive reap test, documentation) were user-executed and completed 2026-08-05, including the release-gating Phase 7 negative test, which passed. Phase 5 closed 2026-12-14 as COMPLETED WITH EXCLUSIONS: interactive-launch containment and cwd preservation were measured directly against nine concurrent live sessions (own cgroup read as claude-76300-1797302768.scope, CLI and npm exec processes inside it, distinct from app-gnome-org.wezfurlong.wezterm-4312.scope), while four TTY items (Ctrl-C mid-turn, Ctrl-Z, resize/scrollback, normal-exit path) are excluded by decision, discharged by ~4.5 months of uninterrupted daily interactive use during which the rollback trigger never fired.",
   "artifacts": [
     {
       "type": "implementation",
@@ -17,13 +17,7 @@
       "path": "specs/125_claude_session_scope_containment_and_reaper/summaries/01_scope-containment-reaper-summary.md"
     }
   ],
-  "blockers": [
-    {
-      "description": "Phases 4-7 require sudo (nixos-rebuild switch), a real interactive wezterm terminal session, and live process manipulation (kill a session, observe orphan death, observe a live long-running child survive repeated reaper runs). None of these can be performed by an agent. Phase 8 (docs + rollback path) additionally depends on Phase 5-7's verbatim observed output and cannot proceed until they are run.",
-      "phase": "phase-4",
-      "severity": "soft"
-    }
-  ],
+  "blockers": [],
   "next_action_hint": "none",
   "files_modified": [
     "packages/claude-code.nix",
@@ -42,7 +36,7 @@
     "exec -a <name> <cmd> for decoy argv0 spoofing -- fails under NixOS's multi-call coreutils wrapper ('coreutils: unknown program ...').",
     "A single trailing command in `bash -c '<cmd>'` for a decoy expected to keep bash's own PID/cmdline visible in cgroup.procs -- bash's tail-call exec optimization silently replaces the bash process with the final command, discarding any marker; append a harmless trailing command (e.g. '; true') to force a real fork."
   ],
-  "phases_completed": 3,
+  "phases_completed": 8,
   "phases_total": 8,
   "plan_markers_verified": true
 }

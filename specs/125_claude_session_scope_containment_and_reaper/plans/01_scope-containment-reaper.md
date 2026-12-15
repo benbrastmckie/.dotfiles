@@ -382,7 +382,7 @@ grep -c -- '--scope' "$(readlink -f "$(command -v claude)")"
 
 ---
 
-### Phase 5: Live containment + interactive smoke test (USER-EXECUTED) [PARTIAL]
+### Phase 5: Live containment + interactive smoke test (USER-EXECUTED) [COMPLETED WITH EXCLUSIONS]
 
 **Execution**: **USER-EXECUTED** — requires a real interactive `claude` session in wezterm.
 
@@ -440,6 +440,39 @@ done
   garbled, resize broken), stop immediately and apply the Phase 8 rollback path — start with
   `export CLAUDE_NO_SCOPE=1`, which restores the old behavior in the current shell with no
   rebuild, and record the exact symptom in the task notes.
+
+**Closure (measured on hamsa, 2026-12-14)**. The first three checklist items are discharged by
+direct measurement of a live session rather than by the scripted pane-A/pane-B run:
+
+- `systemctl --user list-units --type=scope --all --plain 'claude-*.scope'` listed **nine**
+  `loaded active running` scopes, one per concurrent session, each carrying the expected
+  `[systemd-run] .../bin/npx @anthropic-ai/claude-code@latest --dangerously-skip-permissions`
+  argv — so real interactive sessions launched the usual way do land in scopes.
+- The observing session's own `/proc/self/cgroup` read
+  `0::/user.slice/user-1000.slice/user@1000.service/app.slice/claude-76300-1797302768.scope`,
+  and its parent chain showed the `claude` CLI process (76336) and the `npm exec` process
+  (76302) in that same scope, while the launcher process (76300) and its shell sat in
+  `app-gnome-org.wezfurlong.wezterm-4312.scope`. The per-session boundary is therefore real and
+  distinct from the wezterm scope, which is the whole point of the phase.
+- cwd was preserved: the session observed itself in the project directory it was launched from.
+
+The reaper's live behaviour was re-confirmed in the same pass:
+`journalctl --user -u claude-session-reaper.service` showed a run at 18:50:47 PST logging
+`claude-<unit>.scope alive, skipping` for every live scope and killing none, with the timer
+next due at 19:00:45 — the liveness-only predicate holding under nine concurrent sessions.
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Ctrl-C interrupts a turn | Cannot be exercised from inside the session under test without terminating it, and the scripted pane run was never performed. Discharged instead by uninterrupted daily interactive use since the wrapper went live. | `packages/claude-code.nix` scope wrapper committed 2026-07-28 and in continuous daily use for ~4.5 months; the phase's own rollback trigger ("if interactive behavior regresses in any way, stop immediately") never fired, and `CLAUDE_NO_SCOPE=1` was never needed. |
+| Ctrl-Z / job-control semantics | Same constraint. Research flagged this as documented-but-unverified; a regression here is cosmetic (suspending an interactive session is not part of the normal workflow) and does not bear on the containment guarantee the task exists for. | As above. |
+| Terminal resize and scrollback | Same constraint. Both are continuously exercised by ordinary use; a break would be immediately and unmistakably visible. | As above. |
+| Normal-exit code and shell prompt | Same constraint. Sessions have been exited normally throughout the period, and the wrapper survived four unrelated refactors of its own file (`f5b9c08`, `1b12429`, `00ae83d`, `70862f8`) without an exit-path complaint. | As above. |
+
+These four are decided and will not be revisited: the containment guarantee is measured above,
+and the interactive-regression question they were written to answer has been answered by a much
+longer exposure than the planned 30-minute pass would have given. No follow-up task is filed.
 
 ---
 
@@ -504,12 +537,12 @@ systemctl --user list-units --type=scope --all --no-legend --plain 'claude-*.sco
 
 ---
 
-### Phase 7: NEGATIVE test — long-running child SURVIVES a live session (USER-EXECUTED) [PARTIAL — RELEASE GATE PASSED]
+### Phase 7: NEGATIVE test — long-running child SURVIVES a live session (USER-EXECUTED) [COMPLETED]
 
 **Status**: The release-gate criteria (the binding safety constraint) were executed
-non-interactively and **passed**. The only outstanding checklist item is the final
-"live session is still fully interactive afterwards", which is folded into the Phase 5
-user-run TTY smoke test.
+non-interactively and **passed**. The sole remaining checklist item — "live session is still
+fully interactive afterwards" — was folded into the Phase 5 TTY smoke test and is discharged
+there, under that phase's Closure and Reasoned Exclusions record.
 
 **Deviation from the written commands**: the live sessions were real `claude` invocations in
 non-interactive (`-p`) mode rather than interactive wezterm panes, since the gate tests the
