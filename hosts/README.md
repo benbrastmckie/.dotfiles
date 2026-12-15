@@ -16,6 +16,12 @@ Hardware configuration for the Hamsa host system (AMD laptop).
 ### [usb-installer/](usb-installer/)
 Generic hardware configuration for the USB installer. This configuration is used to create a bootable USB drive that contains the complete dotfiles setup for reproducing the NixOS environment on any machine.
 
+### [pushpaka/](pushpaka/)
+A rented Hetzner Cloud VM, summoned for an offload build and deleted afterward. Hand-authored
+hardware profile (no machine exists to generate one from), a declarative disko disk layout, a
+headless-reduced closure, and zero declared secrets. See `pushpaka/README.md` and
+`docs/hetzner.md`.
+
 ### [iso/](iso/)
 ISO installer image configuration. Wired directly via `lib.nixosSystem` in `flake.nix` rather
 than through `mkHost`, since an installer image has no `hardware-configuration.nix`.
@@ -23,15 +29,21 @@ than through `mkHost`, since an installer image has no `hardware-configuration.n
 ## Structure
 
 Each host directory contains:
-- `hardware-configuration.nix` - Auto-generated hardware configuration
+- `hardware-configuration.nix` - Auto-generated hardware configuration, except on `pushpaka/`,
+  where it is hand-authored (no machine exists to generate it from until `nixos-anywhere`
+  installs the host).
 
 Some host directories also carry:
 - `default.nix` - Optional, host-toggled NixOS module (opt-in only, wired in explicitly via
   `extraModules` in `flake.nix`; see `.claude/rules/nix.md`'s Optional/Host-Toggled Modules
   convention). Present on `hamsa/` and `nandi/` (Discord bot relay opt-in, currently commented
-  out) and `usb-installer/` (installer-specific overrides).
+  out), `usb-installer/` (installer-specific overrides), and `pushpaka/` (boot loader, closure
+  reduction, zero secrets, sshd).
+- `disko.nix` - Declarative disk layout consumed by the `disko` flake input. Present only on
+  `pushpaka/`, the one host installed via `nixos-anywhere` rather than hand-partitioned ahead of
+  time.
 - `README.md` - Per-host notes on hardware details and building. Present on `garuda/`, `hamsa/`,
-  and `nandi/`.
+  `nandi/`, and `pushpaka/`.
 
 ## Usage
 
@@ -80,6 +92,6 @@ sudo nixos-rebuild switch --flake .#$(hostname)
 ./scripts/update.sh
 ```
 
-Available hosts: `garuda`, `nandi`, `hamsa`, `usb-installer`, `iso`
+Available hosts: `garuda`, `nandi`, `hamsa`, `usb-installer`, `iso`, `pushpaka`
 
 [← Back to main README](../README.md)

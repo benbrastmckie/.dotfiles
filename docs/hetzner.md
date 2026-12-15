@@ -98,6 +98,69 @@ sudo nixos-rebuild switch --flake .#<hostname>
 Then open a fresh shell and re-run the verification above. Revoke the old token in the Cloud
 Console afterwards, not before — a revoked-but-still-deployed token fails every call.
 
+## pushpaka: the Rented Solving Host
+
+`hosts/pushpaka/` declares a Hetzner Cloud VM as a `nixosConfigurations` entry of this flake —
+summoned for an offload build, then deleted — so its environment is reviewable and reproducible
+rather than a snapshot nobody can describe. See `hosts/pushpaka/README.md` for the install
+command and the per-host notes.
+
+### Why nixos-anywhere, Not an Uploaded Image
+
+Two routes exist onto a fresh Hetzner server: `nixos-anywhere` over SSH against a stock Hetzner
+image, or building a raw disk image locally with `hcloud-upload-image` and uploading it. This
+host uses the former. The rejected alternative, `hcloud-upload-image`, requires tooling this
+repository does not otherwise use to build the image, pays Hetzner's image storage, and buys
+only a first-boot convenience that is unnecessary because Hetzner already accepts ordinary SSH
+to a freshly created server — precisely `nixos-anywhere`'s only precondition. The decisive
+property is that `nixos-anywhere` installs from the committed `flake.lock` at install time, so
+no intermediate artifact (an uploaded image) can go stale against the flake.
+
+### The Pin-Equality Criterion
+
+The libc that elan's Lean binary and any Lake-built native library resolve through `nix-ld`
+(`programs.nix-ld`, enabled on every host via `modules/system/nix.nix`) is addressed by its Nix
+store path, not by a version number. Store-path equality for `glibc` — and therefore for that
+libc — between this machine and pushpaka holds exactly when:
+
+1. Both machines build from the **identical `nixpkgs` flake-lock revision**. The value recorded
+   at this repository's `flake.lock` as of this writing is `643809054d65fdd466a63e3155b8c498cb483c04`
+   — stated as the measured example at the time of writing, not as a permanent fact; it moves
+   whenever `nix flake lock --update-input nixpkgs` (or an unscoped `nix flake update`) runs.
+2. Both machines target the **identical `system`**, `x86_64-linux`.
+3. **No overlay or `nixpkgs.config` difference** reaches `stdenv.cc.cc.lib`/`glibc` on either
+   side — this flake's `nixpkgsConfig.overlays` list is shared by every host built through
+   `mkHost`, pushpaka included, so this condition holds by construction as long as a future
+   host-specific overlay is never layered in ahead of it.
+4. The rented host is **actually built from this flake at the moment of comparison**, rather
+   than running a stale generation from an earlier `nixpkgs` revision.
+
+This is a `nix-ld` fact, not an elan fact: elan's downloaded Lean release binary is an ordinary
+non-Nix ELF executable and never enters the Nix store itself. What `nix-ld` does is resolve that
+binary's dynamic linker requests against a store-path `glibc` chosen by this flake, which is the
+mechanism that makes the comparison meaningful at all.
+
+### Pin-Drift Behaviour
+
+`flake.lock` in this repository can move independently of the generation actually deployed on
+pushpaka. Until pushpaka is redeployed (`nixos-anywhere` re-run, or a `nixos-rebuild
+switch --flake .#pushpaka` over SSH once it is reachable), it keeps the old `glibc` store path
+while this machine's next build moves to a new one the moment `nixpkgs` is updated here.
+
+**This is not an error state** — both store paths are individually valid and individually
+reproducible — but it fails *silently* rather than loudly: Lake's own build cache keys embed
+toolchain and library store paths, so any cross-machine artifact reuse between this machine and
+pushpaka simply stops finding matches and falls back to a full rebuild on whichever side is
+behind, rather than raising a mismatch error anywhere. The remedy is procedural, not
+mechanical: redeploy pushpaka whenever this repository's `flake.lock` `nixpkgs` revision
+changes, before relying on cross-machine artifact reuse between the two.
+
+### The Measured Comparison
+
+See `hosts/pushpaka/README.md` for the recorded `ldd` output from both machines, captured the
+one time this host was actually installed and measured, including the divergent case and its
+cost if the paths did not agree.
+
 ## Related
 
 - [packages.md](packages.md) - where `hcloud` sits in the package layout

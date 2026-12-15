@@ -35,7 +35,8 @@ These dotfiles provide a complete NixOS setup with:
 │   ├── nandi/hardware-configuration.nix   # Primary workstation (Intel)
 │   ├── hamsa/hardware-configuration.nix   # Secondary machine (AMD Ryzen AI 300)
 │   ├── garuda/hardware-configuration.nix  # Laptop
-│   └── usb-installer/hardware-configuration.nix
+│   ├── usb-installer/hardware-configuration.nix
+│   └── pushpaka/                          # Rented Hetzner Cloud VM; hand-authored + disko.nix
 │
 ├── packages/                      # Custom derivations (not in nixpkgs)
 │   ├── claude-code.nix            # Claude Code AI assistant (NPX wrapper)

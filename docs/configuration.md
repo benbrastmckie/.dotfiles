@@ -13,7 +13,8 @@ The configuration spans three primary files and several support directories:
 │   ├── nandi/             # Primary workstation
 │   ├── hamsa/             # Secondary machine
 │   ├── garuda/            # Laptop
-│   └── usb-installer/     # USB installer image
+│   ├── usb-installer/     # USB installer image
+│   └── pushpaka/          # Rented Hetzner Cloud VM — hand-authored + disko.nix
 ├── packages/              # Custom derivations (claude-code, opencode, loogle, etc.)
 ├── overlays/              # Extracted overlays (claude-squad, unstable, python) — see overlays/README.md
 ├── lib/                   # mkHost helper function (lib/mkHost.nix)

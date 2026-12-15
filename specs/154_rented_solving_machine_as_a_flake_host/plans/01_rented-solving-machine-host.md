@@ -421,14 +421,14 @@ covering check.
 
 ---
 
-### Phase 4: Write Down the Pin Criterion and the Drift Behaviour [NOT STARTED]
+### Phase 4: Write Down the Pin Criterion and the Drift Behaviour [COMPLETED]
 
 **Goal**: WORK(3) is discharged in a durable doc — exactly what must match for the store paths to
 match, and exactly what happens when this machine's pin moves ahead of the rented machine's — and
 the repository's own host inventories name the new host.
 
 **Tasks**:
-- [ ] Write the pin-equality criterion: store-path equality for glibc, and therefore for the libc
+- [x] Write the pin-equality criterion: store-path equality for glibc, and therefore for the libc
       that elan's Lean binary and any Lake-built native library resolve through nix-ld, holds
       exactly when (1) both machines build from the identical `nixpkgs` flake-lock revision —
       naming the current value `643809054d65fdd466a63e3155b8c498cb483c04` as the measured example,
@@ -436,28 +436,37 @@ the repository's own host inventories name the new host.
       `nixpkgs.config` difference reaching `stdenv.cc.cc.lib`/`glibc`, and (4) the rented host is
       actually built from this flake at the moment of comparison rather than running a stale
       generation. State explicitly that this is a nix-ld fact, not an elan fact: elan's downloaded
-      Lean release binary is an ordinary non-Nix ELF and never enters the store itself.
-- [ ] Write the pin-drift behaviour: `flake.lock` here can move independently of the generation
+      Lean release binary is an ordinary non-Nix ELF and never enters the store itself. *(Written
+      to `docs/hetzner.md`'s new "pushpaka: the Rented Solving Host" section, "The Pin-Equality
+      Criterion" subsection.)*
+- [x] Write the pin-drift behaviour: `flake.lock` here can move independently of the generation
       deployed on the rented host. Until the rented host is redeployed, it keeps the old glibc
       store path while this machine's next build moves to a new one. **This is not an error state**
       — both paths are individually valid and reproducible — but it fails *silently*: Lake's cache
       keys embed toolchain and library store paths, so any cross-machine artifact reuse stops
       finding matches and falls back to a full rebuild on whichever side is behind, rather than
       reporting a mismatch. The remedy is procedural: redeploy the rented host whenever
-      `flake.lock`'s `nixpkgs` revision changes, before relying on cross-machine reuse.
-- [ ] Record the route decision and the rejected alternative in the same doc, so a reader does not
-      have to open this plan to learn why `hcloud-upload-image` was not taken.
-- [ ] Add `hosts/pushpaka/README.md`, following the `garuda`/`hamsa`/`nandi` precedent: what the
+      `flake.lock`'s `nixpkgs` revision changes, before relying on cross-machine reuse. *(Written
+      to the same section, "Pin-Drift Behaviour" subsection.)*
+- [x] Record the route decision and the rejected alternative in the same doc, so a reader does not
+      have to open this plan to learn why `hcloud-upload-image` was not taken. *(Written to the
+      same section, "Why nixos-anywhere, Not an Uploaded Image" subsection.)*
+- [x] Add `hosts/pushpaka/README.md`, following the `garuda`/`hamsa`/`nandi` precedent: what the
       host is for, that its `hardware-configuration.nix` is hand-authored rather than generated,
       the `nixos-anywhere` install command, and the delete-never-power-off billing rule.
-- [ ] Update `hosts/README.md`: add a `### pushpaka/` entry, note the extra `disko.nix` file in the
+- [x] Update `hosts/README.md`: add a `### pushpaka/` entry, note the extra `disko.nix` file in the
       Structure section, and add `pushpaka` to the "Available hosts" line.
-- [ ] Update the two other places that enumerate hosts: `README.md`'s directory tree and
+- [x] Update the two other places that enumerate hosts: `README.md`'s directory tree and
       `docs/configuration.md`'s tree.
-- [ ] Write no task numbers into any of these files. `docs/**`, `README.md` and `hosts/**` are
+- [x] Write no task numbers into any of these files. `docs/**`, `README.md` and `hosts/**` are
       deliverables, and `.claude/rules/no-task-references-in-deliverables.md` forbids "task N"
       citations there; cite durable anchors (filenames, section headings) instead. The gate-4 lint
-      below is what catches a slip.
+      below is what catches a slip. *(Confirmed: `check-task-references.sh` reports 0
+      unexempted occurrences, below.)*
+- [x] Scope Hypothesis resolved: `docs/hetzner.md`'s existing section structure (account,
+      billing, watchdog, token rotation) reads as a reasonable fit for a new "pushpaka" section
+      about the same provider, so the contingency file `docs/rented-solving-host.md` was not
+      needed.
 
 **Timing**: 1 hour
 
