@@ -5,7 +5,7 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M1: Current work](#milestone-m1) | active | 5/12 | none |
+| [M1: Current work](#milestone-m1) | active | 6/12 | none |
 
 ## Previous work
 
@@ -13,10 +13,11 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-09T19:53:42Z -- session sess_1796842675_cb67ee
+Recorded 2026-12-15T04:46:19Z -- session sess_1797304506_42fb18
 
 ```
-153 completed       Operate a rented cloud machine from this configuration, and never leave one r...
+131 completed       Install claude-refresh timer via home-manager and make mako idle-Lean-tree pr...
+154 completed       The rented solving machine as a host in this flake, at this machine's own nix...
 ```
 
 ### Dispatch order
@@ -28,8 +29,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 15, 19, 23, 41, 42, 43, 46, 67, 68, 77, 124, 125, 126, 131, 133, 148, 154
-2. 117, 120
+1. 15, 19, 23, 41, 42, 43, 46, 67, 68, 77, 124, 125, 126, 148
+2. 117, 120, 133
 3. 78
 
 See also: [Rules, conventions and repo context](#roadmap-context)
@@ -39,7 +40,7 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Work already scheduled when this store adopted milestones. Divide it into real milestones on a later /roadmap run.
 
-- **Progress**: active -- 2/4 batches, 5/12 tasks done
+- **Progress**: active -- 2/4 batches, 6/12 tasks done
 - **Review**: none
 
 **Batch 1** (done) -- Make the Sapience client declarative and stop the vendor re-wiring its machine-wide hooks
@@ -57,12 +58,12 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 77 ready            niri_gnome_service_reconciliation
 ```
 
-**Batch 4** -- Contain and schedule Claude's own session hygiene on one systemd user-unit surface
+**Batch 4** -- Contain and schedule Claude's own session hygiene on one systemd user-unit surface (1/2 done)
 
 ```
-/orchestrate 125, 131
+/orchestrate 125
 125 PARTIAL         claude_session_scope_containment_and_reaper
-131 ready           Install claude-refresh timer via home-manager and make mako idle-Lean-tree pr...
+131 done            Install claude-refresh timer via home-manager and make mako idle-Lean-tree pr...
 ```
 
 <a id="roadmap-context"></a>
@@ -93,6 +94,7 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 148 HOLD            sapience_client_repo_link_update_and_verification
 41 BLOCKED          reenable_pdf2docx_nixpkgs_fix
 42 BLOCKED          reenable_jupytext_nixpkgs_fix
+133 blocked:126     restructure_nix_configuration_layout
 15 ready            configure_timezone_location_based
 19 ready            install_setup_mcp_servers_web_development
 23 ready            install_simple_webcam_recording_software
@@ -101,6 +103,4 @@ Work already scheduled when this store adopted milestones. Divide it into real m
 67 ready            migrate_r_env_back_to_stable_nixpkgs
 68 ready            fix_broken_zfs_kernel_installer_builds
 126 ready           nix_fmt_whole_tree_formatter_drift
-133 ready           restructure_nix_configuration_layout
-154 ready           The rented solving machine as a host in this flake, at this machine's own nix...
 ```
