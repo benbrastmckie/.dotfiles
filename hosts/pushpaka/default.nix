@@ -7,7 +7,6 @@
 # module's setting below: modules/system/boot.nix sets `loader.systemd-boot.enable = true` as
 # a plain `true`, which only `mkForce` can override.
 {
-  config,
   lib,
   pkgs,
   username,
@@ -26,46 +25,45 @@
   # not `lib.mkDefault`, because every option it overrides is set as a plain value (not already
   # a default) in the module it comes from.
 
-  # Re-adds `elan` explicitly: this `environment.systemPackages` override REPLACES
-  # `modules/system/packages.nix`'s own GUI-heavy list rather than appending to it, so `elan`'s
-  # presence here is load-bearing and must not be "tidied away" as a duplicate of that module's
-  # own `elan` entry (see WORK(1): the whole point of this host is that an elan-managed
-  # toolchain runs under nix-ld exactly as it does on this machine, never a Nix-provided Lean).
-  #
-  # `config.environment.corePackages ++ config.environment.defaultPackages` MUST be included
-  # explicitly in this forced list — this is the one genuinely load-bearing correction a real
-  # install caught: `environment.systemPackages = config.environment.corePackages ++
-  # config.environment.defaultPackages;` in nixpkgs's own
-  # `nixos/modules/config/system-path.nix` sets `environment.systemPackages` itself, at the same
-  # (normal) priority as `modules/system/packages.nix`'s list, so a bare `lib.mkForce [...]`
-  # here does not just replace packages.nix's contribution — it discards NixOS's own baseline
-  # too (`bashInteractive`, `coreutils-full`, `findutils`, `gnugrep`, `gnused`, `util-linux`,
-  # `stdenv.cc.libc`, and the rest of `corePackages`/`defaultPackages`), since the module system
-  # keeps only the lowest-priority (most forceful) definitions for a given option and discards
-  # every other definition entirely, regardless of which module provided it. A first attempt
-  # that omitted this produced a target system with no `/bin/bash`: `nixos-anywhere`'s chroot
-  # step failed with "chroot: failed to run command
-  # '/nix/var/nix/profiles/system/sw/bin/bash': No such file or directory", confirmed by
-  # inspecting the target's own `/mnt/nix/store` after the failed install. `environment.corePackages`
-  # and `environment.defaultPackages` are public options (not internal), so reading them back
-  # here is unaffected by this file's own force on `systemPackages`.
-  environment.systemPackages = lib.mkForce (
-    config.environment.corePackages
-    ++ config.environment.defaultPackages
-    ++ (with pkgs; [
-      elan
-      git
-      curl
-      gnumake
-      gcc
-      python3
-      neovim
-      tmux
-      ripgrep
-      fd
-      htop
-    ])
-  );
+  # `disabledModules`, not `lib.mkForce` on `environment.systemPackages`, is how
+  # `modules/system/packages.nix`'s GUI-heavy list is excluded from this host. Two real-install
+  # attempts (recorded in this phase's checklist annotation) tried forcing
+  # `environment.systemPackages` directly and each time discarded MORE than intended:
+  # `environment.systemPackages` is set at the SAME (normal) priority by `packages.nix` AND by
+  # several of nixpkgs's own always-on modules on the identical option path —
+  # `nixos/modules/config/system-path.nix` (`corePackages`/`defaultPackages`: `bashInteractive`,
+  # `coreutils-full`, etc.) and `nixos/modules/system/boot/systemd.nix`
+  # (`environment.systemPackages = [ cfg.package ];`, where `systemctl`/`journalctl` come from)
+  # among them — and `lib.mkForce` keeps only the lowest-priority (most forceful) definitions
+  # for an option, discarding every OTHER contributor regardless of which module provided it.
+  # Hand-reconstructing "everything except packages.nix's list" by re-adding each discovered
+  # contributor one at a time is exactly the failure mode that produced two live-install
+  # failures in a row (first no `/bin/bash`, then no `systemctl`) and is not a pattern worth
+  # repeating a third time for a contributor not yet discovered. `disabledModules` instead
+  # removes `packages.nix`'s own module from evaluation entirely, by its resolved file path —
+  # every OTHER always-on module's `environment.systemPackages` contribution (corePackages,
+  # defaultPackages, systemd's own package, and anything else not yet enumerated) is completely
+  # unaffected, because this mechanism never touches the merge at the option level at all.
+  disabledModules = [ ../../modules/system/packages.nix ];
+
+  # Re-adds `elan`: with `packages.nix` disabled above, its own `elan` entry is gone too, and
+  # the whole point of this host is that an elan-managed toolchain runs under nix-ld exactly as
+  # it does on this machine, never a Nix-provided Lean (see WORK(1)). This is a PLAIN
+  # (non-forced) addition, which is deliberate: it needs to merge alongside, not replace,
+  # whatever corePackages/defaultPackages/systemd's own package/etc. still contribute.
+  environment.systemPackages = with pkgs; [
+    elan
+    git
+    curl
+    gnumake
+    gcc
+    python3
+    neovim
+    tmux
+    ripgrep
+    fd
+    htop
+  ];
 
   # Graphical surface and audio, forced off by option name in one `services` block (statix's
   # repeated-keys check rejects re-opening `services.*` separately per line): desktop.nix and

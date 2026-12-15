@@ -300,25 +300,46 @@ instead of inheriting the factory's desktop stack — with the reduction *measur
       override replaces rather than appends, so `elan`'s presence here is load-bearing and must not
       be "tidied away" as a duplicate of `modules/system/packages.nix`. *(deviation: altered,
       found and fixed during Phase 5's real install — recorded here rather than only there
-      because it changes this phase's own measured numbers below. A first version of this force
-      was a bare `lib.mkForce (with pkgs; [ elan git curl ... ]);`, with no other packages.
-      nixpkgs's own `nixos/modules/config/system-path.nix` sets
+      because it changes this phase's own mechanism and measured numbers below. Two live-install
+      attempts caught two successive, real bugs, both in the same `lib.mkForce
+      environment.systemPackages` mechanism, before landing on a third, structurally different
+      fix:
+      (1) A first version was a bare `lib.mkForce (with pkgs; [ elan git curl ... ]);`, with no
+      other packages. nixpkgs's own `nixos/modules/config/system-path.nix` sets
       `environment.systemPackages = config.environment.corePackages ++
       config.environment.defaultPackages;` at the SAME (normal) priority as
       `modules/system/packages.nix`'s list, so that bare `mkForce` discarded NixOS's own
       baseline too — `bashInteractive`, `coreutils-full`, `findutils`, `gnugrep`, `gnused`,
-      `util-linux`, `stdenv.cc.libc`, and the rest of `corePackages`/`defaultPackages` — not
-      only `packages.nix`'s GUI-heavy list. This was invisible to every check in this phase
-      (`nix flake check`, the dry-run `toplevel` build, the package-count and closure-size
-      deltas) because none of them execute anything inside the built closure; it surfaced only
-      when Phase 5's real `nixos-anywhere` install tried to chroot into the installed target and
-      failed with "chroot: failed to run command
+      `util-linux`, `stdenv.cc.libc`. Invisible to `nix flake check`, the dry-run `toplevel`
+      build, and the package-count/closure-size deltas (none execute anything inside the built
+      closure); surfaced only when `nixos-anywhere`'s install tried to chroot into the installed
+      target and failed: "chroot: failed to run command
       '/nix/var/nix/profiles/system/sw/bin/bash': No such file or directory" — confirmed by
-      inspecting the target's own `/mnt/nix/store` directly over SSH. Fixed by explicitly
+      inspecting the target's own `/mnt/nix/store` directly over SSH. Patched by explicitly
       including `config.environment.corePackages ++ config.environment.defaultPackages` in the
-      forced list — both are public options, unaffected by this file's own force on
-      `systemPackages` itself, so reading them back here is safe. This is the kind of
-      "measured, not assumed" gap WORK(4) exists to catch, just one phase earlier than expected.)*
+      forced list.
+      (2) That patch was ITSELF incomplete: a second real install (on the same server, after
+      `disko` re-partitioned it) booted successfully but had no `systemctl`/`journalctl` either —
+      `nixos/modules/system/boot/systemd.nix` ALSO sets
+      `environment.systemPackages = [ cfg.package ];` at the same normal priority, a second
+      always-on contributor `mkForce` was still discarding. Re-deriving the premise at this
+      point: `lib.mkForce` on this one option is fundamentally the wrong mechanism, because an
+      unknown and possibly-unbounded set of always-on modules besides `packages.nix` contribute
+      to the identical option at the identical priority, and hand-reconstructing "everything
+      except packages.nix's list" by re-adding each one as it is discovered does not converge —
+      it is the same failure mode repeating.
+      (3) The actual fix: `disabledModules = [ ../../modules/system/packages.nix ];`, which
+      removes `packages.nix`'s own module from evaluation BY FILE PATH rather than filtering the
+      merged `environment.systemPackages` value — every other always-on module's contribution
+      (corePackages, defaultPackages, systemd's own package, and anything not yet enumerated) is
+      completely unaffected, because this mechanism never touches the option-level merge at all.
+      `environment.systemPackages` in this file reverted to a PLAIN (non-forced) list — `elan`
+      plus the rest — which merges alongside whatever remains, rather than replacing it.
+      Confirmed statically before the third live install: the built `toplevel`'s own
+      `sw/bin/bash`, `sw/bin/systemctl`, and `sw/bin/elan` all exist (Phase 5's task list
+      records whether the third live install itself completed cleanly). This is the kind of
+      "measured, not assumed" gap WORK(4) exists to catch, just one phase earlier than expected,
+      and twice over before the actual fix.)*
 - [x] Force off the graphical surface by option name: `services.xserver.enable`,
       `services.desktopManager.gnome.enable`, `services.displayManager` auto-login, and the GNOME
       service cluster `modules/system/desktop.nix` enables. Use `lib.mkForce false` on each —
@@ -341,14 +362,21 @@ instead of inheriting the factory's desktop stack — with the reduction *measur
 - [x] Enable `services.openssh` with `PasswordAuthentication = false` and a root/`benjamin`
       `authorizedKeys` entry — without it the installed machine is unreachable and Phase 5 cannot
       proceed. *(The key used is this machine's own `~/.ssh/id_ed25519.pub`, already public.)*
-- [x] Measure the after-state with the same two commands and record the delta. *(Measured, after
-      the `corePackages`/`defaultPackages` fix above: 49 packages (was 367); closure
-      6,090,095,872 bytes (~6.09 GB, was ~57.7 GB) — a reduction of roughly 51.6 GB. An earlier,
-      buggy measurement before that fix read 11 packages / 6,096,025,744 bytes — almost the same
-      closure size, because the missing `corePackages`/`defaultPackages` were a small fraction
-      of the ~51 GB `packages.nix` itself accounted for — which is exactly why the bug was
-      invisible to this phase's own size-delta check; `/sw/bin/bash` existing in the built
-      closure is confirmed directly, not inferred from the byte count.)*
+- [x] Measure the after-state with the same two commands and record the delta. *(Final measured
+      values, after the `disabledModules` fix above: **173 packages** (was 367); closure
+      **6,189,097,880 bytes (~6.19 GB, was ~57.7 GB)** — a reduction of roughly 51.5 GB. The
+      package count is higher than the two intermediate (buggy) measurements (11, then 49)
+      because `disabledModules` keeps every always-on module's OWN contribution to
+      `environment.systemPackages` intact — `networking.nix` (NetworkManager, `wpa_supplicant`,
+      `modemmanager`), the `programs.niri.enable`/`programs.xwayland.enable`/
+      `programs.gpu-screen-recorder.enable`/`xdg.portal.enable` toggles `desktop.nix` sets
+      (none of which this phase's literal task list named for forcing off), `services.nix`, and
+      others — and excludes ONLY `packages.nix`'s own list, which is the one genuinely correct
+      reduction target. The closure size is nonetheless still a ~51.5 GB reduction, because
+      `packages.nix`'s GUI-heavy list — GNOME apps, LibreOffice, browsers, media tools — was
+      always the overwhelming majority of the original 57.7 GB, not the smaller always-on
+      contributions kept here. Confirmed directly (not inferred from the byte count):
+      `sw/bin/bash`, `sw/bin/systemctl`, and `sw/bin/elan` all exist in the built `toplevel`.)*
 - [x] Run `nix fmt`.
 
 **Timing**: 1.5 hours
