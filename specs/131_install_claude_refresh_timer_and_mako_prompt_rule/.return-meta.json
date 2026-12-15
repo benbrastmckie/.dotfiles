@@ -1,18 +1,70 @@
 {
-  "status": "partial",
-  "summary": "Implementation in progress (early marker).",
-  "artifacts": [],
-  "modified_files": [],
+  "status": "implemented",
+  "summary": "Installed the claude-refresh hourly home-manager timer (modules/home/services/claude-refresh.nix, imported in modules/home/default.nix) and a mako app-name=claude-refresh criteria section (default-timeout=0) so the idle Lean LSP Kill/Keep prompt stays actionable. All three phases completed; Phase 3 carries one Reasoned Exclusion (the live interactive notify-send round trip) because this host's active graphical session is GNOME, not niri, and starting mako.service there would contest gnome-shell's live D-Bus notification ownership.",
+  "artifacts": [
+    {
+      "type": "implementation",
+      "path": "modules/home/services/claude-refresh.nix",
+      "summary": "New oneshot service + hourly calendar timer running claude-refresh.sh --dry-run, modeled on claude-session-reaper.nix's never-failed discipline."
+    },
+    {
+      "type": "implementation",
+      "path": "modules/home/default.nix",
+      "summary": "One import line for the new claude-refresh service module."
+    },
+    {
+      "type": "implementation",
+      "path": "modules/home/desktop/mako.nix",
+      "summary": "New app-name=claude-refresh criteria section with default-timeout = 0 so the idle Lean LSP prompt never auto-dismisses."
+    },
+    {
+      "type": "summary",
+      "path": "specs/131_install_claude_refresh_timer_and_mako_prompt_rule/summaries/01_claude-refresh-timer-mako-rule-summary.md",
+      "summary": "Implementation summary with verification detail and the Phase 3 Reasoned Exclusion."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Installed and verified the claude-refresh hourly home-manager timer and a mako criteria section making its idle Lean LSP Kill/Keep prompt persistent; host acceptance (timer listing, manual service run, no regression to claude-session-reaper/memory-monitor units) confirmed green, with the live interactive notify-send click/dismiss round trip excluded because this host's active session is GNOME rather than niri."
+  },
+  "modified_files": [
+    "modules/home/services/claude-refresh.nix",
+    "modules/home/default.nix",
+    "modules/home/desktop/mako.nix"
+  ],
   "metadata": {
     "session_id": "sess_1797304506_42fb18",
+    "duration_seconds": 649,
     "agent_type": "nix-implementation-agent",
     "delegation_depth": 1,
     "delegation_path": ["orchestrator", "implement", "nix-implementation-agent"],
-    "phases_completed": 0,
+    "phases_completed": 3,
     "phases_total": 3
   },
-  "partial_progress": {
-    "started_at": "2026-12-15T03:28:12Z",
-    "note": "Early marker written at Stage 0; will be overwritten at final write."
-  }
+  "next_steps": "Mark the task [PR READY]/[COMPLETED] per this repo's non-pr nix task-type terminus; next time a niri session is active, run the live notify-send round trip the plan's Phase 3 Reasoned Exclusion deferred.",
+  "sapience_notes": [
+    {
+      "subject": "claude-refresh.timer installation gap on hamsa",
+      "value": "Before this change, claude-refresh.timer was not installed at all on this host (only claude-session-reaper.timer appeared in systemctl --user list-timers), so the /refresh docs' 'hourly cadence' claim for idle Lean LSP tree detection was never actually running. Fixed by adding modules/home/services/claude-refresh.nix (oneshot + hourly calendar timer) modeled on claude-session-reaper.nix's never-failed discipline."
+    },
+    {
+      "subject": "mako criteria sections land in services.mako.settings as nested attrsets",
+      "value": "This mako home-manager module only supports per-app criteria via a nested attrset keyed by the criteria string (e.g. \"app-name=claude-refresh\" = { default-timeout = 0; ... };) inside services.mako.settings -- the separate criterias/criteria options were removed upstream. The generator always emits global key=value lines first, then one [section] block per nested attrset key, so no explicit ordering workaround is needed to keep global settings first."
+    },
+    {
+      "subject": "Measured: this host's active graphical session is GNOME, not niri",
+      "value": "On hamsa, loginctl/ps confirms the live graphical session is gdm-wayland-session -> gnome-session (tty2, seat0), with org.freedesktop.Notifications owned by gnome-shell (confirmed via busctl --user status). mako.service is correctly disabled/inactive under this session -- not a defect. niri is installed and available as a login option (/run/current-system/sw/share/wayland-sessions/niri.desktop) but was not the active session during this implementation run. A live mako round-trip test on this host requires switching to a niri session first."
+    },
+    {
+      "subject": "Decision: declined to start mako.service to force a live round-trip test",
+      "value": "Starting mako.service while GNOME's gnome-shell already owns org.freedesktop.Notifications would contest that D-Bus name against the live, actively-in-use desktop session (real user plus several concurrent Claude Code agent sessions present at the time). Judged too disruptive for an autonomous agent to risk just to satisfy one acceptance checkbox; verified the generated mako config structurally instead via the hm_makoconfig derivation's text attribute from nix build .#homeConfigurations.<user>.activationPackage, and left the interactive click/dismiss confirmation as an explicit Reasoned Exclusion for the next niri session."
+    },
+    {
+      "subject": "gmail-oauth2.nix precedent was stale in the task description",
+      "value": "The task description's 'see the gmail-oauth2.nix precedent' line for the never-failed systemd unit idiom referenced a module already deleted from this repo (commit 1b12429, per the research round). The idiom survives intact in claude-session-reaper.nix and hetzner-watchdog.nix, which is what this implementation modeled on instead -- a case where a Carried-Figure Discipline check on an old task description caught a genuinely stale file reference before it caused a dead-end search."
+    },
+    {
+      "subject": "Scoped verify-touched.sh run surfaced a known pre-existing unrelated failure, not a regression",
+      "value": "bash .claude/scripts/verify-touched.sh --task-dir ... over the three touched Nix module paths reported 76 passed / 1 failed (NEW) / 13 skipped. The 1 failure, test-common-lib.sh's deployed-vs-source-store drift check over .claude/commands/*.md, is unrelated to any Nix path and matches a pre-loaded memory-context finding about this exact standing gap -- confirming that a dispatch's injected memory-context can correctly pre-identify an expected, non-blocking failure before the check even runs."
+    }
+  ]
 }
