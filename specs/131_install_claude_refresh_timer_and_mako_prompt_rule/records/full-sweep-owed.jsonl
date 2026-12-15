@@ -1,0 +1,3 @@
+{"path":"modules/home/desktop/mako.nix","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-15T03:36:26Z","discharged_ts":null}
+{"path":"modules/home/services/claude-refresh.nix","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-15T03:36:26Z","discharged_ts":null}
+{"path":"modules/home/default.nix","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-15T03:36:26Z","discharged_ts":null}

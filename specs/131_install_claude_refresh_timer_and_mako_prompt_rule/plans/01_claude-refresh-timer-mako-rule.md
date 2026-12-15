@@ -177,28 +177,55 @@ home-manager evaluation of `services.mako.settings` plus a read of the generated
 
 ---
 
-### Phase 3: Host Acceptance and Items (b)/(d) Confirmation [NOT STARTED]
+### Phase 3: Host Acceptance and Items (b)/(d) Confirmation [COMPLETED WITH EXCLUSIONS]
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Live interactive notify-send round trip (click prints `default`, dismiss prints nothing) in the real graphical session | This host's currently-active graphical session is GNOME (`gdm-wayland-session`/`gnome-session` on tty2/seat0), not niri; `mako.service` is correctly `inactive (dead)` under it, same as the research round found, because `gnome-shell` already owns `org.freedesktop.Notifications`. Starting `mako.service` to contest that D-Bus name would disrupt the live, actively-in-use desktop session (the user and several concurrent Claude Code agent sessions present) — out of safe scope for an autonomous agent to risk. | `busctl --user status org.freedesktop.Notifications` shows PID 3326 (`gnome-shell`) as owner; `systemctl --user status mako.service` shows `disabled`/`inactive (dead)`; structural equivalent confirmed instead via `nix build .#homeConfigurations.benjamin.activationPackage`'s `hm_makoconfig` derivation `text` attribute, which contains the exact expected generated config (globals unchanged, `[app-name=claude-refresh]` section with `border-color=#bf616a` and `default-timeout=0` after them); recorded via `issue-record.sh` (class `environment-mismatch`, severity `costly`). |
 
 **Goal**: The timer, the service run, and the prompt round trip all behave as the task's ACCEPTANCE
 section requires on this host, with no regression to sibling units.
 
 **Tasks**:
-- [ ] Apply the configuration (`home-manager switch` via this repo's usual switch path) and confirm
-      the switch emits no new unit warnings.
-- [ ] `systemctl --user list-timers --all | grep claude` shows `claude-refresh.timer` alongside
+- [x] Apply the configuration (`home-manager switch` via this repo's usual switch path) and confirm
+      the switch emits no new unit warnings. *(deviation: altered — ran `home-manager switch
+      --flake .#benjamin` directly rather than the full `scripts/update.sh` path, which also runs
+      `sudo nixos-rebuild switch` system-wide; this task's edits are confined to
+      `modules/home/**`, so the standalone home-manager path alone applies and activates them
+      without the broader, sudo-gated, harder-to-reverse system rebuild. The switch's
+      `reloadSystemd` step reported the user systemd session "degraded", but every named failed
+      unit was pre-existing/unrelated — `home-manager-auto-expire.service` and ~190
+      landrun-sandboxed `run-p*-i*.service` transients from concurrent sibling sessions — none
+      referencing `claude-refresh` or `mako`.)*
+- [x] `systemctl --user list-timers --all | grep claude` shows `claude-refresh.timer` alongside
       `claude-session-reaper.timer`.
-- [ ] `systemctl --user start claude-refresh.service` exits 0; `journalctl --user -u
+- [x] `systemctl --user start claude-refresh.service` exits 0; `journalctl --user -u
       claude-refresh.service -n 50` contains the Lean LSP pass report and the `done` bracket; a
       follow-up `systemctl --user is-failed claude-refresh.service` reports `inactive`, never
       `failed`.
 - [ ] Run the live prompt round trip in the real graphical session (the check research could not
       execute, because `mako.service` was `inactive (dead)` there): `notify-send -a claude-refresh
       -u critical -t 0 -A default=Kill "test" "click or dismiss"` — confirm it survives well past
-      5 s, that clicking prints `default`, and that dismissing prints nothing.
-- [ ] Confirm no regression: `systemctl --user is-active claude-session-reaper.timer` and the
+      5 s, that clicking prints `default`, and that dismissing prints nothing. *(deviation:
+      skipped — this host's currently-active graphical session is GNOME
+      (`gdm-wayland-session`/`gnome-session` on tty2/seat0), not niri; `org.freedesktop.Notifications`
+      is owned by `gnome-shell` (confirmed via `busctl --user status`), so `mako.service` is
+      correctly inactive under this session, same as research found. Starting `mako.service` here
+      would contest that D-Bus name against the live, actively-in-use GNOME session (the user and
+      several concurrent Claude Code agent sessions present) — too disruptive to risk
+      autonomously. Verified structurally instead: `nix build
+      .#homeConfigurations.benjamin.activationPackage`'s `hm_makoconfig` derivation `text`
+      attribute shows the exact expected generated `~/.config/mako/config` content — globals
+      unchanged (`default-timeout=5000` intact) followed by `[app-name=claude-refresh]` with
+      `border-color=#bf616a` and `default-timeout=0`. The live interactive click/dismiss round
+      trip needs a real niri session and is left for the user to run next time one is active;
+      recorded via `issue-record.sh`.)*
+- [x] Confirm no regression: `systemctl --user is-active claude-session-reaper.timer` and the
       memory-monitor units are unchanged, and `systemctl --user list-units --type=scope
       'claude-*.scope'` shows the reaper's enumeration surface is untouched.
-- [ ] Record, in the implementation summary, the confirmed findings for items (b) and (d) — DBus and
+- [x] Record, in the implementation summary, the confirmed findings for items (b) and (d) — DBus and
       Wayland variables already reach a `systemd-run --user` transient unit on this host, and the
       prompt unit is a `.service` that cannot match `claude-*.scope`, doubly enforced by the
       reaper's `--type=scope` filter — as confirmation, not new work.
