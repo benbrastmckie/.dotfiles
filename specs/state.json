@@ -873,15 +873,60 @@
     "sapience"
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796842675_cb67ee",
-    "recorded_at": "2026-12-09T19:53:42Z",
+    "session_id": "sess_1797304506_42fb18",
+    "recorded_at": "2026-12-15T04:46:19Z",
     "tasks": [
       {
-        "number": 153,
-        "title": "Operate a rented cloud machine from this configuration, and never leave one running",
-        "outcome": "completed"
+        "number": 131,
+        "title": "Install claude-refresh timer via home-manager and make mako idle-Lean-tree prompts actionable",
+        "outcome": "completed",
+        "milestone": "M1"
+      },
+      {
+        "number": 154,
+        "title": "The rented solving machine as a host in this flake, at this machine's own nixpkgs pin",
+        "outcome": "completed",
+        "milestone": null
       }
-    ]
+    ],
+    "milestones": [
+      "M1"
+    ],
+    "route_verdicts": [
+      {
+        "task": 131,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 154,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 131,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 154,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      }
+    ],
+    "spawned_tasks": []
   },
   "primary_goals": [
     "Keep this machine's NixOS and Home Manager configuration reproducible, buildable from a clean checkout, and cheap to change: every host builds from `flake.nix` with pinned inputs, user environment lives under `modules/home/**`, system configuration under `modules/system/**`, and no working configuration depends on state that is not in this repository."
