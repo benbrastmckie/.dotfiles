@@ -1,41 +1,33 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/154_rented_solving_machine_as_a_flake_host/reports/01_rented-solving-machine-host.md",
-      "summary": "Design research for the rented solving machine host: re-verified the nix-ld/elan/glibc GROUND claim live, found nix-ld+elan already come free via mkHost, surfaced two new obstacles (desktop-sized package/home-manager closure, per-user sops age key), recommended nixos-anywhere over hcloud-upload-image with rationale, and stated the pin-equality/pin-drift criteria precisely."
+      "type": "plan",
+      "path": "specs/154_rented_solving_machine_as_a_flake_host/plans/01_rented-solving-machine-host.md",
+      "summary": "Six-phase plan declaring the rented solving machine as nixosConfigurations.pushpaka via mkHost: disko/hardware/host files and flake wiring, closure reduction to headless, zero-secrets sops decision, pin-equality and pin-drift documentation, live nixos-anywhere install with the WORK(4) libc measurement, and the recorded comparison."
     }
   ],
-  "next_steps": "Plan the new host: a hosts/<hostname>/ directory (disko partitioning module in place of a generated hardware-configuration.nix) plus a nixosConfigurations.<hostname> entry in flake.nix via mkHost, deciding the minimal package/home-manager override and the sops age key provisioning explicitly, then implement via nixos-anywhere and perform the live libc comparison (WORK item 4) as an acceptance step.",
-  "dispatch_seq": 2,
-  "proposed_file_scope": [
-    "flake.nix",
-    "hosts"
-  ],
-  "landing_target": {
-    "resolved": true,
-    "kind": "library-module",
-    "target": "hosts/<hostname>/ (new host directory, disko-based partitioning module) plus a nixosConfigurations.<hostname> entry in flake.nix built via lib/mkHost.nix",
-    "obstruction": null
-  },
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Multiple new files and real open decisions (host directory plus disko partitioning module, a minimal package/home-manager override, sops age key provisioning) sit ahead of an ordered dependency chain -- define the host, then deploy it, then perform the live libc verification -- which a phased plan should name explicitly rather than treat as one atomic edit.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research report whose GROUND premise was re-derived live at plan time; the three decisions research deliberately left open are closed here, and no further research, revision, or division is needed.",
     "evidence": [
-      "new host directory + disko module + flake.nix nixosConfigurations entry to write",
-      "two previously-undocumented design obstacles found, each needing an explicit plan-level decision (package/home-manager closure override; per-user sops age key provisioning for a brand-new host)",
-      "live verification (WORK item 4) mechanically depends on the host existing and being deployed first",
-      "GROUND premise (nix-ld/elan/glibc store path) re-verified live and confirmed, not refuted -- no further research round needed to unblock planning"
+      "nix flake check measured PASS (exit 0, all 5 checks) at starting commit f3e79cd, so every criterion naming it is phrased absolutely per plan-format.md's escape hatch",
+      "glibc store path re-derived at plan time from this flake's own pin (.#nixosConfigurations.hamsa.pkgs.glibc.outPath) matches the carried GROUND value exactly",
+      "mkHost's unconditional hosts/<hostname>/hardware-configuration.nix requirement confirmed at plan time, correcting the research report's Recommendation 1 wording before it could produce a non-evaluating host",
+      "all three open decisions closed in the plan's Decisions section (hostname, minimal-closure override mechanism and allow-list, sops zero-secrets over --extra-files) with rejected alternatives recorded",
+      "validate-artifact.sh reports PASS with 0 warnings on the plan"
     ]
   },
+  "next_steps": "Run /orchestrate 154 to execute the plan",
+  "phase_count": 6,
+  "estimated_hours": 7.5,
+  "dependency_waves": [[1], [2, 4], [3], [5], [6]],
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1797304506_42fb18_154",
-    "agent_type": "nix-research-agent",
-    "duration_seconds": 439,
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "nix-research-agent"],
-    "findings_count": 6,
-    "issue_log_contribution": 3
-  }
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 4
 }

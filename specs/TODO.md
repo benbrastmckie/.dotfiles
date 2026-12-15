@@ -29,7 +29,7 @@ next_project_number: 155
 
 67 [NOT STARTED] — Migrate R environment back to stable nixpkgs once nixos-26.05...
 68 [NOT STARTED] — The iso and usb-installer nixosConfigurations fail to build...
-154 [PLANNING] — The rented solving machine as a host in this flake, at this...
+154 [PLANNED] — The rented solving machine as a host in this flake, at this...
 
 ### Services
 
@@ -37,7 +37,7 @@ next_project_number: 155
 23 [PLANNED] — install\_simple\_webcam\_recording\_software
 43 [RESEARCHED] — install\_forgejo\_self\_hosted\_git
 46 [RESEARCHED] — Investigate and fix Gmail OAuth2 token expiry - tokens keep...
-131 [PLANNED] — Install claude-refresh timer via home-manager and make mako...
+131 [IMPLEMENTING] — Install claude-refresh timer via home-manager and make mako...
 
 ### Desktop
 
@@ -61,11 +61,12 @@ next_project_number: 155
 ## Tasks
 
 ### 154. The rented solving machine as a host in this flake, at this machine's own nixpkgs pin
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: nix
 - **Topic**: nix-infrastructure
 - **Dependencies**: Task 153
 - **Research**: [154_rented_solving_machine_as_a_flake_host/reports/01_rented-solving-machine-host.md]
+- **Plan**: [154_rented_solving_machine_as_a_flake_host/plans/01_rented-solving-machine-host.md]
 
 **Description**: Define the rented solving machine declaratively, as a host of this flake, so that its environment is reviewable and reproducible rather than a snapshot nobody can describe. GROUND (measured 2026-12-08 on this machine): elan's own Lean binary and a Lake-built native library BOTH resolve their libc to `/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103`, and the elan toolchain runs here at all only because `programs.nix-ld` is enabled at `modules/system/nix.nix` line 38. A machine built on another distribution therefore produces native objects referencing a libc path that does not exist here, while a NixOS machine at the same nixpkgs pin produces the identical store path. `flake.nix` line 21 already records that the `lean4` input floats on upstream's default branch and is NOT the toolchain: elan owns the toolchain (six are installed) and Lake owns the build cache, which it separates per toolchain version. `lib/mkHost.nix` takes a hostname plus `extraModules`, and the `usb-installer` entry already builds an image from this flake, so a further host is a known operation rather than a new one. nixpkgs carries `nixos-anywhere` 1.13.0 and `hcloud-upload-image` 1.5.0. WORK: (1) A host for the rented machine, built through the existing factory rather than beside it, carrying `programs.nix-ld` so that an elan toolchain runs there as it does here, and carrying elan itself -- never a Nix-provided Lean, which would key Lake's cache to a different toolchain and miss every module. (2) Choose the route onto the provider, an SSH install or an uploaded image, and record why the other was not taken. (3) The pin: state exactly what must match for the store paths to match, and what happens when this machine's pin moves ahead of the rented machine's. (4) VERIFY THE PRIZE RATHER THAN ASSUME IT. That a machine at the same pin reproduces the libc path above is reasoning, not a measurement. Build one native object on the rented machine, resolve its libc path, and record both paths side by side. If they differ, say so and say what it costs. LEFT OUT: the offload transport and its scripts, which belong to the agent system's own source store; the account, the credential and the stray-machine guard, which are settled separately; and any widening of what the transport carries, which is a decision to take deliberately after the comparison in (4) and is not a consequence of this host existing. ORDER: nothing here depends mechanically on work in another repository, but building this host before a control has been shown to round-trip buys nothing, so expect to do it second. DONE WHEN: the host evaluates under `nix flake check`; a machine built from it runs the toolchain its target repository declares, under elan; one real module builds on it; the libc comparison of (4) is recorded with both paths quoted; and the pin-drift behaviour is written down
 
@@ -130,7 +131,7 @@ next_project_number: 155
 ---
 
 ### 131. Install claude-refresh timer via home-manager and make mako idle-Lean-tree prompts actionable
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: nix
 - **Topic**: services
 - **Dependencies**: None

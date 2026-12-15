@@ -1,0 +1,27 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Wrote a six-phase implementation plan for declaring the rented solving machine as nixosConfigurations.pushpaka through the existing mkHost factory. Re-derived the GROUND glibc store path from this flake's own pin (identical to the carried value) and measured nix flake check PASS at starting commit f3e79cd, so the plan's gate criteria are phrased absolutely rather than baseline-relative. Closed the three decisions the research report deliberately left open: hostname, the lib.mkForce closure-reduction allow-list, and declaring zero sops secrets on this host instead of pre-seeding the age key. Also caught at plan time that mkHost unconditionally requires hosts/<hostname>/hardware-configuration.nix, which the report's Recommendation 1 wording would have omitted.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/154_rented_solving_machine_as_a_flake_host/plans/01_rented-solving-machine-host.md",
+      "summary": "Six-phase plan: host files plus flake/disko wiring, headless closure reduction, zero-secrets sops decision, pin-equality and pin-drift documentation, live nixos-anywhere install with the WORK(4) libc measurement, and the recorded comparison."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research report whose GROUND premise was re-derived live at plan time; the three decisions research deliberately left open are closed here, and no further research, revision, or division is needed.",
+    "evidence": [
+      "nix flake check measured PASS (exit 0, all 5 checks) at starting commit f3e79cd",
+      "glibc store path re-derived from this flake's own pin matches the carried GROUND value exactly",
+      "mkHost's unconditional hardware-configuration.nix requirement confirmed at plan time",
+      "all three open decisions closed with rejected alternatives recorded",
+      "validate-artifact.sh reports PASS with 0 warnings on the plan"
+    ]
+  },
+  "dispatch_seq": 4
+}

@@ -106,13 +106,13 @@
     {
       "project_number": 131,
       "project_name": "install_claude_refresh_timer_and_mako_prompt_rule",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "nix",
       "title": "Install claude-refresh timer via home-manager and make mako idle-Lean-tree prompts actionable",
       "description": "Install the claude-refresh hourly timer via home-manager and configure mako so its idle Lean LSP tree Kill/Keep prompts are actionable and do not auto-expire.\n\nBACKGROUND. On 2026-09-15 /refresh found a 22h-idle Lean LSP process tree (lake serve -> lean --server -> 4-5 lean --worker) left alive by a still-open Logos/Theory Claude session; lean-lsp-mcp has no idle timeout. The agent-system side (~/.config/nvim, agent-system/extensions/core/scripts/claude-refresh.sh) is being reworked in sibling nvim tasks: PSS-based memory accounting (Pss_Anon + SwapPss via /proc/PID/smaps_rollup), CPU-delta idle tracking in ~/.local/state/claude-refresh/lean-trees.json, a 1 GB reclaimable-memory floor, and a desktop-notification prompt. The hourly run stays --dry-run; when a tree is idle >= 240 min AND >= 1 GB reclaimable it launches a detached `systemd-run --user --unit=claude-refresh-prompt-<rootpid>-<starttime>` that calls `notify-send -a claude-refresh -u critical -t 0 -A default=Kill ...`. Clicking (mako invoke-default-action) runs a re-verified targeted kill; dismissing snoozes 4h.\n\nFINDINGS ON THIS HOST (measured 2026-09-15).\n  - claude-refresh.timer is NOT installed at all (`systemctl --user list-timers` shows only claude-session-reaper.timer). The /refresh docs' \"hourly cadence\" therefore never runs here.\n  - The generic unit shipped in ~/.config/nvim/agent-system/extensions/core/systemd/claude-refresh.service sets `Environment=PATH=/usr/bin:/bin`, which is broken on NixOS (no procps/jq/gawk/notify-send/systemd-run there) and `User=%u` is invalid in a user unit.\n  - modules/home/desktop/mako.nix sets default-timeout = 5000, which would auto-dismiss the prompt after 5 s (read as \"Keep\"), and no dmenu-style launcher exists for `makoctl menu`, so only the default action is clickable.\n\nWORK.\n  (a) New home-manager module modules/home/services/claude-refresh.nix modeled on services/claude-session-reaper.nix (oneshot service + calendar timer, OnCalendar=hourly, RandomizedDelaySec=300, Persistent=true). ExecStart = %h/.config/nvim/.claude/scripts/claude-refresh.sh --dry-run guarded by ConditionPathExists on the same path. Export a PATH containing ~/.nix-profile/bin and /run/current-system/sw/bin (procps, gawk, jq, coreutils, libnotify, systemd). The service must never end up `failed` (see the gmail-oauth2.nix precedent). Import it in modules/home/default.nix.\n  (b) The service needs the graphical session's DBus for the spawned notification: ensure DBUS_SESSION_BUS_ADDRESS / WAYLAND_DISPLAY reach the transient unit (systemd --user environment import under niri is the likely mechanism; verify, do not assume).\n  (c) mako: add a criteria section for app-name=claude-refresh with default-timeout = 0 (and optionally a distinct border colour), keeping left-click = invoke-default-action and right-click = dismiss. Verify with `makoctl` and a real `notify-send -a claude-refresh -A default=Kill` round trip that the action name prints on click and nothing prints on dismiss.\n  (d) Confirm the transient prompt unit name does not match `claude-*.scope`, so claude-session-reaper never stops it.\n\nDEPENDENCY. The prompt-launching logic lands in the nvim-side notification-prompt task; (a), (c) and (d) can land first (the timer is useful for dry-run logging on its own), but end-to-end acceptance of (b) waits on it.\n\nACCEPTANCE.\n  - After a home-manager switch, `systemctl --user list-timers` shows claude-refresh.timer; a manual `systemctl --user start claude-refresh.service` succeeds and journal output contains the Lean LSP pass report.\n  - A notify-send with app-name claude-refresh stays on screen until clicked; click prints the default action, dismiss prints nothing.\n  - No regression to claude-session-reaper or memory-monitor units.",
       "topic": "services",
       "created": "2026-09-15T17:00:38Z",
-      "last_updated": "2026-12-15T03:27:31Z",
+      "last_updated": "2026-12-15T03:27:43Z",
       "session_id": "sess_1797304506_42fb18",
       "artifacts": [
         {
@@ -159,8 +159,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 1
+        "overrides": 2,
+        "consumed_seq": 3
       },
       "file_scope": [
         "modules/home/default.nix",
@@ -710,7 +710,7 @@
     {
       "project_name": "rented_solving_machine_as_a_flake_host",
       "title": "The rented solving machine as a host in this flake, at this machine's own nixpkgs pin",
-      "status": "planning",
+      "status": "planned",
       "task_type": "nix",
       "topic": "nix-infrastructure",
       "description": "Define the rented solving machine declaratively, as a host of this flake, so that its environment is reviewable and reproducible rather than a snapshot nobody can describe. GROUND (measured 2026-12-08 on this machine): elan's own Lean binary and a Lake-built native library BOTH resolve their libc to `/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103`, and the elan toolchain runs here at all only because `programs.nix-ld` is enabled at `modules/system/nix.nix` line 38. A machine built on another distribution therefore produces native objects referencing a libc path that does not exist here, while a NixOS machine at the same nixpkgs pin produces the identical store path. `flake.nix` line 21 already records that the `lean4` input floats on upstream's default branch and is NOT the toolchain: elan owns the toolchain (six are installed) and Lake owns the build cache, which it separates per toolchain version. `lib/mkHost.nix` takes a hostname plus `extraModules`, and the `usb-installer` entry already builds an image from this flake, so a further host is a known operation rather than a new one. nixpkgs carries `nixos-anywhere` 1.13.0 and `hcloud-upload-image` 1.5.0. WORK: (1) A host for the rented machine, built through the existing factory rather than beside it, carrying `programs.nix-ld` so that an elan toolchain runs there as it does here, and carrying elan itself -- never a Nix-provided Lean, which would key Lake's cache to a different toolchain and miss every module. (2) Choose the route onto the provider, an SSH install or an uploaded image, and record why the other was not taken. (3) The pin: state exactly what must match for the store paths to match, and what happens when this machine's pin moves ahead of the rented machine's. (4) VERIFY THE PRIZE RATHER THAN ASSUME IT. That a machine at the same pin reproduces the libc path above is reasoning, not a measurement. Build one native object on the rented machine, resolve its libc path, and record both paths side by side. If they differ, say so and say what it costs. LEFT OUT: the offload transport and its scripts, which belong to the agent system's own source store; the account, the credential and the stray-machine guard, which are settled separately; and any widening of what the transport carries, which is a decision to take deliberately after the comparison in (4) and is not a consequence of this host existing. ORDER: nothing here depends mechanically on work in another repository, but building this host before a control has been shown to round-trip buys nothing, so expect to do it second. DONE WHEN: the host evaluates under `nix flake check`; a machine built from it runs the toolchain its target repository declares, under elan; one real module builds on it; the libc comparison of (4) is recorded with both paths quoted; and the pin-drift behaviour is written down",
@@ -718,19 +718,34 @@
         153
       ],
       "file_scope": [
+        "README.md",
+        "docs/configuration.md",
         "docs/hetzner.md",
+        "docs/rented-solving-host.md",
+        "flake.lock",
         "flake.nix",
         "hosts",
-        "hosts/solve-box/default.nix"
+        "hosts/README.md",
+        "hosts/pushpaka/README.md",
+        "hosts/pushpaka/default.nix",
+        "hosts/pushpaka/disko.nix",
+        "hosts/pushpaka/hardware-configuration.nix",
+        "hosts/solve-box/default.nix",
+        "specs/154_rented_solving_machine_as_a_flake_host/records/libc-comparison.txt"
       ],
       "created": "2026-12-09T06:24:36Z",
-      "last_updated": "2026-12-15T03:24:08Z",
-      "session_id": "sess_1797304506_42fb18_154",
+      "last_updated": "2026-12-15T03:35:47Z",
+      "session_id": "sess_1797304506_42fb18",
       "artifacts": [
         {
           "path": "specs/154_rented_solving_machine_as_a_flake_host/reports/01_rented-solving-machine-host.md",
           "type": "report",
           "summary": "Design research for the rented solving machine host: re-verified the nix-ld/elan/glibc GROUND claim live, found nix-ld+elan already come free via mkHost, surfaced two new obstacles (desktop-sized package/home-manager closure, per-user sops age key), recommended nixos-anywhere over hcloud-upload-image with rationale, and stated the pin-equality/pin-drift criteria precisely."
+        },
+        {
+          "path": "specs/154_rented_solving_machine_as_a_flake_host/plans/01_rented-solving-machine-host.md",
+          "type": "plan",
+          "summary": "Six-phase plan: host files plus flake/disko wiring, headless closure reduction, zero-secrets sops decision, pin-equality and pin-drift documentation, live nixos-anywhere install with the WORK(4) libc measurement, and the recorded comparison."
         }
       ],
       "next_artifact_number": 2,
@@ -794,13 +809,14 @@
         "degradations_count": 116
       },
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Multiple new files and real open decisions (host directory plus disko partitioning module, a minimal package/home-manager override, sops age key provisioning) sit ahead of an ordered dependency chain -- define the host, then deploy it, then perform the live libc verification -- which a phased plan should name explicitly rather than treat as one atomic edit.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a research report whose GROUND premise was re-derived live at plan time; the three decisions research deliberately left open are closed here, and no further research, revision, or division is needed.",
         "evidence": [
-          "new host directory + disko module + flake.nix nixosConfigurations entry to write",
-          "two previously-undocumented design obstacles found, each needing an explicit plan-level decision (package/home-manager closure override; per-user sops age key provisioning for a brand-new host)",
-          "live verification (WORK item 4) mechanically depends on the host existing and being deployed first",
-          "GROUND premise (nix-ld/elan/glibc store path) re-verified live and confirmed, not refuted -- no further research round needed to unblock planning"
+          "nix flake check measured PASS (exit 0, all 5 checks) at starting commit f3e79cd, so every criterion naming it is phrased absolutely per plan-format.md's escape hatch",
+          "glibc store path re-derived at plan time from this flake's own pin (.#nixosConfigurations.hamsa.pkgs.glibc.outPath) matches the carried GROUND value exactly",
+          "mkHost's unconditional hosts/<hostname>/hardware-configuration.nix requirement confirmed at plan time, correcting the research report's Recommendation 1 wording before it could produce a non-evaluating host",
+          "all three open decisions closed in the plan's Decisions section (hostname, minimal-closure override mechanism and allow-list, sops zero-secrets over --extra-files) with rejected alternatives recorded",
+          "validate-artifact.sh reports PASS with 0 warnings on the plan"
         ]
       },
       "route_verdict_history": [
@@ -809,6 +825,13 @@
           "phase": "research",
           "dispatch_seq": 2,
           "timestamp": "2026-12-15T03:23:58Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-15T03:35:47Z",
           "disposition": "accepted"
         }
       ],
