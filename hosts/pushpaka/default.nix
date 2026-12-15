@@ -108,6 +108,29 @@
     ];
   };
 
+  # ==========================================================================
+  # Zero secrets: sops-nix has nothing to decrypt, so first activation cannot fail on a
+  # missing age key.
+  # ==========================================================================
+  # modules/system/secrets.nix declares six secrets unconditionally (zotero_api_key,
+  # anthropic_api_key, sapience_token, hcloud_token, subq_api_key, typesafe_api_key), none of
+  # which has any use on a headless solving host. `secrets/secrets.yaml` is encrypted to
+  # exactly one age recipient, so the alternative (`nixos-anywhere --extra-files` to pre-seed
+  # `sops.age.keyFile`) would mean copying the single private key that decrypts EVERY secret in
+  # this repository onto an ephemeral machine rented from a third party — a materially worse
+  # trade than declaring no secrets at all. `--extra-files` remains the right answer the day
+  # this host genuinely needs a secret.
+  #
+  # `sops.age.keyFile` still points at a path that will not exist on this machine
+  # (confirmed: no home-manager module, zotero-env.nix, zotero.nix, or sapience.nix, reaches
+  # this host — all were already displaced above by forcing home-manager.users.${username} to
+  # a minimal module). With zero secrets declared, sops-nix's activation step has nothing to
+  # decrypt and the missing key file stops mattering. The three remaining consumers named in
+  # the plan are shell exports in modules/system/shell.nix guarded by `test -r
+  # /run/secrets/...` (fish) / `[ -r /run/secrets/... ]` (bash) — confirmed by reading that
+  # file — so each one degrades to an unset/empty variable rather than failing.
+  sops.secrets = lib.mkForce { };
+
   # Hetzner Cloud's x86 VM types are hypothesized to boot legacy BIOS (see Phase 1's Scope
   # Hypothesis in the implementation plan) — confirm against the real server's rescue system
   # before installing, and correct disko.nix's `device` binding if it turns out to be UEFI

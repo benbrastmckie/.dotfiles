@@ -364,30 +364,39 @@ phase, not thresholds this plan has established.
 
 ---
 
-### Phase 3: Declare Zero Secrets on This Host [NOT STARTED]
+### Phase 3: Declare Zero Secrets on This Host [COMPLETED]
 
 **Goal**: first activation on a brand-new machine succeeds, because sops-nix has nothing to
 decrypt and therefore no missing age key to fail on.
 
 **Tasks**:
-- [ ] In `hosts/pushpaka/default.nix`, set `sops.secrets = lib.mkForce { };`, overriding the six
+- [x] In `hosts/pushpaka/default.nix`, set `sops.secrets = lib.mkForce { };`, overriding the six
       secrets `modules/system/secrets.nix` declares unconditionally.
-- [ ] Confirm by evaluation that `sops.age.keyFile` pointing at a path that will not exist on the
+- [x] Confirm by evaluation that `sops.age.keyFile` pointing at a path that will not exist on the
       new machine is harmless once zero secrets are declared — i.e. that nothing in the activation
       closure reads the key file when there is nothing to decrypt. If evaluation shows otherwise,
       the fallback is `nixos-anywhere --extra-files`; take it and record the deviation rather than
-      shipping a host whose first activation fails.
-- [ ] Confirm nothing else in the host's own closure consumes `/run/secrets/*`. The known consumers
+      shipping a host whose first activation fails. *(Confirmed: `nix build
+      .#nixosConfigurations.pushpaka.config.system.build.toplevel` succeeds with zero secrets
+      declared; no evaluation or build failure traces to `sops.age.keyFile`. The fallback was not
+      needed.)*
+- [x] Confirm nothing else in the host's own closure consumes `/run/secrets/*`. The known consumers
       — `modules/system/shell.nix`'s `HCLOUD_TOKEN`/`SUBQ_API_KEY`/`TYPESAFE_API_KEY` exports,
       `modules/home/services/zotero-env.nix`, `modules/home/core/zotero.nix`,
       `modules/home/services/sapience.nix` — are all either home-manager surface Phase 2 already
       displaced or shell exports that degrade to an empty variable. Verify rather than assume, and
-      record which of the two each one is.
-- [ ] Write a comment in `hosts/pushpaka/default.nix` recording the decision and the rejected
+      record which of the two each one is. *(Verified by reading `modules/system/shell.nix`: all
+      five `/run/secrets/*` reads there — `link_api_token`, `zotero_api_key`, `hcloud_token`,
+      `subq_api_key`, `typesafe_api_key` — are guarded by `test -r ...` (fish) / `[ -r ... ]`
+      (bash) and degrade to an unset/empty variable. `zotero-env.nix`, `zotero.nix`, and
+      `sapience.nix` are home-manager modules reachable only through `home.nix`'s import, which
+      Phase 2's `home-manager.users.${username} = lib.mkForce { ... };` already displaces
+      entirely — confirmed already in Phase 2 by the `home.packages` length-6 evaluation.)*
+- [x] Write a comment in `hosts/pushpaka/default.nix` recording the decision and the rejected
       alternative: `--extra-files` would copy the one age private key that decrypts every secret
       in this repository onto a third-party rented machine, which is why zero-secrets was chosen;
       `--extra-files` is the correct answer the day this host genuinely needs a secret.
-- [ ] Run `nix fmt`.
+- [x] Run `nix fmt`.
 
 **Timing**: 45 minutes
 
