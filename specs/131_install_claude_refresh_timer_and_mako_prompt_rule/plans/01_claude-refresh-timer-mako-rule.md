@@ -2,7 +2,7 @@
 
 - **Task**: 131 - Install claude-refresh hourly timer via home-manager and configure mako so its
   idle Lean LSP tree Kill/Keep prompts are actionable and do not auto-expire
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.75 hours
 - **Dependencies**: None blocking for the Nix-side work; end-to-end prompt acceptance depends on
   the nvim-side notification-prompt mechanism, which the research round re-verified is already
