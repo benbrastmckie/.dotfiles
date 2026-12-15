@@ -63,6 +63,10 @@
     # sops-nix for age-based secrets management
     sops-nix.url = "github:Mic92/sops-nix";
     sops-nix.inputs.nixpkgs.follows = "nixpkgs";
+    # Declarative disk partitioning, used by hosts/pushpaka (a rented machine with no
+    # pre-existing hardware-configuration.nix to generate from) to lay out its single disk.
+    disko.url = "github:nix-community/disko";
+    disko.inputs.nixpkgs.follows = "nixpkgs";
     # Note: MCPHub is loaded via lazy.nvim, not as a flake input
     # home-manager = {
     #   url = "github:nix-community/home-manager/release-23.11";
@@ -83,6 +87,7 @@
       nix-ai-tools,
       sops-nix,
       aeneas,
+      disko,
       ...
     }:
 
@@ -253,6 +258,17 @@
             inherit system; # Consumed by hosts/iso/default.nix (nixpkgs.hostPlatform)
             lectic = lectic.packages.${system}.lectic or lectic.packages.${system}.default or lectic;
           };
+        };
+
+        # Rented Hetzner Cloud solving machine — summoned for an offload build, then deleted.
+        # See hosts/pushpaka/README.md and docs/hetzner.md for the pin criterion, the
+        # pin-drift behaviour, and the route decision.
+        pushpaka = mkHost {
+          hostname = "pushpaka";
+          extraModules = [
+            disko.nixosModules.disko
+            ./hosts/pushpaka/default.nix
+          ];
         };
 
         # USB Installer configuration

@@ -1,7 +1,7 @@
 # Implementation Plan: Rented solving machine as a flake host
 
 - **Task**: 154 - Rented solving machine as a flake host
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.5 hours
 - **Dependencies**: None mechanical within this repository. Practically second in order: building
   this host before an offload transport has been shown to round-trip buys nothing (the dispatch's
@@ -182,39 +182,45 @@ Phases within the same wave can execute in parallel. Phases 2 and 3 both edit
 `hosts/pushpaka/default.nix` and are therefore deliberately serialized rather than parallelized,
 even though they are logically independent decisions.
 
-### Phase 1: Host Skeleton That Evaluates [NOT STARTED]
+### Phase 1: Host Skeleton That Evaluates [COMPLETED]
 
 **Goal**: `nixosConfigurations.pushpaka` exists, is built through `mkHost`, declares a reviewable
 disk layout and a boot loader a Hetzner Cloud VM can actually boot, and evaluates cleanly.
 
 **Tasks**:
-- [ ] Add `disko` as a flake input in `flake.nix`'s `inputs` block, following this repository's
+- [x] Add `disko` as a flake input in `flake.nix`'s `inputs` block, following this repository's
       existing convention: `disko.url = "github:nix-community/disko";` plus
       `disko.inputs.nixpkgs.follows = "nixpkgs";`, with a short comment saying what it is for.
       Add it to the `outputs` argument set if that set names inputs explicitly.
-- [ ] Regenerate the lock with `nix flake lock` (NOT `nix flake update`, which would move every
+- [x] Regenerate the lock with `nix flake lock` (NOT `nix flake update`, which would move every
       other pin), then `git diff flake.lock` and confirm the only added nodes are `disko` and its
       own transitive inputs — nothing else moved.
-- [ ] Create `hosts/pushpaka/hardware-configuration.nix`, hand-authored for a Hetzner Cloud VM
+- [x] Create `hosts/pushpaka/hardware-configuration.nix`, hand-authored for a Hetzner Cloud VM
       because no machine exists to run `nixos-generate-config` against. Content: `virtio_pci`,
       `virtio_blk`, `virtio_scsi`, `ahci`, `sd_mod` in `boot.initrd.availableKernelModules`;
       `nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux"`; `networking.useDHCP = lib.mkDefault
       true`. Carry a header comment saying it is hand-authored and why, so a future reader does
       not mistake it for generated output and overwrite it.
-- [ ] Create `hosts/pushpaka/disko.nix`: a single-disk GPT layout on the server's root device —
+- [x] Create `hosts/pushpaka/disko.nix`: a single-disk GPT layout on the server's root device —
       a 1M BIOS-boot partition, a 512M ESP, and an `ext4` root filling the remainder. Keep the
       device name in one place at the top of the file so correcting it after seeing the real
       server is a one-line edit.
-- [ ] Create `hosts/pushpaka/default.nix` as the host's `extraModules` entry. In this phase it
+- [x] Create `hosts/pushpaka/default.nix` as the host's `extraModules` entry. In this phase it
       imports `./disko.nix` and carries only the boot-loader override:
       `boot.loader.systemd-boot.enable = lib.mkForce false;` plus GRUB enabled against the
       disko-declared device. (`modules/system/boot.nix` sets `loader.systemd-boot.enable = true`
       as a plain `true`, so `mkForce` is required, not optional.) The closure and sops overrides
-      land in Phases 2 and 3.
-- [ ] Wire the entry in `flake.nix`'s `nixosConfigurations`, following the `usb-installer`
+      land in Phases 2 and 3. *(deviation: altered — `boot.loader.grub.devices` is deliberately
+      NOT set in this file. disko's own `gpt` module injects
+      `boot.loader.grub.devices = [ device ]` whenever a partition carries type `EF02`
+      (`lib/types/gpt.nix` in the disko flake input), so an explicit `devices = [ "/dev/sda" ]`
+      here concatenated with disko's injection and failed NixOS's "duplicated devices in
+      mirroredBoots" assertion — caught by `nix flake check` before commit. The plan's intent,
+      "GRUB enabled against the disko-declared device", is satisfied by disko's own injection.)*
+- [x] Wire the entry in `flake.nix`'s `nixosConfigurations`, following the `usb-installer`
       pattern: `pushpaka = mkHost { hostname = "pushpaka"; extraModules = [
       disko.nixosModules.disko ./hosts/pushpaka/default.nix ]; };`
-- [ ] Run `nix fmt` on the new and changed `.nix` files before verifying — `nix flake check`'s
+- [x] Run `nix fmt` on the new and changed `.nix` files before verifying — `nix flake check`'s
       `check-nixfmt` gate will otherwise fail on formatting alone.
 
 **Timing**: 1.5 hours
