@@ -1,18 +1,94 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-12-14T00:00:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, beginning Phase 1 of 6-phase plan",
-    "phases_completed": 0,
-    "phases_total": 6
+  "status": "implemented",
+  "summary": "Declared the rented Hetzner Cloud solving machine (pushpaka) as a nixosConfigurations entry via mkHost, with a hand-authored hardware profile, a declarative disko layout, a closure reduced from ~57.7 GB to ~6.19 GB, zero declared secrets, and documented pin-equality/pin-drift behaviour. Installed it on a real throwaway Hetzner server via nixos-anywhere, ran an elan-managed Lean toolchain, built a real module, and measured -- not assumed -- that its glibc store path matches this machine's exactly. The server was deleted immediately after the measurement.",
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/154_rented_solving_machine_as_a_flake_host/summaries/01_rented-solving-machine-host-summary.md",
+      "summary": "Full implementation summary: what changed, decisions, plan deviations (the environment.systemPackages mkForce bug and its disabledModules fix), verification, and follow-ups."
+    },
+    {
+      "type": "implementation",
+      "path": "hosts/pushpaka/default.nix",
+      "summary": "pushpaka host module: GRUB boot loader, disabledModules-based closure reduction, zero secrets, sshd with key-only auth."
+    },
+    {
+      "type": "implementation",
+      "path": "hosts/pushpaka/disko.nix",
+      "summary": "Declarative single-disk GPT layout: 1M BIOS-boot, 512M ESP, ext4 root."
+    },
+    {
+      "type": "implementation",
+      "path": "hosts/pushpaka/hardware-configuration.nix",
+      "summary": "Hand-authored virtio hardware profile for a Hetzner Cloud VM."
+    },
+    {
+      "type": "documentation",
+      "path": "docs/hetzner.md",
+      "summary": "Pin-equality criterion, pin-drift behaviour, route decision, and the measured libc comparison."
+    },
+    {
+      "type": "record",
+      "path": "specs/154_rented_solving_machine_as_a_flake_host/records/libc-comparison.txt",
+      "summary": "Verbatim ldd output from both machines, captured before the rented server was deleted."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Declared pushpaka as a reviewable, reproducible nixosConfigurations host; verified end to end on a real rented Hetzner server (install, elan toolchain, lake build, libc measurement) and deleted the server immediately after capturing the measurement."
   },
+  "modified_files": [
+    "flake.nix",
+    "flake.lock",
+    "hosts/pushpaka/hardware-configuration.nix",
+    "hosts/pushpaka/disko.nix",
+    "hosts/pushpaka/default.nix",
+    "hosts/pushpaka/README.md",
+    "hosts/README.md",
+    "README.md",
+    "docs/hetzner.md",
+    "docs/configuration.md",
+    "specs/154_rented_solving_machine_as_a_flake_host/records/libc-comparison.txt",
+    "specs/154_rented_solving_machine_as_a_flake_host/records/server-session.txt",
+    "specs/154_rented_solving_machine_as_a_flake_host/summaries/01_rented-solving-machine-host-summary.md"
+  ],
   "metadata": {
     "session_id": "sess_1797304506_42fb18",
     "agent_type": "nix-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "nix-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "nix-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   },
-  "dispatch_seq": 6
+  "dispatch_seq": 6,
+  "next_steps": "None required by this task. A future task adding the offload transport (explicitly out of scope here) can target pushpaka via nixos-anywhere --flake .#pushpaka --target-host root@<ip>.",
+  "sapience_notes": [
+    {
+      "subject": "NixOS environment.systemPackages: mkForce discards every same-priority contributor, not just the one you meant to replace",
+      "value": "nixos/modules/config/system-path.nix sets environment.systemPackages = corePackages ++ defaultPackages (bashInteractive, coreutils-full, etc.) at normal module priority, and nixos/modules/system/boot/systemd.nix separately sets environment.systemPackages = [ cfg.package ] (systemctl, journalctl) at the same priority. lib.mkForce on that option in a host module keeps only the lowest-priority definitions across ALL contributing modules, silently discarding both of these baseline contributions along with the one list you actually meant to replace (e.g. a shared packages.nix). This is invisible to nix flake check, a dry-run build, or a package-count/closure-size delta -- it only surfaces when something actually executes inside the built closure (confirmed twice via a real nixos-anywhere chroot failure: first missing /bin/bash, then missing systemctl)."
+    },
+    {
+      "subject": "disabledModules is the correct mechanism to exclude one shared NixOS module's contribution, not mkForce on the merged option",
+      "value": "To exclude a specific always-on module's (e.g. a shared packages.nix) contribution to a list-type option like environment.systemPackages without also discarding every OTHER module's contribution to that same option, use disabledModules = [ <path-to-that-module> ]; (matched by resolved file path) and let your own addition be a plain, non-forced list. This leaves every other module's contribution to the option (NixOS's own corePackages/defaultPackages, systemd's own package, etc.) completely intact, since disabledModules removes the module from evaluation entirely rather than filtering the merged option value."
+    },
+    {
+      "subject": "disko's EF02 bios-boot partition auto-injects boot.loader.grub.devices",
+      "value": "disko's gpt module (lib/types/gpt.nix in the nix-community/disko flake) automatically sets boot.loader.grub.devices = [ device ]; whenever a partition in that disk's layout has type = \"EF02\" (a BIOS-boot partition). A host module that also sets boot.loader.grub.devices explicitly to the same device concatenates with this injection (plain-value NixOS options merge by list concatenation), producing a duplicate entry that fails the \"duplicated devices in mirroredBoots\" assertion. Let disko supply it alone."
+    },
+    {
+      "subject": "Measured: nix-ld/nixpkgs-pin libc reproducibility holds across elan toolchain versions",
+      "value": "On two machines built from the identical nixpkgs flake-lock revision (same system, same mkHost factory, same nixpkgsConfig.overlays), ldd on the elan-managed Lean binary resolved the IDENTICAL glibc store path (/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103) on BOTH machines despite the two machines running DIFFERENT elan Lean toolchain versions (v4.27.0-rc1 vs v4.37.0). This confirms the libc match tracks the nix-ld/nixpkgs pin, not the Lean toolchain version -- elan's downloaded Lean release binary is an ordinary non-Nix ELF and never enters the Nix store itself; only the libc it dynamically links against (via nix-ld) is store-addressed."
+    },
+    {
+      "subject": "nix flake check / nix eval on a dirty git tree ignores untracked new files",
+      "value": "When a flake's source is a git working tree with uncommitted changes, Nix evaluates against the git INDEX, not the raw filesystem. A newly-created file that has not yet been `git add`-ed is invisible to nix flake check / nix eval / nix build, producing a confusing \"Path '...' in the repository ... is not tracked by Git\" error that looks like a missing-file bug rather than a staging gap. Fix: git add the new file(s) before re-running the Nix command; a full commit is not required, staging is sufficient."
+    },
+    {
+      "subject": "Hetzner cx23 pricing, measured 2026-12-15",
+      "value": "The cx23 server type (2 shared vCPU, 4 GB RAM, 40 GB local disk, x86) at fsn1/nbg1/hel1 is priced at USD 0.0104/hour (net==gross, vat_rate 0 on this account), i.e. roughly USD 0.25/day if left running continuously. Sufficient to install NixOS via nixos-anywhere, run an elan-managed Lean toolchain, and complete a `lake build` on a small module."
+    }
+  ]
 }

@@ -1,7 +1,7 @@
 # Implementation Plan: Rented solving machine as a flake host
 
 - **Task**: 154 - Rented solving machine as a flake host
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.5 hours
 - **Dependencies**: None mechanical within this repository. Practically second in order: building
   this host before an offload transport has been shown to round-trip buys nothing (the dispatch's
