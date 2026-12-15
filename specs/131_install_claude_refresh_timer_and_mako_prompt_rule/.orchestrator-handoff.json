@@ -1,0 +1,26 @@
+{
+  "task_number": 131,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a light-tier 3-phase plan for the claude-refresh timer and mako prompt rule. Phase 1 creates modules/home/services/claude-refresh.nix (oneshot + hourly timer, guarded PATH export, ConditionPathExists, always exit 0) and adds its import to modules/home/default.nix; Phase 2 adds the app-name=claude-refresh criteria section with default-timeout = 0 to modules/home/desktop/mako.nix; Phase 3 runs host acceptance and records items (b) and (d) as confirmed-no-code-needed. The plan corrects the task description's gmail-oauth2.nix precedent, which no longer exists in this repo, to claude-session-reaper.nix / sapience.nix / hetzner-watchdog.nix.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/131_install_claude_refresh_timer_and_mako_prompt_rule/plans/01_claude-refresh-timer-mako-rule.md",
+      "summary": "Light-tier 3-phase plan: new claude-refresh oneshot+timer home-manager module plus import, mako app-name=claude-refresh criteria section, and host acceptance confirming items (b) and (d) need no code."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report that already resolved every open question; three additive Nix edits with named sites and concrete acceptance checks.",
+    "evidence": [
+      "research resolved items (b) and (d) as already-satisfied, needing confirmation rather than code",
+      "all three edit sites named concretely (new modules/home/services/claude-refresh.nix, one import line in modules/home/default.nix, one settings section in modules/home/desktop/mako.nix)",
+      "Tier Justification selector run over each phase's whole Files to modify set: __FULL_SWEEP__ only for both nix path sets, resolved per sentinel sub-case (c) to --only-gate 4"
+    ]
+  },
+  "dispatch_seq": 3
+}

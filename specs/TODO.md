@@ -29,7 +29,7 @@ next_project_number: 155
 
 67 [NOT STARTED] — Migrate R environment back to stable nixpkgs once nixos-26.05...
 68 [NOT STARTED] — The iso and usb-installer nixosConfigurations fail to build...
-154 [RESEARCHED] — The rented solving machine as a host in this flake, at this...
+154 [PLANNING] — The rented solving machine as a host in this flake, at this...
 
 ### Services
 
@@ -37,7 +37,7 @@ next_project_number: 155
 23 [PLANNED] — install\_simple\_webcam\_recording\_software
 43 [RESEARCHED] — install\_forgejo\_self\_hosted\_git
 46 [RESEARCHED] — Investigate and fix Gmail OAuth2 token expiry - tokens keep...
-131 [PLANNING] — Install claude-refresh timer via home-manager and make mako...
+131 [PLANNED] — Install claude-refresh timer via home-manager and make mako...
 
 ### Desktop
 
@@ -61,7 +61,7 @@ next_project_number: 155
 ## Tasks
 
 ### 154. The rented solving machine as a host in this flake, at this machine's own nixpkgs pin
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: nix
 - **Topic**: nix-infrastructure
 - **Dependencies**: Task 153
@@ -130,13 +130,14 @@ next_project_number: 155
 ---
 
 ### 131. Install claude-refresh timer via home-manager and make mako idle-Lean-tree prompts actionable
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: nix
 - **Topic**: services
 - **Dependencies**: None
 - **Research**:
   - [131_install_claude_refresh_timer_and_mako_prompt_rule/reports/01_claude-refresh-timer-mako-rule.md]
   - [131_install_claude_refresh_timer_and_mako_prompt_rule/reports/01_claude-refresh-timer-mako-rule.md]
+- **Plan**: [131_install_claude_refresh_timer_and_mako_prompt_rule/plans/01_claude-refresh-timer-mako-rule.md]
 
 **Description**: Install the claude-refresh hourly timer via home-manager and configure mako so its idle Lean LSP tree Kill/Keep prompts are actionable and do not auto-expire.
 

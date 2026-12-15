@@ -1,30 +1,31 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/131_install_claude_refresh_timer_and_mako_prompt_rule/reports/01_claude-refresh-timer-mako-rule.md",
-      "summary": "Confirms live host findings (timer absent, generic unit broken PATH, mako default-timeout=5000), identifies hetzner-watchdog.nix/claude-session-reaper.nix as direct precedents, verifies DBus/Wayland env already reaches a systemd-run --user transient unit on this host, confirms the home-manager mako settings generator orders global lines before sections, and confirms items (b)/(d) need no new code -- while flagging that mako is not running in this session so the live notify-send round trip is unverified."
+      "type": "plan",
+      "path": "specs/131_install_claude_refresh_timer_and_mako_prompt_rule/plans/01_claude-refresh-timer-mako-rule.md",
+      "summary": "Light-tier 3-phase plan: new claude-refresh oneshot+timer home-manager module plus import, mako app-name=claude-refresh criteria section, and host acceptance confirming items (b) and (d) need no code."
     }
   ],
-  "next_steps": "Run /orchestrate 131 --plan to create an implementation plan for the new claude-refresh.nix home-manager module and the mako.nix criteria section.",
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained, small change across three known files (new services/claude-refresh.nix module, one mako.nix settings edit, one default.nix import line) with no dependency ordering between them and no further research unknowns -- but concrete edit sites/content are worth naming explicitly before implementation.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report that already resolved every open question; three additive Nix edits with named sites and concrete acceptance checks.",
     "evidence": [
-      "three-file edit, no shared territory with concurrent sibling (task 154's declared file_scope is flake.nix/hosts/solve-box/default.nix/docs/hetzner.md, disjoint)",
-      "all dispatch premise claims re-verified live and held (timer absent, generic unit's PATH/User=%u issue, mako default-timeout=5000)",
-      "items (b) and (d) resolved as already-satisfied/no-code-needed by live probes and source-code reading, not left open",
-      "one verification gap remains (mako not running in this session) but it blocks manual ACCEPTANCE testing post-implementation, not planning"
+      "research resolved items (b) and (d) as already-satisfied, needing confirmation rather than code",
+      "all three edit sites named concretely (new modules/home/services/claude-refresh.nix, one import line in modules/home/default.nix, one settings section in modules/home/desktop/mako.nix)",
+      "Tier Justification selector run over each phase's whole Files to modify set: __FULL_SWEEP__ only for both nix path sets, resolved per sentinel sub-case (c) to --only-gate 4"
     ]
   },
-  "dispatch_seq": 1,
+  "next_steps": "Run /orchestrate 131 to execute the plan",
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1797304506_42fb18_131",
-    "agent_type": "nix-research-agent",
-    "duration_seconds": 2700,
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "nix-research-agent"],
-    "findings_count": 7
-  }
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 1.75,
+    "dependency_waves": 2
+  },
+  "dispatch_seq": 3
 }
