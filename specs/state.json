@@ -119,8 +119,33 @@
           "path": "specs/131_install_claude_refresh_timer_and_mako_prompt_rule/reports/01_claude-refresh-timer-mako-rule.md",
           "type": "research",
           "summary": "Confirms live host findings and precedents for the claude-refresh home-manager module and mako criteria section; flags one manual verification gap for ACCEPTANCE."
+        },
+        {
+          "path": "specs/131_install_claude_refresh_timer_and_mako_prompt_rule/reports/01_claude-refresh-timer-mako-rule.md",
+          "type": "report",
+          "summary": "Confirms live host findings (timer absent, generic unit broken PATH, mako default-timeout=5000), identifies hetzner-watchdog.nix/claude-session-reaper.nix as direct precedents, verifies DBus/Wayland env already reaches a systemd-run --user transient unit on this host, confirms the home-manager mako settings generator orders global lines before sections, and confirms items (b)/(d) need no new code -- while flagging that mako is not running in this session so the live notify-send round trip is unverified."
         }
-      ]
+      ],
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Self-contained, small change across three known files (new services/claude-refresh.nix module, one mako.nix settings edit, one default.nix import line) with no dependency ordering between them and no further research unknowns -- but concrete edit sites/content are worth naming explicitly before implementation.",
+        "evidence": [
+          "three-file edit, no shared territory with concurrent sibling (task 154's declared file_scope is flake.nix/hosts/solve-box/default.nix/docs/hetzner.md, disjoint)",
+          "all dispatch premise claims re-verified live and held (timer absent, generic unit's PATH/User=%u issue, mako default-timeout=5000)",
+          "items (b) and (d) resolved as already-satisfied/no-code-needed by live probes and source-code reading, not left open",
+          "one verification gap remains (mako not running in this session) but it blocks manual ACCEPTANCE testing post-implementation, not planning"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-15T03:23:02Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 125,

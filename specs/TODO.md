@@ -133,7 +133,9 @@ next_project_number: 155
 - **Task Type**: nix
 - **Topic**: services
 - **Dependencies**: None
-- **Research**: [131_install_claude_refresh_timer_and_mako_prompt_rule/reports/01_claude-refresh-timer-mako-rule.md]
+- **Research**:
+  - [131_install_claude_refresh_timer_and_mako_prompt_rule/reports/01_claude-refresh-timer-mako-rule.md]
+  - [131_install_claude_refresh_timer_and_mako_prompt_rule/reports/01_claude-refresh-timer-mako-rule.md]
 
 **Description**: Install the claude-refresh hourly timer via home-manager and configure mako so its idle Lean LSP tree Kill/Keep prompts are actionable and do not auto-expire.
 
