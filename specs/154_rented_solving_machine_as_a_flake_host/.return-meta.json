@@ -1,0 +1,41 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/154_rented_solving_machine_as_a_flake_host/reports/01_rented-solving-machine-host.md",
+      "summary": "Design research for the rented solving machine host: re-verified the nix-ld/elan/glibc GROUND claim live, found nix-ld+elan already come free via mkHost, surfaced two new obstacles (desktop-sized package/home-manager closure, per-user sops age key), recommended nixos-anywhere over hcloud-upload-image with rationale, and stated the pin-equality/pin-drift criteria precisely."
+    }
+  ],
+  "next_steps": "Plan the new host: a hosts/<hostname>/ directory (disko partitioning module in place of a generated hardware-configuration.nix) plus a nixosConfigurations.<hostname> entry in flake.nix via mkHost, deciding the minimal package/home-manager override and the sops age key provisioning explicitly, then implement via nixos-anywhere and perform the live libc comparison (WORK item 4) as an acceptance step.",
+  "dispatch_seq": 2,
+  "proposed_file_scope": [
+    "flake.nix",
+    "hosts"
+  ],
+  "landing_target": {
+    "resolved": true,
+    "kind": "library-module",
+    "target": "hosts/<hostname>/ (new host directory, disko-based partitioning module) plus a nixosConfigurations.<hostname> entry in flake.nix built via lib/mkHost.nix",
+    "obstruction": null
+  },
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Multiple new files and real open decisions (host directory plus disko partitioning module, a minimal package/home-manager override, sops age key provisioning) sit ahead of an ordered dependency chain -- define the host, then deploy it, then perform the live libc verification -- which a phased plan should name explicitly rather than treat as one atomic edit.",
+    "evidence": [
+      "new host directory + disko module + flake.nix nixosConfigurations entry to write",
+      "two previously-undocumented design obstacles found, each needing an explicit plan-level decision (package/home-manager closure override; per-user sops age key provisioning for a brand-new host)",
+      "live verification (WORK item 4) mechanically depends on the host existing and being deployed first",
+      "GROUND premise (nix-ld/elan/glibc store path) re-verified live and confirmed, not refuted -- no further research round needed to unblock planning"
+    ]
+  },
+  "metadata": {
+    "session_id": "sess_1797304506_42fb18_154",
+    "agent_type": "nix-research-agent",
+    "duration_seconds": 439,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "nix-research-agent"],
+    "findings_count": 6,
+    "issue_log_contribution": 3
+  }
+}
