@@ -1,31 +1,18 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/131_install_claude_refresh_timer_and_mako_prompt_rule/plans/01_claude-refresh-timer-mako-rule.md",
-      "summary": "Light-tier 3-phase plan: new claude-refresh oneshot+timer home-manager module plus import, mako app-name=claude-refresh criteria section, and host acceptance confirming items (b) and (d) need no code."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report that already resolved every open question; three additive Nix edits with named sites and concrete acceptance checks.",
-    "evidence": [
-      "research resolved items (b) and (d) as already-satisfied, needing confirmation rather than code",
-      "all three edit sites named concretely (new modules/home/services/claude-refresh.nix, one import line in modules/home/default.nix, one settings section in modules/home/desktop/mako.nix)",
-      "Tier Justification selector run over each phase's whole Files to modify set: __FULL_SWEEP__ only for both nix path sets, resolved per sentinel sub-case (c) to --only-gate 4"
-    ]
-  },
-  "next_steps": "Run /orchestrate 131 to execute the plan",
-  "memory_candidates": [],
+  "status": "partial",
+  "summary": "Implementation in progress (early marker).",
+  "artifacts": [],
+  "modified_files": [],
   "metadata": {
-    "session_id": "sess_1797304506_42fb18_131",
-    "agent_type": "planner-agent",
+    "session_id": "sess_1797304506_42fb18",
+    "agent_type": "nix-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 1.75,
-    "dependency_waves": 2
+    "delegation_path": ["orchestrator", "implement", "nix-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 3
   },
-  "dispatch_seq": 3
+  "partial_progress": {
+    "started_at": "2026-12-15T03:28:12Z",
+    "note": "Early marker written at Stage 0; will be overwritten at final write."
+  }
 }

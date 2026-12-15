@@ -55,6 +55,7 @@
     ./services/video-call-keepalive.nix
     ./services/meeting-recorder.nix
     ./services/hetzner-watchdog.nix
+    ./services/claude-refresh.nix
 
     # Memory monitoring (co-located: scripts + systemd services, three-tier system)
     ./memory/monitor.nix

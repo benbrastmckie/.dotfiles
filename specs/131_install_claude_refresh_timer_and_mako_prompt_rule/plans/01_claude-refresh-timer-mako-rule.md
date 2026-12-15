@@ -2,7 +2,7 @@
 
 - **Task**: 131 - Install claude-refresh hourly timer via home-manager and configure mako so its
   idle Lean LSP tree Kill/Keep prompts are actionable and do not auto-expire
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.75 hours
 - **Dependencies**: None blocking for the Nix-side work; end-to-end prompt acceptance depends on
   the nvim-side notification-prompt mechanism, which the research round re-verified is already
@@ -84,28 +84,28 @@ No `roadmap_path` supplied to this dispatch; no roadmap consultation performed.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: claude-refresh Home-Manager Module and Import [NOT STARTED]
+### Phase 1: claude-refresh Home-Manager Module and Import [COMPLETED]
 
 **Goal**: A new oneshot+timer module exists and is imported by the home configuration.
 
 **Tasks**:
-- [ ] Create `modules/home/services/claude-refresh.nix` with a header comment stating the unit's
+- [x] Create `modules/home/services/claude-refresh.nix` with a header comment stating the unit's
       purpose, the dry-run-only posture, and the failure discipline (every external call guarded,
       script always `exit 0`, so the unit can never end up `failed`).
-- [ ] `systemd.user.services.claude-refresh`: `Unit.Description`, `Unit.ConditionPathExists =
+- [x] `systemd.user.services.claude-refresh`: `Unit.Description`, `Unit.ConditionPathExists =
       "%h/.config/nvim/.claude/scripts/claude-refresh.sh"`, `Service.Type = "oneshot"` (no
       `RemainAfterExit`), `ExecStart` = a `pkgs.writeShellScript` that first runs
       `export PATH="${config.home.profileDirectory}/bin:/run/current-system/sw/bin:$PATH"`, echoes a
       `starting`/`done` bracket, invokes the script with `--dry-run` guarded by `|| true`, and ends
       with `exit 0`.
-- [ ] `systemd.user.timers.claude-refresh`: `OnCalendar = "hourly"`, `RandomizedDelaySec = 300`,
+- [x] `systemd.user.timers.claude-refresh`: `OnCalendar = "hourly"`, `RandomizedDelaySec = 300`,
       `Persistent = true`, `Install.WantedBy = [ "timers.target" ]`, plus the standard comment
       explaining why no `Requires = [ "claude-refresh.service" ]` is added (it stop-propagates and
       would silently end the schedule) — copy the wording shape from
       `modules/home/services/claude-session-reaper.nix`.
-- [ ] Add `./services/claude-refresh.nix` to the `# Service modules` block in
+- [x] Add `./services/claude-refresh.nix` to the `# Service modules` block in
       `modules/home/default.nix`, after `./services/hetzner-watchdog.nix`.
-- [ ] Match this repo's Nix style: 2-space indent, declare only the module arguments actually
+- [x] Match this repo's Nix style: 2-space indent, declare only the module arguments actually
       referenced (`{ config, pkgs, ... }:` here, since both are used), `nixfmt`-clean.
 
 **Timing**: 0.75 hours
