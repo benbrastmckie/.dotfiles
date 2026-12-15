@@ -1,6 +1,44 @@
 {
-  "next_project_number": 155,
+  "next_project_number": 157,
   "active_projects": [
+    {
+      "project_number": 156,
+      "project_name": "backfill_missing_task_type_fields",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Backfill the missing task_type field on the active_projects entries in specs/state.json that have none, so dependency-aware dispatch can route them. The orchestration batch gate (gate 10) reports project_number 46, 43, 42, 41, 23, 19 and 15 with a missing or empty task_type; an entry with no task_type falls through routing to the general default rather than its real domain agent. Landing target: specs/state.json, each of those entries carrying a task_type resolved from its own description via scripts/lib/task-type-detect.sh rather than hand-assigned, written through state-write.sh.",
+      "topic": "agent-system",
+      "file_scope": [
+        "specs/state.json"
+      ],
+      "created": "2026-12-15T06:15:39Z",
+      "last_updated": "2026-12-15T06:15:39Z",
+      "audit_override": "data-hygiene cleanup of specs/state.json only; no code territory shared with any open task"
+    },
+    {
+      "project_number": 155,
+      "project_name": "mkhost_headless_host_profile",
+      "status": "not_started",
+      "task_type": "nix",
+      "description": "Give mkHost a headless host profile so a non-desktop host does not inherit the desktop package closure, the per-user sops age key, or laptop-only hardware units. Three always-on assumptions bite every new headless host: modules/system/packages.nix pulls GNOME, browsers and texlive.combined.scheme-full through mkHost unconditionally; modules/system/secrets.nix points sops.age.keyFile at a per-user path (~/.config/sops/age/keys.txt), so a fresh host fails sops activation on first boot; and modules/system/audio.nix plus modules/system/power.nix install laptop-only units (disable-speaker-amp.service, init-power-profile.service) that fail on any VM, making systemctl --failed useless as a health check. hosts/pushpaka worked around all three per-host rather than fixing the factory. Landing target: a headless profile option on lib/mkHost.nix plus the three module guards, with hosts/pushpaka reduced to consume it. Also document, in hosts/README.md where a future host author will see it, that lib.mkForce on environment.systemPackages is the wrong mechanism -- it discards every module contribution at normal priority, including nixpkgs own corePackages/defaultPackages and systemd.nix systemctl, and the closure-size delta barely moves so size checks do not catch it; disabledModules on the one module by path is the correct tool.",
+      "topic": "nix-infrastructure",
+      "dependencies": [
+        117,
+        77
+      ],
+      "file_scope": [
+        "lib/mkHost.nix",
+        "modules/system/packages.nix",
+        "modules/system/secrets.nix",
+        "modules/system/audio.nix",
+        "modules/system/power.nix",
+        "hosts/pushpaka/default.nix",
+        "hosts/README.md"
+      ],
+      "created": "2026-12-15T06:15:22Z",
+      "last_updated": "2026-12-15T06:15:22Z",
+      "audit_override": "mechanical file-territory overlap only (semantic 0.03-0.06); user approved creation serialized behind #117 and #77 via dependency edges"
+    },
     {
       "project_number": 148,
       "project_name": "sapience_client_repo_link_update_and_verification",
@@ -247,8 +285,9 @@
       "description": "Give the niri session AC/battery-conditional idle suspend (12h on AC, 1h on battery) to match the GNOME session. niri currently has zero idle auto-suspend on any power state (removed in task 117), and swayidle has no native AC/battery-conditional timeout: the single \"timeout N command\" clause spawned at config/config.kdl:271 applies unconditionally regardless of power source. Two candidate designs from the task 119 research: (Option A) a power-state-aware supervisor that respawns swayidle -w timeout <43200|3600> on /sys/class/power_supply/ACAD/online transitions, structurally mirroring the udev idiom already in modules/system/power.nix; (Option B) two mutually-exclusive systemd user units (swayidle-ac / swayidle-battery) gated on AC power. Known hazards either way: respawn races, two idle timers armed simultaneously, and a supervisor dying silently and leaving no idle policy at all. Must reuse the existing session-scoped systemd-inhibit mechanism from tasks 117/118 for Claude-activity awareness rather than building new detection. DO NOT resurrect the commented-out services.swayidle block in modules/home/desktop/swaylock.nix verbatim: its unconditional \"timeout 600 -> systemctl suspend\" example predates the AC/battery split requirement. Verification must read LIVE state after activation, not just the committed source, per the activation-lag bug class documented in task 119. Related: task 117 (partial) still owns lid-close and multi-monitor behavior; coordinate on docs/no-sleep-agents.md.",
       "topic": "desktop",
       "dependencies": [
-        119,
-        77
+        77,
+        117,
+        119
       ],
       "file_scope": [
         "config/config.kdl",
@@ -257,7 +296,12 @@
       ],
       "parent_task": 119,
       "created": "2026-07-25T06:36:41Z",
-      "last_updated": "2026-07-25T06:36:41Z"
+      "last_updated": "2026-07-25T06:36:41Z",
+      "dependency_rationale": {
+        "117": {
+          "kind": "serialization"
+        }
+      }
     },
     {
       "project_number": 117,
@@ -512,7 +556,8 @@
       "dependencies": [
         74,
         75,
-        76
+        76,
+        117
       ],
       "description": "Verify and reconcile background-service behavior in the niri+GNOME hybrid session, resolving overlaps rather than leaving gaps. Depends on tasks 74-76 being applied so the session reflects its intended final state. (1) xwayland-satellite: pkgs.xwayland-satellite is installed (modules/system/packages.nix:19; the inline comment claims auto-detection since niri 25.08). Confirm it actually auto-spawns and exports DISPLAY in the niri session — run 'echo $DISPLAY' in a niri terminal and launch an X11 app (e.g. zoom-us). If DISPLAY is empty, add an explicit xwayland-satellite spawn and DISPLAY export. (2) NOTIFICATIONS: services.mako (modules/home/desktop/mako.nix) is enabled and is expected to D-Bus-activate on org.freedesktop.Notifications without explicit startup. Confirm with 'notify-send test' in the niri session; if nothing appears, add an explicit mako startup. (3) gsd/swayidle OVERLAP: gnome-settings-daemon is enabled system-wide (services.gnome.gnome-settings-daemon in modules/system/desktop.nix) while swayidle is spawned in config.kdl:261 for idle-lock/suspend/before-sleep. Some gsd helpers (notably gsd-power for lid-close and idle) may partially run under niri and double-act with swayidle/logind (e.g. double-suspend, or fighting over lid events). Confirm there is no double-suspend or conflicting idle/lid behavior; if there is, disable the overlapping gsd component for the niri session or reconcile logind/swayidle timeouts. Document findings inline and adjust configuration as needed.",
       "created": "2026-07-04T19:07:57Z",
@@ -522,7 +567,12 @@
         "modules/system/packages.nix",
         "modules/home/desktop/mako.nix"
       ],
-      "last_updated": "2026-07-25T06:40:07Z"
+      "last_updated": "2026-07-25T06:40:07Z",
+      "dependency_rationale": {
+        "117": {
+          "kind": "serialization"
+        }
+      }
     },
     {
       "project_number": 78,

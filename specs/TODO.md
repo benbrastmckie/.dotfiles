@@ -1,5 +1,5 @@
 ---
-next_project_number: 155
+next_project_number: 157
 ---
 
 # TODO
@@ -11,9 +11,11 @@ next_project_number: 155
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 15,19,23,41,42,43,46,67,68,77,124,125,126,148 | -- | nixos-config, nix-infrastructure, services, ... |
-| 2 | 117,120,133 | 77,124,126 | nixos-config, desktop |
-| 3 | 78 | 120 | desktop |
+| 1 | 15,19,23,41,42,43,46,67,68,124,125,126,148,156 | -- | nixos-config, nix-infrastructure, services, ... |
+| 2 | 117,133 | 124,126 | nixos-config |
+| 3 | 77 | 117 | desktop |
+| 4 | 120,155 | 77 | nix-infrastructure, desktop |
+| 5 | 78 | 120 | desktop |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -29,6 +31,7 @@ next_project_number: 155
 
 67 [NOT STARTED] — Migrate R environment back to stable nixpkgs once nixos-26.05...
 68 [NOT STARTED] — The iso and usb-installer nixosConfigurations fail to build...
+155 [NOT STARTED] — Give mkHost a headless host profile so a non-desktop host...
 
 ### Services
 
@@ -52,11 +55,36 @@ next_project_number: 155
 41 [BLOCKED] — reenable\_pdf2docx\_nixpkgs\_fix
 42 [BLOCKED] — reenable\_jupytext\_nixpkgs\_fix
 
+### Agent System
+
+156 [NOT STARTED] — Backfill the missing task\_type field on the active\_projects...
+
 ### Sapience
 
 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
 
 ## Tasks
+
+### 156. Backfill missing task type fields
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Backfill the missing task_type field on the active_projects entries in specs/state.json that have none, so dependency-aware dispatch can route them. The orchestration batch gate (gate 10) reports project_number 46, 43, 42, 41, 23, 19 and 15 with a missing or empty task_type; an entry with no task_type falls through routing to the general default rather than its real domain agent. Landing target: specs/state.json, each of those entries carrying a task_type resolved from its own description via scripts/lib/task-type-detect.sh rather than hand-assigned, written through state-write.sh.
+
+---
+
+### 155. Mkhost headless host profile
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #117 (partial)
+- **Task Type**: nix
+- **Topic**: nix-infrastructure
+- **Dependencies**: Task 117, Task 77
+
+**Description**: Give mkHost a headless host profile so a non-desktop host does not inherit the desktop package closure, the per-user sops age key, or laptop-only hardware units. Three always-on assumptions bite every new headless host: modules/system/packages.nix pulls GNOME, browsers and texlive.combined.scheme-full through mkHost unconditionally; modules/system/secrets.nix points sops.age.keyFile at a per-user path (~/.config/sops/age/keys.txt), so a fresh host fails sops activation on first boot; and modules/system/audio.nix plus modules/system/power.nix install laptop-only units (disable-speaker-amp.service, init-power-profile.service) that fail on any VM, making systemctl --failed useless as a health check. hosts/pushpaka worked around all three per-host rather than fixing the factory. Landing target: a headless profile option on lib/mkHost.nix plus the three module guards, with hosts/pushpaka reduced to consume it. Also document, in hosts/README.md where a future host author will see it, that lib.mkForce on environment.systemPackages is the wrong mechanism -- it discards every module contribution at normal priority, including nixpkgs own corePackages/defaultPackages and systemd.nix systemctl, and the closure-size delta barely moves so size checks do not catch it; disabledModules on the one module by path is the correct tool.
+
+---
 
 ### 154. The rented solving machine as a host in this flake, at this machine's own nixpkgs pin
 - **Status**: [COMPLETED]
@@ -120,7 +148,8 @@ next_project_number: 155
 ---
 
 ### 133. Restructure nix configuration layout
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #126 (not_started)
 - **Task Type**: nix
 - **Topic**: nixos-config
 - **Dependencies**: Task 126, Task 131, Task 154
@@ -201,10 +230,11 @@ ACCEPTANCE.
 ---
 
 ### 120. Niri ac battery conditional idle suspend
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #77 (not_started)
 - **Task Type**: nix
 - **Topic**: desktop
-- **Dependencies**: Task 119, Task 77
+- **Dependencies**: Task 77, Task 117, Task 119
 - **Parent**: Task 119
 
 **Description**: Give the niri session AC/battery-conditional idle suspend (12h on AC, 1h on battery) to match the GNOME session. niri currently has zero idle auto-suspend on any power state (removed in task 117), and swayidle has no native AC/battery-conditional timeout: the single "timeout N command" clause spawned at config/config.kdl:271 applies unconditionally regardless of power source. Two candidate designs from the task 119 research: (Option A) a power-state-aware supervisor that respawns swayidle -w timeout <43200|3600> on /sys/class/power_supply/ACAD/online transitions, structurally mirroring the udev idiom already in modules/system/power.nix; (Option B) two mutually-exclusive systemd user units (swayidle-ac / swayidle-battery) gated on AC power. Known hazards either way: respawn races, two idle timers armed simultaneously, and a supervisor dying silently and leaving no idle policy at all. Must reuse the existing session-scoped systemd-inhibit mechanism from tasks 117/118 for Claude-activity awareness rather than building new detection. DO NOT resurrect the commented-out services.swayidle block in modules/home/desktop/swaylock.nix verbatim: its unconditional "timeout 600 -> systemctl suspend" example predates the AC/battery split requirement. Verification must read LIVE state after activation, not just the committed source, per the activation-lag bug class documented in task 119. Related: task 117 (partial) still owns lid-close and multi-monitor behavior; coordinate on docs/no-sleep-agents.md.
@@ -212,7 +242,8 @@ ACCEPTANCE.
 ---
 
 ### 117. Laptop lid close no sleep headless
-- **Status**: [PARTIAL]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is PARTIAL, held by task #124 (partial)
 - **Task Type**: nix
 - **Topic**: nixos-config
 - **Dependencies**: Task 124
@@ -231,7 +262,8 @@ ACCEPTANCE.
 ---
 
 ### 78. Niri documentation rewrite
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #77 (not_started)
 - **Task Type**: nix
 - **Topic**: desktop
 - **Dependencies**: Task 74, Task 75, Task 76, Task 77, Task 120
@@ -241,10 +273,11 @@ ACCEPTANCE.
 ---
 
 ### 77. Niri gnome service reconciliation
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #117 (partial)
 - **Task Type**: nix
 - **Topic**: desktop
-- **Dependencies**: Task 74, Task 75, Task 76
+- **Dependencies**: Task 74, Task 75, Task 76, Task 117
 
 **Description**: Verify and reconcile background-service behavior in the niri+GNOME hybrid session, resolving overlaps rather than leaving gaps. Depends on tasks 74-76 being applied so the session reflects its intended final state. (1) xwayland-satellite: pkgs.xwayland-satellite is installed (modules/system/packages.nix:19; the inline comment claims auto-detection since niri 25.08). Confirm it actually auto-spawns and exports DISPLAY in the niri session — run 'echo $DISPLAY' in a niri terminal and launch an X11 app (e.g. zoom-us). If DISPLAY is empty, add an explicit xwayland-satellite spawn and DISPLAY export. (2) NOTIFICATIONS: services.mako (modules/home/desktop/mako.nix) is enabled and is expected to D-Bus-activate on org.freedesktop.Notifications without explicit startup. Confirm with 'notify-send test' in the niri session; if nothing appears, add an explicit mako startup. (3) gsd/swayidle OVERLAP: gnome-settings-daemon is enabled system-wide (services.gnome.gnome-settings-daemon in modules/system/desktop.nix) while swayidle is spawned in config.kdl:261 for idle-lock/suspend/before-sleep. Some gsd helpers (notably gsd-power for lid-close and idle) may partially run under niri and double-act with swayidle/logind (e.g. double-suspend, or fighting over lid events). Confirm there is no double-suspend or conflicting idle/lid behavior; if there is, disable the overlapping gsd component for the niri session or reconcile logind/swayidle timeouts. Document findings inline and adjust configuration as needed.
 
