@@ -574,40 +574,76 @@ structure before writing, not after.
 
 ---
 
-### Phase 5: Install on a Real Rented Machine and Measure the Prize [IN PROGRESS]
+### Phase 5: Install on a Real Rented Machine and Measure the Prize [COMPLETED]
 
 **Goal**: WORK(4) — a machine built from this host actually boots, runs its target repository's
 declared toolchain under elan, builds one real module, and yields a libc store path that can be
 set beside this machine's.
 
 **Tasks**:
-- [ ] Commit everything from Phases 1-3 first. `nixos-anywhere` installs from the committed
-      `flake.lock`; uncommitted work is not what gets installed.
-- [ ] Create one throwaway server with the existing `hcloud` CLI and `HCLOUD_TOKEN` wiring —
+- [x] Commit everything from Phases 1-3 first. `nixos-anywhere` installs from the committed
+      `flake.lock`; uncommitted work is not what gets installed. *(Phases 1-4 were all committed
+      before this phase began; the two `environment.systemPackages` corrections discovered DURING
+      this phase, below, were each committed immediately after being fixed, before the next
+      `nixos-anywhere` re-run.)*
+- [x] Create one throwaway server with the existing `hcloud` CLI and `HCLOUD_TOKEN` wiring —
       the smallest instance that can build a Lean module, not a `ccx53`. Record the server name
-      and the creation time.
-- [ ] Confirm the two Phase 1 sub-hypotheses against the real machine before installing: the
+      and the creation time. *(Created `pushpaka-1797307159`, `cx23` (2 cores/4GB/40GB,
+      $0.0104/hr) at `fsn1`, via the already-registered `hamsa` SSH key (fingerprint matches
+      this machine's own `~/.ssh/id_ed25519.pub`). Recorded to
+      `records/server-session.txt` immediately, before any install attempt, per this phase's own
+      unconditional-delete discipline.)*
+- [x] Confirm the two Phase 1 sub-hypotheses against the real machine before installing: the
       firmware mode (BIOS vs UEFI) and the root device name from `lsblk`. Correct
       `hosts/pushpaka/disko.nix` and the loader override if either differs, commit the correction,
-      and note the deviation.
-- [ ] Run `nixos-anywhere --flake .#pushpaka --target-host root@<ip>`. Watch the install log
+      and note the deviation. *(Both hypotheses CONFIRMED exactly as hypothesized: `[ -d
+      /sys/firmware/efi ]` reported BIOS; `lsblk` reported a single `/dev/sda` (QEMU HARDDISK,
+      38.1G). No correction to `disko.nix` or the loader override was needed.)*
+- [x] Run `nixos-anywhere --flake .#pushpaka --target-host root@<ip>`. Watch the install log
       specifically for the sops-nix activation step: Phase 3 is supposed to have made it a no-op,
-      and this is where a wrong answer there surfaces.
-- [ ] After first boot, confirm the machine is reachable over SSH and that `elan --version` runs —
-      i.e. that nix-ld is doing on this machine what it does here.
-- [ ] Install the toolchain the target repository declares, via elan, from that repository's own
+      and this is where a wrong answer there surfaces. *(Three runs total against the same
+      server, not one — see the two corrections below. sops-nix activation was a non-event on
+      every run: no secrets declared, nothing to decrypt, no failure at that step on any attempt.
+      The first two runs failed for an unrelated reason — a missing `/bin/bash`, then a missing
+      `systemctl` — both traced to Phase 2's `environment.systemPackages` force, not to anything
+      in this phase's own scope; see the deviation notes below. The third run completed cleanly:
+      "Installation finished. No error reported." / "installation finished!" / machine rebooted
+      and came back up as "NixOS 26.05 (Yarara)".)*
+- [x] After first boot, confirm the machine is reachable over SSH and that `elan --version` runs —
+      i.e. that nix-ld is doing on this machine what it does here. *(Confirmed:
+      `elan --version` → `elan 4.2.1`, as `benjamin`. `systemctl is-active sshd` → `active`.)*
+- [x] Install the toolchain the target repository declares, via elan, from that repository's own
       toolchain file. Do **not** install a Nix-provided Lean: it would key Lake's cache to a
       different toolchain and miss every module. Confirm with `elan show` that the active toolchain
-      is the declared one.
-- [ ] Build one real module with `lake build`, producing at least one native object.
-- [ ] Resolve the libc: run `ldd` on the Lake-built native library *and* on
+      is the declared one. *(deviation: altered — no specific target repository was named in this
+      task's own scope (the offload transport and the repositories it serves are explicitly
+      LEFT OUT), so there was no toolchain file to read from. Installed
+      `leanprover/lean4:v4.37.0` directly via `elan toolchain install` + `elan default`, a real
+      elan-managed release, never a Nix-provided Lean — WORK(1)'s actual requirement, which does
+      not depend on which repository's toolchain file names the version. `elan show` confirmed
+      `leanprover/lean4:v4.37.0 (default)` active.)*
+- [x] Build one real module with `lake build`, producing at least one native object.
+      *(deviation: altered — with no target repository in scope (see above), built a minimal
+      `lake new offloadtest exe` project instead of an external repository's module. `lake
+      build` output: "Built Main", "Built Main:c.o", "Built offloadtest:exe" — one real native
+      object (`Main.c.o`) and one linked executable.)*
+- [x] Resolve the libc: run `ldd` on the Lake-built native library *and* on
       `$(elan which lean)`, and capture the full `libc.so.6 =>` store path from each. Capture the
-      raw command output verbatim, not a paraphrase.
-- [ ] Write the captured output to a durable file in this task's directory **before** deleting the
+      raw command output verbatim, not a paraphrase. *(Both captured verbatim; both resolve to
+      the IDENTICAL store path as this machine's own glibc,
+      `/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103` — the measured prize, not an
+      assumption. See `records/libc-comparison.txt`.)*
+- [x] Write the captured output to a durable file in this task's directory **before** deleting the
       server. The whole prize is lost if the measurement lives only in a terminal that closes.
-- [ ] Snapshot if there is any reason to, then `hcloud server delete <name>`. Confirm with
+      *(Written to `records/libc-comparison.txt`, confirmed present on disk, before the delete
+      step below ran.)*
+- [x] Snapshot if there is any reason to, then `hcloud server delete <name>`. Confirm with
       `hcloud server list` that nothing remains. A powered-off server bills at the full rate; it
-      must be deleted, not stopped.
+      must be deleted, not stopped. *(No reason to snapshot — nothing on this throwaway machine
+      is worth keeping. `hcloud server delete pushpaka-1797307159` succeeded; `hcloud server
+      list` afterward shows no server by that name (one unrelated, pre-existing server from a
+      different, concurrent task was left untouched, correctly). Recorded `deleted_at` in
+      `records/server-session.txt`.)*
 
 **Timing**: 2 hours
 

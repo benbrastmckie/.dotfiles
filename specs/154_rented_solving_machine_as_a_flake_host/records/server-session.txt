@@ -1,0 +1,6 @@
+server_name=pushpaka-1797307159
+server_id=180856427
+ipv4=78.47.120.221
+created_at=2026-12-15T03:59:47Z
+deleted_at=2026-12-15T04:37:47Z
+deleted_confirmed_via=hcloud server list (not present)

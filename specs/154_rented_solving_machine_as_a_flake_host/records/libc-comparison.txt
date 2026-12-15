@@ -1,0 +1,96 @@
+libc store-path comparison: this machine (hamsa) vs. the rented Hetzner Cloud host (pushpaka)
+================================================================================================
+
+Captured 2026-12-15, during the implementation plan's Phase 5 real install, before the rented
+server was deleted. nixpkgs flake-lock revision at capture time: 643809054d65fdd466a63e3155b8c498cb483c04
+(flake.lock's nixpkgs node), unchanged since plan time.
+
+----------------------------------------------------------------------------------------------
+THIS MACHINE (hamsa), `ldd $(elan which lean)` — elan toolchain leanprover/lean4:v4.27.0-rc1
+----------------------------------------------------------------------------------------------
+	linux-vdso.so.1 (0x00007b19e3f20000)
+	libInit_shared.so => /home/benjamin/.elan/toolchains/leanprover--lean4---v4.27.0-rc1/bin/../lib/lean/libInit_shared.so (0x00007b19e3f10000)
+	libleanshared_2.so => /home/benjamin/.elan/toolchains/leanprover--lean4---v4.27.0-rc1/bin/../lib/lean/libleanshared_2.so (0x00007b19e3f0c000)
+	libleanshared_1.so => /home/benjamin/.elan/toolchains/leanprover--lean4---v4.27.0-rc1/bin/../lib/lean/libleanshared_1.so (0x00007b19e3f08000)
+	libleanshared.so => /home/benjamin/.elan/toolchains/leanprover--lean4---v4.27.0-rc1/bin/../lib/lean/libleanshared.so (0x00007b19da000000)
+	libc.so.6 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libc.so.6 (0x00007b19d9c00000)
+	libpthread.so.0 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libpthread.so.0 (0x00007b19e3f01000)
+	libdl.so.2 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libdl.so.2 (0x00007b19e3efc000)
+	libm.so.6 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libm.so.6 (0x00007b19e3e04000)
+	/lib64/ld-linux-x86-64.so.2 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib64/ld-linux-x86-64.so.2 (0x00007b19e3f22000)
+	librt.so.1 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/librt.so.1 (0x00007b19e3dff000)
+
+Also confirmed via `nix eval --raw .#nixosConfigurations.hamsa.pkgs.glibc.outPath`:
+/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103
+
+----------------------------------------------------------------------------------------------
+RENTED HOST (pushpaka), fresh install, `elan show` / `elan --version` / `lean --version` /
+`elan which lean` / `ldd $(elan which lean)` — elan toolchain leanprover/lean4:v4.37.0
+----------------------------------------------------------------------------------------------
+=== elan show ===
+leanprover/lean4:v4.37.0 (default)
+Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)
+
+=== elan --version ===
+elan 4.2.1
+
+=== lean --version ===
+Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)
+
+=== elan which lean ===
+/home/benjamin/.elan/toolchains/leanprover--lean4---v4.37.0/bin/lean
+
+=== ldd on elan Lean binary (rented host: pushpaka) ===
+	linux-vdso.so.1 (0x000072424f146000)
+	libInit_shared.so => /home/benjamin/.elan/toolchains/leanprover--lean4---v4.37.0/bin/../lib/lean/libInit_shared.so (0x000072424f135000)
+	libleanshared_3.so => /home/benjamin/.elan/toolchains/leanprover--lean4---v4.37.0/bin/../lib/lean/libleanshared_3.so (0x000072424f131000)
+	libleanshared_2.so => /home/benjamin/.elan/toolchains/leanprover--lean4---v4.37.0/bin/../lib/lean/libleanshared_2.so (0x000072424f12d000)
+	libleanshared_1.so => /home/benjamin/.elan/toolchains/leanprover--lean4---v4.37.0/bin/../lib/lean/libleanshared_1.so (0x000072424f129000)
+	libleanshared.so => /home/benjamin/.elan/toolchains/leanprover--lean4---v4.37.0/bin/../lib/lean/libleanshared.so (0x0000724244000000)
+	libc.so.6 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libc.so.6 (0x0000724243c00000)
+	libpthread.so.0 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libpthread.so.0 (0x000072424f122000)
+	libdl.so.2 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libdl.so.2 (0x000072424f11d000)
+	libm.so.6 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libm.so.6 (0x0000724243f08000)
+	/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/ld-linux-x86-64.so.2 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib64/ld-linux-x86-64.so.2 (0x000072424f148000)
+	librt.so.1 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/librt.so.1 (0x000072424f118000)
+
+=== ldd on Lake-built executable .lake/build/bin/offloadtest (rented host: pushpaka) ===
+	linux-vdso.so.1 (0x0000703bd9a0e000)
+	libm.so.6 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libm.so.6 (0x0000703bd990e000)
+	libdl.so.2 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libdl.so.2 (0x0000703bd9909000)
+	libgcc_s.so.1 => /home/benjamin/.elan/toolchains/leanprover--lean4---v4.37.0/lib/libgcc_s.so.1 (0x0000703bd9000000)
+	libpthread.so.0 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libpthread.so.0 (0x0000703bd9904000)
+	libc.so.6 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libc.so.6 (0x0000703bd8c00000)
+	/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/ld-linux-x86-64.so.2 => /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib64/ld-linux-x86-64.so.2 (0x0000703bd9a10000)
+
+----------------------------------------------------------------------------------------------
+RESULT
+----------------------------------------------------------------------------------------------
+Both `libc.so.6` paths are IDENTICAL:
+
+  /nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libc.so.6
+
+on this machine's elan-managed Lean binary, on pushpaka's elan-managed Lean binary (a
+DIFFERENT, newer Lean toolchain version — v4.27.0-rc1 here vs. v4.37.0 there, confirming the
+match is a nix-ld/nixpkgs-pin fact, not a Lean-toolchain-version fact), and on pushpaka's own
+Lake-built native executable. The pin-equality criterion documented in docs/hetzner.md holds in
+practice, not only in reasoning: this machine and the rented machine were both built from the
+identical nixpkgs flake-lock revision (643809054d65fdd466a63e3155b8c498cb483c04) and the
+identical system (x86_64-linux), through the same `mkHost` factory and the same
+`nixpkgsConfig.overlays` list, with no host-specific overlay reaching `glibc`.
+
+Toolchain and build detail, for context:
+- Toolchain installed: `leanprover/lean4:v4.37.0` (via `elan toolchain install`, then
+  `elan default`), never a Nix-provided Lean — WORK(1)'s requirement.
+- Project: `lake new offloadtest exe` (minimal, created purely to produce a native object; not
+  an external target repository, since this task's own scope deliberately leaves out any
+  specific offload transport or target repository).
+- `lake build` output: "Built Main", "Built Main:c.o", "Built offloadtest:exe" — one real
+  native object (`Main.c.o`) and one linked executable, both produced successfully.
+- `/run/secrets` absent on pushpaka (confirmed via `ls`, exit nonzero) — the zero-secrets
+  decision (Phase 3) held: sops-nix activation had nothing to decrypt and did not fail.
+- `systemctl is-active sshd` reported `active`; two unrelated, pre-existing unit failures were
+  observed (`disable-speaker-amp.service`, `init-power-profile.service`) — both target hardware
+  this Hetzner Cloud VM does not have (a laptop speaker amplifier and a laptop power profile),
+  are shared-module behavior independent of this host's own changes, and do not affect the
+  measurement above.
