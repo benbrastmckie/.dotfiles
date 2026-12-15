@@ -6,9 +6,107 @@
 # `lib.mkForce` is required, not `lib.mkDefault`, everywhere this file overrides a shared
 # module's setting below: modules/system/boot.nix sets `loader.systemd-boot.enable = true` as
 # a plain `true`, which only `mkForce` can override.
-{ lib, ... }:
+{
+  lib,
+  pkgs,
+  username,
+  ...
+}:
 {
   imports = [ ./disko.nix ];
+
+  # ==========================================================================
+  # Closure reduction: this host is billed and headless, not a desktop.
+  # ==========================================================================
+  # modules/system/default.nix's always-on import list is unconditionally a desktop factory:
+  # desktop.nix (X11/GDM/GNOME), audio.nix (PipeWire/Bluetooth/rtkit), packages.nix (a long
+  # GUI-heavy environment.systemPackages list), and mkHost's own home-manager wiring (the full
+  # home.nix desktop/email/Zotero/meeting-recorder stack). Every force below is `lib.mkForce`,
+  # not `lib.mkDefault`, because every option it overrides is set as a plain value (not already
+  # a default) in the module it comes from.
+
+  # Re-adds `elan` explicitly: this `environment.systemPackages` override REPLACES rather than
+  # appends, so `elan`'s presence here is load-bearing and must not be "tidied away" as a
+  # duplicate of modules/system/packages.nix's own `elan` entry (see WORK(1): the whole point
+  # of this host is that an elan-managed toolchain runs under nix-ld exactly as it does on this
+  # machine, never a Nix-provided Lean).
+  environment.systemPackages = lib.mkForce (
+    with pkgs;
+    [
+      elan
+      git
+      curl
+      gnumake
+      gcc
+      python3
+      neovim
+      tmux
+      ripgrep
+      fd
+      htop
+    ]
+  );
+
+  # Graphical surface and audio, forced off by option name in one `services` block (statix's
+  # repeated-keys check rejects re-opening `services.*` separately per line): desktop.nix and
+  # audio.nix set each of these as a plain `true`, so forcing `environment.systemPackages`
+  # alone does not reach any of them. `blueman` is included because audio.nix's
+  # `services.blueman.enable = lib.mkIf (!config.services.desktopManager.gnome.enable) true;`
+  # means disabling GNOME above would otherwise FLIP blueman ON, the opposite of "headless" —
+  # caught by re-deriving the enumeration from HEAD rather than assuming the gnome force alone
+  # is sufficient. No always-on module sets displayManager auto-login (only
+  # hosts/usb-installer/default.nix does, which is not in pushpaka's module list) — confirmed
+  # by search, nothing to force for that one.
+  services = {
+    xserver.enable = lib.mkForce false;
+    displayManager.gdm.enable = lib.mkForce false;
+    desktopManager.gnome.enable = lib.mkForce false;
+    gnome = {
+      gnome-settings-daemon.enable = lib.mkForce false;
+      gnome-online-accounts.enable = lib.mkForce false;
+      evolution-data-server.enable = lib.mkForce false;
+      gnome-keyring.enable = lib.mkForce false;
+      gnome-remote-desktop.enable = lib.mkForce false;
+    };
+    pipewire = {
+      enable = lib.mkForce false;
+      alsa.enable = lib.mkForce false;
+      pulse.enable = lib.mkForce false;
+      jack.enable = lib.mkForce false;
+      wireplumber.enable = lib.mkForce false;
+    };
+    blueman.enable = lib.mkForce false;
+
+    # Without this, the installed machine is unreachable and Phase 5 cannot proceed.
+    openssh = {
+      enable = true;
+      settings.PasswordAuthentication = false;
+    };
+  };
+  security.rtkit.enable = lib.mkForce false;
+  hardware.bluetooth.enable = lib.mkForce false;
+
+  # home-manager.users.${username}'s per-user value is a submodule-typed option: mkHost's own
+  # `home-manager.users.${username} = import home.nix;` definition and this one are two
+  # separate module-system definitions at the same option path, so `lib.mkForce` on this
+  # definition causes NixOS's module merge to drop the other definition entirely rather than
+  # merging the two home.nix-and-this-file module sets together — verified by evaluation below
+  # (the openssh-authorized-keys criterion exists because `${username}`'s home-manager
+  # generation would otherwise carry the full desktop/email/Zotero/meeting-recorder stack).
+  home-manager.users.${username} = lib.mkForce {
+    # Matches home.nix's own frozen stateVersion (see its comment) rather than introducing a
+    # second value for this one host.
+    home.stateVersion = "24.11";
+  };
+
+  users.users = {
+    root.openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKYimx8+F2HVySxMYnMpHjo/VAWNYwl7iWl9q/3DYvo6 benbrastmckie@gmail.com"
+    ];
+    ${username}.openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKYimx8+F2HVySxMYnMpHjo/VAWNYwl7iWl9q/3DYvo6 benbrastmckie@gmail.com"
+    ];
+  };
 
   # Hetzner Cloud's x86 VM types are hypothesized to boot legacy BIOS (see Phase 1's Scope
   # Hypothesis in the implementation plan) — confirm against the real server's rescue system

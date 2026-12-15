@@ -266,42 +266,65 @@ on the live server, which is why the device name is kept as a single top-of-file
 
 ---
 
-### Phase 2: Reduce the Closure to Something Headless [NOT STARTED]
+### Phase 2: Reduce the Closure to Something Headless [COMPLETED]
 
 **Goal**: the host builds a closure appropriate to a billed, headless, ephemeral solving machine
 instead of inheriting the factory's desktop stack — with the reduction *measured*, not asserted.
 
 **Tasks**:
-- [ ] Enumerate, at HEAD, exactly which always-on modules contribute desktop/audio/display surface,
+- [x] Enumerate, at HEAD, exactly which always-on modules contribute desktop/audio/display surface,
       by reading `modules/system/default.nix`'s import list and each imported file's enable
       toggles. Record the enumeration in the phase's progress notes; do not work from this plan's
-      list without re-deriving it.
-- [ ] Measure the before-state: `nix eval --impure --expr
+      list without re-deriving it. *(Re-derived: `desktop.nix` — `services.xserver.enable`,
+      `services.displayManager.gdm.enable`, `services.desktopManager.gnome.enable`, the
+      `services.gnome.*` cluster (gnome-settings-daemon, gnome-online-accounts,
+      evolution-data-server, gnome-keyring, gnome-remote-desktop); `audio.nix` —
+      `services.pipewire.*`, `security.rtkit.enable`, `hardware.bluetooth.enable`, and
+      `services.blueman.enable = lib.mkIf (!config.services.desktopManager.gnome.enable) true;`
+      — a side effect this phase would have introduced by disabling GNOME without also forcing
+      blueman off, caught at HEAD rather than assumed; `packages.nix` — the GUI-heavy
+      `environment.systemPackages` list; `home.nix`, via `mkHost`'s own module list — the full
+      desktop/email/Zotero/meeting-recorder stack. `display.nix` carries only
+      `fonts.*` (no enable toggle to force) and was confirmed NOT part of this enumeration.
+      No always-on module sets `displayManager` auto-login (only `hosts/usb-installer/default.nix`
+      does, outside pushpaka's module list) — confirmed by search, nothing to force there.)*
+- [x] Measure the before-state: `nix eval --impure --expr
       '(builtins.length (builtins.getFlake (toString ./.)).nixosConfigurations.pushpaka.config.environment.systemPackages)'`
       (or the equivalent `nix eval .#nixosConfigurations.pushpaka.config.environment.systemPackages
       --apply builtins.length`), and `nix path-info -S` on the host's
       `config.system.build.toplevel` via `nix build --no-link --print-out-paths`. Record both
-      numbers.
-- [ ] In `hosts/pushpaka/default.nix`, force `environment.systemPackages` to a minimal list that
+      numbers. *(Measured: 367 packages; closure 57,670,010,840 bytes (~57.7 GB).)*
+- [x] In `hosts/pushpaka/default.nix`, force `environment.systemPackages` to a minimal list that
       **explicitly re-adds `elan`** — `elan`, `git`, `curl`, `gnumake`, `gcc`, `python3`, `neovim`,
       `tmux`, `ripgrep`, `fd`, `htop` — and nothing graphical. Add a comment stating that the
       override replaces rather than appends, so `elan`'s presence here is load-bearing and must not
       be "tidied away" as a duplicate of `modules/system/packages.nix`.
-- [ ] Force off the graphical surface by option name: `services.xserver.enable`,
+- [x] Force off the graphical surface by option name: `services.xserver.enable`,
       `services.desktopManager.gnome.enable`, `services.displayManager` auto-login, and the GNOME
       service cluster `modules/system/desktop.nix` enables. Use `lib.mkForce false` on each —
-      forcing `systemPackages` alone does not reach any of these.
-- [ ] Force off audio: `services.pipewire.enable`, `security.rtkit.enable`, and the pipewire
-      sub-options `modules/system/audio.nix` enables.
-- [ ] Force `home-manager.users.${username}` to a minimal module (a `home.stateVersion` and
+      forcing `systemPackages` alone does not reach any of these. *(deviation: altered — all
+      `services.*` forces, including audio's below, were consolidated into one `services = { ... };`
+      block rather than separate `services.<x>.<y> = ...;` lines: statix's repeated-keys check
+      rejects re-opening the same top-level `services` key more than twice.)*
+- [x] Force off audio: `services.pipewire.enable`, `security.rtkit.enable`, and the pipewire
+      sub-options `modules/system/audio.nix` enables. *(deviation: altered/added —
+      `services.blueman.enable` and `hardware.bluetooth.enable` are also forced off, beyond the
+      plan's literal list: disabling GNOME flips `blueman.enable` ON via the `mkIf` in
+      `audio.nix` noted above, which is the opposite of "headless" if left unaddressed.)*
+- [x] Force `home-manager.users.${username}` to a minimal module (a `home.stateVersion` and
       nothing else), displacing `home.nix`'s desktop/email/Zotero/meeting-recorder stack. `mkHost`
       sets this inside its own module list rather than via `extraModules`, so confirm by
-      evaluation that the force actually wins rather than assuming it does.
-- [ ] Enable `services.openssh` with `PasswordAuthentication = false` and a root/`benjamin`
+      evaluation that the force actually wins rather than assuming it does. *(Confirmed by
+      evaluation: `config.home-manager.users.benjamin.home.packages` has length 6 — home-manager's
+      own baseline, not home.nix's stack — and `home.stateVersion` reads back `"24.11"`, matching
+      home.nix's own frozen value rather than introducing a second value for this host.)*
+- [x] Enable `services.openssh` with `PasswordAuthentication = false` and a root/`benjamin`
       `authorizedKeys` entry — without it the installed machine is unreachable and Phase 5 cannot
-      proceed.
-- [ ] Measure the after-state with the same two commands and record the delta.
-- [ ] Run `nix fmt`.
+      proceed. *(The key used is this machine's own `~/.ssh/id_ed25519.pub`, already public.)*
+- [x] Measure the after-state with the same two commands and record the delta. *(Measured: 11
+      packages (was 367); closure 6,096,025,744 bytes (~6.1 GB, was ~57.7 GB) — a reduction of
+      roughly 51.6 GB.)*
+- [x] Run `nix fmt`.
 
 **Timing**: 1.5 hours
 
