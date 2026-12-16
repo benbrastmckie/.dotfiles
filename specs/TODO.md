@@ -1,17 +1,17 @@
 ---
-next_project_number: 157
+next_project_number: 158
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-15. Generated from state.json dependency graph.*
+*Updated 2026-12-16. Generated from state.json dependency graph.*
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 15,19,23,41,42,43,46,67,68,124,125,126,148,156 | -- | nixos-config, nix-infrastructure, services, ... |
+| 1 | 15,19,23,41,42,43,46,67,68,124,125,126,148,156,157 | -- | nixos-config, nix-infrastructure, services, ... |
 | 2 | 117,133 | 124,126 | nixos-config |
 | 3 | 77 | 117 | desktop |
 | 4 | 120,155 | 77 | nix-infrastructure, desktop |
@@ -63,7 +63,21 @@ next_project_number: 157
 
 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
 
+### Email
+
+157 [NOT STARTED] — Relocate the ~/Mail maildir tree to the /storage partition...
+
 ## Tasks
+
+### 157. Relocate mail to storage per account
+- **Status**: [NOT STARTED]
+- **Task Type**: nix
+- **Topic**: email
+- **Dependencies**: None
+
+**Description**: Relocate the ~/Mail maildir tree to the /storage partition via a bind-mount and restructure the mail configuration so each account is stored and indexed separately while remaining fully available to both the aerc and nvim/himalaya integrations. Edit the home-manager source under modules/home/email/ (mbsync.nix, notmuch.nix, aerc.nix, mail-sync.nix, protonmail.nix, the four agent-tools/*.nix) and modules/home/misc.nix, plus the fileSystems block in hosts/hamsa/default.nix; the generated ~/.mbsyncrc, ~/.notmuch-config, ~/.config/aerc/accounts.conf and ~/.config/himalaya/config.toml are home-manager outputs and must not be hand-edited. Follow the established bind-mount precedent already in hosts/hamsa/default.nix (device under /storage, fsType "none", options ["bind" "nofail"], depends ["/storage"]) rather than a symlink, matching the existing protonmail/voxcpm/whisper/ollama entries. Current state to preserve or deliberately change: the two maildir trees ~/Mail/Gmail and ~/Mail/Logos are already physically separate, but notmuch indexes both from a single database rooted at ~/Mail and both aerc accounts point at that one notmuch://~/Mail source, separated only by per-account query-map files and folders-exclude patterns, whereas himalaya already addresses per-account maildir roots directly; decide and implement whether per-account notmuch databases or a single shared database with stricter per-account scoping better serves aerc and nvim, and justify the choice. Account for the facts that /storage is a different filesystem so the 27G move is a copy-and-verify rather than a rename, that notmuch stores absolute maildir paths so the 2.6G existing index is invalidated by the move and must be rebuilt or reindexed, that the mail-sync-timer.nix user timer fires every 15 minutes and must be stopped for the duration, and that mbsync channels carry Expunge Both so any local path or state mishandling can propagate deletions upstream to the mail providers. Preserve the ~/Mail/Gmail/.All_Mail folder: a Message-ID comparison measured 36975 of its 65652 messages existing in no other local folder, so it is not a redundant duplicate of the other folders. Verify with nix flake check, a dry-run mbsync reconcile per account, a notmuch count matching the pre-move message total, and confirmation that both aerc accounts and the nvim himalaya picker open every account's INBOX, Sent and archive folders after the switch.
+
+---
 
 ### 156. Backfill missing task type fields
 - **Status**: [NOT STARTED]
