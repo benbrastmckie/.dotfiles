@@ -436,7 +436,7 @@ in
   # zram Compressed Swap - Fast In-Memory Swap
   # ==========================================================================
   # zram provides compressed swap in RAM, which is faster than disk swap.
-  # Priority 5 ensures zram is used before the swapfile (priority -2).
+  # Priority 5 ensures zram is used before the swapfile (priority -1).
   # The zstd algorithm offers best compression/speed ratio.
   #
   # memoryPercent is a fraction of RAM, so the pool it yields varies by host. A
@@ -445,7 +445,7 @@ in
   #
   # Swap hierarchy:
   # 1. zram (priority 5) - Fast, compressed RAM swap
-  # 2. swapfile (priority -2) - Disk-based fallback
+  # 2. swapfile (priority -1) - Disk-based fallback
   #
   # See: specs/39_analyze_memory_logs_optimize_system
   # ==========================================================================
@@ -453,7 +453,7 @@ in
     enable = true;
     algorithm = "zstd"; # Best compression/speed ratio
     memoryPercent = lib.mkDefault 50;
-    priority = 5; # Higher than swapfile (-2)
+    priority = 5; # Higher than swapfile (-1)
   };
 
   # ==========================================================================

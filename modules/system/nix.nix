@@ -26,10 +26,16 @@
       substituters = [ "https://hacl.cachix.org" ];
       trusted-public-keys = [ "hacl.cachix.org-1:FzsZ2xsByOwKwIWNPII7yMOelJNDZ12mDAj3d1eGX0c=" ];
     };
+    # 14d rather than 30d: the store reached 106G on this host, of which only ~7G was
+    # genuinely dead with every generation still rooted -- the bulk is retained
+    # generations. Halving the window reclaims that gradually through the weekly timer
+    # instead of requiring a `nix-collect-garbage -d`, which would drop every boot-menu
+    # rollback target but the current one. auto-optimise-store above already hardlinks
+    # identical files across versions, so the retained set costs less than its size suggests.
     gc = {
       automatic = true;
       dates = "weekly";
-      options = "--delete-older-than 30d";
+      options = "--delete-older-than 14d";
     };
   };
 
