@@ -5,6 +5,7 @@
   imports = [
     # Core modules
     ./core/git.nix
+    ./core/lazygit.nix
     ./core/neovim.nix
     ./core/dotfiles.nix
     ./core/xdg.nix

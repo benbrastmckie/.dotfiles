@@ -95,7 +95,7 @@
     fd # Simple, fast alternative to 'find'
     ripgrep # Fast line-oriented search tool (alternative to grep)
     fzf # Command-line fuzzy finder
-    lazygit # Terminal UI for git commands
+    # lazygit is managed by home-manager (modules/home/core/lazygit.nix)
     tree-sitter # Parsing library for code highlighting and navigation
     lua-language-server # Language server for Lua development
     # stylua is managed by home-manager (home.packages)
