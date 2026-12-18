@@ -43,6 +43,18 @@
 # Overrides (all optional):
 #   SAPIENCE_APP_CHECKOUT  the sapience-app checkout  (default ~/Projects/Sapience/sapience-app)
 #   SAPIENCE_APP_KEY_FILE  the Anthropic key file     (default /run/secrets/anthropic_api_key)
+#   SAPIENCE_DEV_NO_OPEN=1 print the ready URL only, do not launch a browser
+#
+# Launching the browser. dev.sh's own last act before `wait` is
+# `command -v open >/dev/null && open "$URL"`, which is a macOS call: on this machine there is
+# no `open`, the test fails, and the launch is silently skipped -- the script simply sits on the
+# server in the foreground having printed the URL. Rather than patch the repository's script,
+# this wrapper races a bounded poller against it in the background: the poller waits for the
+# same /healthz the script waits on, then hands the identical URL to xdg-open. The port is
+# probed BEFORE the poller starts because dev.sh refuses to double-start on a busy port and
+# exits 1 -- without that probe the poller would see the OTHER server's healthz and open a
+# browser onto it. The poller is skipped under DEV_UPSTREAM too: on that path the printed
+# fixture-riva token is not the one that opens a real brain, so the URL is yours to assemble.
 #
 # Passed straight through to scripts/dev.sh, which documents them:
 #   DEV_FLAGS=off   leave every feature flag unset (default here is all; see above)
@@ -67,6 +79,7 @@
   nodejs_22,
   python3,
   sf1-engine-python,
+  xdg-utils,
 }:
 
 writeShellApplication {
@@ -85,6 +98,8 @@ writeShellApplication {
     findutils
     nodejs_22
     python3
+    # The browser launch below; dev.sh's own `open` call is macOS-only and no-ops here.
+    xdg-utils
   ];
   text = ''
     checkout="''${SAPIENCE_APP_CHECKOUT:-$HOME/Projects/Sapience/sapience-app}"
@@ -117,6 +132,24 @@ writeShellApplication {
     else
       echo "sapience-dev: cannot read the key file $keyfile (set SAPIENCE_APP_KEY_FILE);" >&2
       echo "  ask and extraction will be unavailable, every other surface still works" >&2
+    fi
+
+    # The browser launch dev.sh cannot perform here (see the header). Bounded at ~5 minutes
+    # because a cold web/ rebuild runs before the server is started and can be slow; every exit
+    # is quiet, since failing to open a browser must never fail the launch itself.
+    port="''${PORT:-8123}"
+    url="http://127.0.0.1:$port/?token=fixture-riva"
+    if [ -z "''${DEV_UPSTREAM:-}" ] && [ -z "''${SAPIENCE_DEV_NO_OPEN:-}" ] &&
+       ! curl -s -m 1 -o /dev/null "http://127.0.0.1:$port/healthz"; then
+      (
+        for _ in $(seq 1 600); do
+          if curl -s -m 1 -o /dev/null "http://127.0.0.1:$port/healthz"; then
+            xdg-open "$url" >/dev/null 2>&1 || true
+            exit 0
+          fi
+          sleep 0.5
+        done
+      ) &
     fi
 
     exec bash "$dev" "$@"
