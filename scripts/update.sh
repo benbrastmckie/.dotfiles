@@ -84,7 +84,13 @@ sudo nixos-rebuild switch --flake ".#$HOSTNAME" --max-jobs "$MAX_JOBS" --option 
 
 # Rebuild standalone home-manager (-> the same ~/.nix-profile/)
 # Both paths evaluate the same home.nix; running both keeps them in sync.
+#
+# -b renames an unmanaged file out of the way rather than aborting activation when a newly
+# managed path already exists on disk. This pin of home-manager has no module-level option the
+# standalone path can read, so the extension is spelled here and must match
+# lib/mkHost.nix's `home-manager.backupFileExtension`; a mismatch would let the two paths each
+# keep their own backup of the same file under a different suffix.
 echo "===> Rebuilding Home Manager configuration..."
-home-manager switch --flake .#benjamin --max-jobs "$MAX_JOBS" --option allow-import-from-derivation false
+home-manager switch --flake .#benjamin -b hm-bak --max-jobs "$MAX_JOBS" --option allow-import-from-derivation false
 
 echo "===> Dotfiles update complete!"

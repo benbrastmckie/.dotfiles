@@ -244,6 +244,8 @@
                 useGlobalPkgs = true;
                 # Same profile as the standalone path; see lib/mkHost.nix.
                 useUserPackages = false;
+                # Same rationale as lib/mkHost.nix's own backupFileExtension.
+                backupFileExtension = "hm-bak";
                 users.${username} = import ./home.nix;
                 extraSpecialArgs = hmExtraSpecialArgs;
               };

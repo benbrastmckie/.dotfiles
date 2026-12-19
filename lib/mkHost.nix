@@ -49,6 +49,25 @@ nixpkgs.lib.nixosSystem {
         # ~/.nix-profile/... path dangling until the next standalone switch. See
         # docs/dual-home-manager.md.
         useUserPackages = false;
+
+        # Rename an unmanaged file out of the way instead of aborting activation when a newly
+        # managed path already exists on disk. Without this, adding a `programs.<x>` module
+        # that owns a config file fails hard for anyone who already wrote that file by hand:
+        # linkGeneration refuses to clobber it and exits 1. On this path that failure arrives
+        # as `home-manager-<user>.service` failing *after* the system half of the switch has
+        # already activated, so a package moved from `environment.systemPackages` to a
+        # `programs.<x>` module in one commit ends up installed in neither profile.
+        #
+        # The standalone path cannot read this option; it takes the same extension from
+        # `-b` in scripts/update.sh, which must be kept in step with the value here. Both set
+        # HOME_MANAGER_BACKUP_EXT for the activation script, so the two agree on the suffix and
+        # neither re-backs-up what the other already moved.
+        #
+        # Backup collisions are left fatal (home-manager's own default). A second backup of the
+        # same path means a file this configuration already claimed was replaced by a real file
+        # again, and the earlier .hm-bak is more likely to hold the edits worth keeping.
+        backupFileExtension = "hm-bak";
+
         users.${username} = import "${root}/home.nix";
         extraSpecialArgs = {
           inherit pkgs-unstable;
