@@ -181,6 +181,17 @@ writeShellApplication {
             fi
           done
 
+          case "$model" in
+            */*)
+              case "$model" in
+                anthropic/*) ;;
+                *)
+                  echo "${lineName}: gate-arm pins the anthropic provider; $model names another" >&2
+                  exit 2
+                  ;;
+              esac
+              ;;
+          esac
           SF1_AGENT_MODEL="$(printf '%s' "$model" | sed -E 's#^anthropic/##; s#\.#-#g')"
           export SF1_AGENT_MODEL
           export OPENCODE_CONFIG_DIR="$SF1_HOME/opencode"
@@ -198,9 +209,16 @@ writeShellApplication {
 
           export BUN_OPTIONS="--config=$bunfig''${BUN_OPTIONS:+ $BUN_OPTIONS}"
 
-          echo "${lineName}: gate-arm in $PWD on $model (checkout $checkout)" >&2
+          # `--model` is sent the ANTHROPIC ID form, not the dotted catalogue slug. The two are
+          # not interchangeable here: the generated config's provider table is keyed by the id
+          # (`claude-sonnet-5-5`), and a CLI `--model` overrides the config's own
+          # `anthropic/{env:SF1_AGENT_MODEL}` template outright -- so passing the dotted slug
+          # resolves against nothing and the turn dies on `provider.no-route` before any model
+          # call. Reusing $SF1_AGENT_MODEL rather than re-deriving keeps the flag and the
+          # template's variable in lockstep by construction.
+          echo "${lineName}: gate-arm in $PWD on anthropic/$SF1_AGENT_MODEL (checkout $checkout)" >&2
           exec "$bun" "--config=$bunfig" run "$entry" \
-            run --standalone --format json --model "$model" "$@" </dev/null
+            run --standalone --format json --model "anthropic/$SF1_AGENT_MODEL" "$@" </dev/null
         fi
 
         exec bash "$launcher" "$@"
