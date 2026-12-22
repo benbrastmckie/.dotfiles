@@ -64,6 +64,21 @@
         owner = config.users.users.${username}.name;
         mode = "0400";
       };
+
+      # Logos site password. Same owner/mode shape as the keys above: readable only by this
+      # user, never in the world-readable Nix store.
+      #
+      # Declared with NO CONSUMER YET, which is deliberate and worth stating rather than
+      # leaving a reader to wonder. Nothing in this repository reads
+      # /run/secrets/logos_site_password: modules/system/shell.nix exports no variable for it,
+      # and the Logos mail account authenticates through Proton Bridge via `secret-tool`
+      # (docs/himalaya.md), not through this secret. The declaration exists so the value is
+      # decrypted and present on disk for whatever is wired to it next; add the consumer
+      # alongside its export rather than assuming one already reads this path.
+      "logos_site_password" = {
+        owner = config.users.users.${username}.name;
+        mode = "0400";
+      };
     };
   };
 }
