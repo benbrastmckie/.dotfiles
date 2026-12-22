@@ -15,7 +15,8 @@ pkgs-unstable: final: prev: {
   zot = final.callPackage ../packages/zot.nix { }; # Zotero CLI (zotero-cli-cc wrapper, uvx-fetched)
   slidev = final.callPackage ../packages/slidev.nix { }; # Presentation slides from Markdown
   # The SF-1 launcher, one instance per line, from packages/sf1-launcher.nix. `sf1` is the
-  # release line (the `main` worktree), `sf1-dev` the working line (integration/work). The two
+  # release line (the sf1-engine-release worktree), `sf1-dev` the working line
+  # (integration/work in the sf1-engine checkout). The two
   # SF1_HOME/SF1_STORE pairs below MUST stay distinct: the launcher rewrites
   # $SF1_HOME/opencode/opencode.jsonc on every start, so a shared home lets whichever line ran
   # last own the provider block and the model route for both. `sf1-dev` keeps the launcher's own
@@ -29,7 +30,7 @@ pkgs-unstable: final: prev: {
     envPrefix = "SF1_REL";
     # The alias this tree's own MODELS catalogue defines; an absent alias is a RouteError and
     # SF-1 does not start (see packages/sf1-launcher.nix's "The model pin, which is per-line").
-    model = "opus-5.5";
+    model = "opus-5.6";
     sf1-engine-python = final.sf1-engine-python-release;
   };
   sf1-dev = final.callPackage ../packages/sf1-launcher.nix {
@@ -38,8 +39,9 @@ pkgs-unstable: final: prev: {
     sf1Home = "$HOME/.sf1";
     store = "$HOME/.sapience/lab/sf1-daily";
     envPrefix = "SF1_DEV";
-    # This tree's catalogue names the 5.6 generation, so the release line's alias resolves
-    # against nothing here -- which is why the pin is per-line rather than shared.
+    # This tree's catalogue names the 5.6 generation. The pin stays per-line rather than
+    # shared because each line's alias is checked against its own checkout's MODELS table,
+    # and the two checkouts can sit on different generations.
     model = "opus-5.6";
     # Switches only the working line's launcher knows (each reads as 0 occurrences in the
     # release tree's own sf1.ts, so they are omitted there rather than set and ignored).
