@@ -1,6 +1,36 @@
 {
-  "next_project_number": 158,
+  "next_project_number": 159,
   "active_projects": [
+    {
+      "project_number": 158,
+      "project_name": "sapience_dev_real_hosted_account",
+      "status": "not_started",
+      "task_type": "nix",
+      "description": "Make sapience-dev open the real hosted account instead of the empty fixture brain. packages/sapience-dev.nix already passes DEV_UPSTREAM=https://app.spnc.ai through to the app's scripts/dev.sh for real-brain mode, which forwards /v1/* to the hosted brain, but on that path the wrapper deliberately skips its healthz poller and prints the fixture-riva token, which does not open a real brain -- so the URL is left for the operator to assemble by hand and the launcher lands on an empty account. Wire the hosted-account path end to end: resolve the real brain token (the sops-nix secret /run/secrets/sapience_token, already declared owner-readable in modules/system/secrets.nix and consumed by programs.sapience.tokenFile) at run time into the one launch process, the same in-memory read the wrapper already performs for /run/secrets/anthropic_api_key so the token reaches neither the Nix store, argv, nor shell history; restore or replace the readiness probe for the upstream path so the browser is not opened before the forwarding server answers, keeping the existing guard that refuses to open onto a DIFFERENT server's healthz; and assemble and open the authenticated URL automatically. Keep the local-fixture path exactly as it is and default to it -- the hosted path must be opt-in, since it points a development build at live account data -- and confirm whether scripts/dev.sh's upstream forwarding needs the token supplied to the server as well as in the opened URL, since the wrapper's own comment says the shim is unused on this path. Landing target: packages/sapience-dev.nix in this repository; verify with nix flake check and one real launch on each path",
+      "topic": "sapience",
+      "file_scope": [
+        "packages/sapience-dev.nix"
+      ],
+      "created": "2026-12-22T17:26:34Z",
+      "last_updated": "2026-12-22T17:26:34Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "sapience_dev_real_hosted_account",
+          "project_number": null,
+          "title": "Make sapience-dev open the real hosted account"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 2,
+          "scope-blind": 115
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 115
+      }
+    },
     {
       "project_number": 157,
       "project_name": "relocate_mail_to_storage_per_account",

@@ -1,17 +1,17 @@
 ---
-next_project_number: 158
+next_project_number: 159
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-16. Generated from state.json dependency graph.*
+*Updated 2026-12-22. Generated from state.json dependency graph.*
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 15,19,23,41,42,43,46,67,68,124,125,126,148,156,157 | -- | nixos-config, nix-infrastructure, services, ... |
+| 1 | 15,19,23,41,42,43,46,67,68,124,125,126,148,156,157,158 | -- | nixos-config, nix-infrastructure, services, ... |
 | 2 | 117,133 | 124,126 | nixos-config |
 | 3 | 77 | 117 | desktop |
 | 4 | 120,155 | 77 | nix-infrastructure, desktop |
@@ -62,12 +62,23 @@ next_project_number: 158
 ### Sapience
 
 148 [HOLD] — Bring this machine's Sapience client up to the repo-link...
+158 [NOT STARTED] — Make sapience-dev open the real hosted account instead of the...
 
 ### Email
 
 157 [NOT STARTED] — Relocate the ~/Mail maildir tree to the /storage partition...
 
 ## Tasks
+
+### 158. Sapience dev real hosted account
+- **Status**: [NOT STARTED]
+- **Task Type**: nix
+- **Topic**: sapience
+- **Dependencies**: None
+
+**Description**: Make sapience-dev open the real hosted account instead of the empty fixture brain. packages/sapience-dev.nix already passes DEV_UPSTREAM=https://app.spnc.ai through to the app's scripts/dev.sh for real-brain mode, which forwards /v1/* to the hosted brain, but on that path the wrapper deliberately skips its healthz poller and prints the fixture-riva token, which does not open a real brain -- so the URL is left for the operator to assemble by hand and the launcher lands on an empty account. Wire the hosted-account path end to end: resolve the real brain token (the sops-nix secret /run/secrets/sapience_token, already declared owner-readable in modules/system/secrets.nix and consumed by programs.sapience.tokenFile) at run time into the one launch process, the same in-memory read the wrapper already performs for /run/secrets/anthropic_api_key so the token reaches neither the Nix store, argv, nor shell history; restore or replace the readiness probe for the upstream path so the browser is not opened before the forwarding server answers, keeping the existing guard that refuses to open onto a DIFFERENT server's healthz; and assemble and open the authenticated URL automatically. Keep the local-fixture path exactly as it is and default to it -- the hosted path must be opt-in, since it points a development build at live account data -- and confirm whether scripts/dev.sh's upstream forwarding needs the token supplied to the server as well as in the opened URL, since the wrapper's own comment says the shim is unused on this path. Landing target: packages/sapience-dev.nix in this repository; verify with nix flake check and one real launch on each path
+
+---
 
 ### 157. Relocate mail to storage per account
 - **Status**: [NOT STARTED]
