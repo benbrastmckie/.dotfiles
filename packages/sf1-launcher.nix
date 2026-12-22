@@ -57,15 +57,23 @@
 # bun comes from the OpenCode pin the launcher resolves itself (SF1_OPENCODE_ROOT, default
 # ~/coretx-worktrees/sf1-opencode), which stays outside Nix.
 #
-# ## The model pin, which is per-line
+# ## The model pin, which is read from the checkout
 #
 # SF1_MODEL is `routeModels()`'s agent pin (`sf1-v2/bin/sf1.ts`), and every pin is checked
 # against that tree's own catalogue, `sf1-v2/opencode-plugin/src/config.ts`'s MODELS. An alias
 # absent from the catalogue is a RouteError and SF-1 does not start -- routing fails closed and
-# never substitutes another model. The two lines' catalogues name different model generations,
-# so one shared default cannot satisfy both: it is a REQUIRED per-line argument, like the state
-# paths, so that a new instance cannot inherit an alias its own tree does not define. When a
-# line's catalogue moves to another generation, this is the value to move with it.
+# never substitutes another model.
+#
+# A generation named here would therefore be a standing breakage waiting for a branch to move:
+# the two lines sit on different branches, whose catalogues name different generations, and the
+# release line follows `main` as it advances (services/sf1-release-update.nix). So this takes a
+# model FAMILY (`modelFamily`, e.g. "opus") and resolves the concrete alias at launch from the
+# catalogue of whatever is checked out -- the newest alias of that family, by version order.
+# Switching a line's branch, or main advancing a generation, then needs no change here.
+#
+# Resolving to nothing is not an error: SF1_MODEL is left unset and the engine applies its own
+# DEFAULT_MODEL, which is by construction an alias its own catalogue defines. The failure mode
+# of a catalogue this parser cannot read is therefore the shipped default, not a dead launcher.
 #
 # ## Arguments
 #
@@ -74,8 +82,8 @@
 #   sf1Home      this line's SF1_HOME (config dir, worker dir, nightly log)
 #   store        this line's SF1_STORE (session store)
 #   envPrefix    the override-variable prefix: <PREFIX>_CHECKOUT and <PREFIX>_KEY_FILE
-#   model        this line's SF1_MODEL (the main session's standing model pin), given as a
-#                catalogue ALIAS -- see "The model pin, which is per-line" above
+#   modelFamily  the model family this line's SF1_MODEL is resolved from at launch ("opus",
+#                "sonnet", "haiku") -- see "The model pin, which is read from the checkout" above
 #   extraEnv     line-specific `VAR = "default"` pairs, exported as ''${VAR:-default}; a variable
 #                the line's own launcher does not know is simply ignored by it, so this carries
 #                only the switches that line actually reads
@@ -90,7 +98,7 @@
   sf1Home,
   store,
   envPrefix,
-  model,
+  modelFamily,
   extraEnv ? { },
 }:
 
@@ -140,7 +148,25 @@ writeShellApplication {
         export SF1_LOCAL_STORE_URL="''${SF1_LOCAL_STORE_URL:-off}"
         export SF1_LOCAL_INDEX="''${SF1_LOCAL_INDEX:-off}"
         export SF1_BRIEF="''${SF1_BRIEF:-off}"
-        export SF1_MODEL="''${SF1_MODEL:-${model}}"
+        # The newest `${modelFamily}-<version>` alias this checkout's own catalogue defines, by
+        # version order. Unset when the file cannot be read or holds no such alias, which hands
+        # the choice to the engine's own default rather than to a guess made here.
+        #
+        # The `|| true` is what makes that fallback reachable at all: this script runs under
+        # errexit AND pipefail, so an unreadable catalogue fails the pipeline, fails the command
+        # substitution, and kills the launcher before the empty-alias branch below is ever
+        # looked at -- observed as a silent exit 2 against a checkout with no config.ts.
+        if [ -z "''${SF1_MODEL:-}" ]; then
+          sf1_catalogue="$checkout/sf1-v2/opencode-plugin/src/config.ts"
+          sf1_alias="$(sed -nE 's/^[[:space:]]*"(${modelFamily}-[0-9.]+)": "anthropic\/claude-${modelFamily}-[0-9.]+".*/\1/p' "$sf1_catalogue" 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "$sf1_alias" ]; then
+            export SF1_MODEL="$sf1_alias"
+          else
+            echo "${lineName}: no ${modelFamily}-* alias in $sf1_catalogue; using the engine's own default model" >&2
+          fi
+        else
+          export SF1_MODEL
+        fi
         export SF1_ENGINE_PY="''${SF1_ENGINE_PY:-${sf1-engine-python}/bin/python}"
     ${extraExports}
 

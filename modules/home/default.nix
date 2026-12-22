@@ -50,6 +50,7 @@
     ./services/ollama.nix
     ./services/sapience.nix
     ./services/sf1-hub-ben.nix
+    ./services/sf1-release-update.nix
     ./services/zotero-translation-server.nix
     ./services/zotero-env.nix
     ./services/screen-blank-watchdog.nix
