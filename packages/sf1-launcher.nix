@@ -45,6 +45,16 @@
 # bun comes from the OpenCode pin the launcher resolves itself (SF1_OPENCODE_ROOT, default
 # ~/coretx-worktrees/sf1-opencode), which stays outside Nix.
 #
+# ## The model pin, which is per-line
+#
+# SF1_MODEL is `routeModels()`'s agent pin (`sf1-v2/bin/sf1.ts`), and every pin is checked
+# against that tree's own catalogue, `sf1-v2/opencode-plugin/src/config.ts`'s MODELS. An alias
+# absent from the catalogue is a RouteError and SF-1 does not start -- routing fails closed and
+# never substitutes another model. The two lines' catalogues name different model generations,
+# so one shared default cannot satisfy both: it is a REQUIRED per-line argument, like the state
+# paths, so that a new instance cannot inherit an alias its own tree does not define. When a
+# line's catalogue moves to another generation, this is the value to move with it.
+#
 # ## Arguments
 #
 #   lineName     the binary name, and the word used in this instance's own error messages
@@ -52,6 +62,8 @@
 #   sf1Home      this line's SF1_HOME (config dir, worker dir, nightly log)
 #   store        this line's SF1_STORE (session store)
 #   envPrefix    the override-variable prefix: <PREFIX>_CHECKOUT and <PREFIX>_KEY_FILE
+#   model        this line's SF1_MODEL (the main session's standing model pin), given as a
+#                catalogue ALIAS -- see "The model pin, which is per-line" above
 #   extraEnv     line-specific `VAR = "default"` pairs, exported as ''${VAR:-default}; a variable
 #                the line's own launcher does not know is simply ignored by it, so this carries
 #                only the switches that line actually reads
@@ -66,6 +78,7 @@
   sf1Home,
   store,
   envPrefix,
+  model,
   extraEnv ? { },
 }:
 
@@ -115,7 +128,7 @@ writeShellApplication {
         export SF1_LOCAL_STORE_URL="''${SF1_LOCAL_STORE_URL:-off}"
         export SF1_LOCAL_INDEX="''${SF1_LOCAL_INDEX:-off}"
         export SF1_BRIEF="''${SF1_BRIEF:-off}"
-        export SF1_MODEL="''${SF1_MODEL:-opus-5.5}"
+        export SF1_MODEL="''${SF1_MODEL:-${model}}"
         export SF1_ENGINE_PY="''${SF1_ENGINE_PY:-${sf1-engine-python}/bin/python}"
     ${extraExports}
 

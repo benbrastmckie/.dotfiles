@@ -27,6 +27,9 @@ pkgs-unstable: final: prev: {
     sf1Home = "$HOME/.sf1-release";
     store = "$HOME/.sapience/lab/sf1-release";
     envPrefix = "SF1_REL";
+    # The alias this tree's own MODELS catalogue defines; an absent alias is a RouteError and
+    # SF-1 does not start (see packages/sf1-launcher.nix's "The model pin, which is per-line").
+    model = "opus-5.5";
     sf1-engine-python = final.sf1-engine-python-release;
   };
   sf1-dev = final.callPackage ../packages/sf1-launcher.nix {
@@ -35,6 +38,9 @@ pkgs-unstable: final: prev: {
     sf1Home = "$HOME/.sf1";
     store = "$HOME/.sapience/lab/sf1-daily";
     envPrefix = "SF1_DEV";
+    # This tree's catalogue names the 5.6 generation, so the release line's alias resolves
+    # against nothing here -- which is why the pin is per-line rather than shared.
+    model = "opus-5.6";
     # Switches only the working line's launcher knows (each reads as 0 occurrences in the
     # release tree's own sf1.ts, so they are omitted there rather than set and ignored).
     extraEnv = {
