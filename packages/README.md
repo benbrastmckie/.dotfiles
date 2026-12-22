@@ -129,10 +129,11 @@ building Markdown-based presentation slides without pinning a nixpkgs version.
 
 ### sf1-room.nix
 `writeShellApplication` wrapper giving an `sf1-room` command: Ben's terminal view of the
-`oliver-ben` shared SF-1 project room, independent of `sf1-dev`. It wraps the sf1-engine
+`oliver-ben` shared SF-1 project room, independent of the launcher. It wraps the sf1-engine
 checkout's `hub/room-terminal/sf1_room.py` directly from a mutable checkout (`SF1_DEV_CHECKOUT`,
-default `~/Projects/Sapience/sf1-engine`), the same pattern `sf1-dev.nix` uses, so the checked-out
-branch is what runs with no rebuild after a commit. `SF1_ROOM_ME` defaults to `benjamin` here
+default `~/Projects/Sapience/sf1-engine`, so the room view follows the working line), the same
+pattern `sf1-launcher.nix` uses, so the checked-out branch is what runs with no rebuild after a
+commit. `SF1_ROOM_ME` defaults to `benjamin` here
 (the engine's own default is `oliver`); `SF1_ROOM_NO_NOTIFY` defaults to `1` because the client's
 notification path targets macOS.
 
@@ -146,21 +147,45 @@ sf1-room          # the live terminal view
 (`sf1-room = final.callPackage ../packages/sf1-room.nix { };`). Installed from
 `modules/home/packages/dev-tools.nix`.
 
-### sf1-dev.nix
-`writeShellApplication` wrapper giving an `sf1-dev` command that launches the SF-1 checkout under
-development (`SF1_DEV_CHECKOUT`, default `~/Projects/Sapience/sf1-engine`) with the task engine
-on. It wraps the mutable checkout rather than a store copy, so the checked-out branch is what
-runs. The Anthropic key is read at run time from the sops-nix secret
-(`/run/secrets/anthropic_api_key`, overridable with `SF1_DEV_KEY_FILE`) into the process
-environment only. Distinct from the installed `sf1` of `packages/sapience-flake`.
+### sf1-launcher.nix
+`writeShellApplication` builder for the SF-1 agent harness launcher, instantiated once per
+branch line. Each instance wraps a mutable checkout rather than a store copy, so the checked-out
+branch is what runs with no rebuild after a commit.
+
+| Command | Checkout | Branch |
+|---------|----------|--------|
+| `sf1` | `~/Projects/Sapience/sf1-engine-release` (`SF1_REL_CHECKOUT`) | `main` |
+| `sf1-dev` | `~/Projects/Sapience/sf1-engine` (`SF1_DEV_CHECKOUT`) | `integration/work` |
+
+The instances differ only in a checkout path, two state paths, an engine python and a few
+switches; one builder keeps the shared half — the key read, the provider pin, the launcher
+existence check, `gate-arm` — from existing twice. Required arguments with no defaults, so a new
+instance cannot silently inherit another line's state directories.
+
+The Anthropic key is read at run time from the sops-nix secret
+(`/run/secrets/anthropic_api_key`, overridable per line with `SF1_REL_KEY_FILE` /
+`SF1_DEV_KEY_FILE`) into that one process's environment, and `SF1_PROVIDER` is pinned to
+`anthropic`. Each line exports its own `SF1_HOME` and `SF1_STORE`: the launcher rewrites
+`$SF1_HOME/opencode/opencode.jsonc` on every start, so a shared home would let whichever line
+ran last own the provider block and the model route for both. Each also takes its own
+`sf1-engine-python` instance, since that derivation binds engram's symlink to a build-time
+checkout path.
+
+`gate-arm` is a headless single turn that writes OpenCode's JSON event stream to stdout, for a
+timed measurement arm; it is a real metered API call, unlike an ordinary launch.
 
 ```bash
-sf1-dev doctor          # what is configured; never prints the key
+sf1-dev doctor                                   # what is configured; never prints the key
 cd <project> && sf1-dev --new
+cd <project> && sf1 gate-arm "Reply with exactly: OK"   # headless, timeable, paid
 ```
 
-**Wired via**: `overlays/unstable-packages.nix` (`sf1-dev = final.callPackage ../packages/sf1-dev.nix { };`).
-Installed from `modules/home/packages/dev-tools.nix`.
+**Wired via**: `overlays/unstable-packages.nix`, twice (`sf1` and `sf1-dev`, each a
+`callPackage ../packages/sf1-launcher.nix` with its own line arguments). Installed from
+`modules/home/packages/dev-tools.nix`.
+
+**See**: `docs/sf1-lines.md` for the two-line arrangement in full — the worktree, the state
+separation, `gate-arm`'s six composed pieces, and the dotted-slug/Anthropic-id distinction.
 
 ### sapience-dev.nix
 `writeShellApplication` wrapper giving a `sapience-dev` command that serves the Sapience App
@@ -265,7 +290,11 @@ nix profile install 'github:benbrastmckie/.dotfiles?dir=packages/sapience-flake#
 ```
 
 **Maintenance note**: this flake's `modules/sapience.nix` and this repository's
-`modules/home/services/sapience.nix` are **separate copies that can drift**. Nothing syncs them;
+`modules/home/services/sapience.nix` are **separate copies that can drift**, and one divergence
+is live and user-visible: the vault chat CLI is `sf1` in this flake and `sapience-chat` in the
+live module, where the bare `sf1` names the SF-1 agent harness launcher instead
+(`sf1-launcher.nix` above). The flake keeps the vendor's own name, since it is meant to be handed
+on; closing the gap means renaming the binary for everyone who consumes it. Nothing syncs them;
 diff the two by hand when changing either.
 
 **Verifying**: `nix flake check -L ./packages/sapience-flake` runs six hermetic checks

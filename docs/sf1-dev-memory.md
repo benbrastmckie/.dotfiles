@@ -1,9 +1,13 @@
 # SF-1 dev local memory
 
-`sf1-dev` (`packages/sf1-dev.nix`) launches the SF-1 checkout under development
-(`~/Projects/Sapience/sf1-engine`): the OpenCode TUI with the SF-1 plugin and the task engine,
-on the Anthropic key from the sops secret. Its memory configuration is two independent switches
-in `packages/sf1-dev.nix`, both defaulting to off — `SF1_LOCAL_STORE_URL` (no local
+`sf1-dev` launches the SF-1 working line — the `integration/work` checkout at
+`~/Projects/Sapience/sf1-engine` — as the OpenCode TUI with the SF-1 plugin and the task engine,
+on the Anthropic key from the sops secret. This page is about that line's memory configuration;
+the release line (`sf1`) is built from the same `packages/sf1-launcher.nix` and carries the same
+switches against its own checkout and its own state directories. See
+[sf1-lines.md](sf1-lines.md) for the two-line arrangement and
+[The two session stores](#the-two-session-stores) below for where each line's store lives. Its memory configuration is two independent switches
+on the working line, both defaulting to off — `SF1_LOCAL_STORE_URL` (no local
 knowledge-object store; SF-1 answers from its own hosted store only) and `SF1_LOCAL_INDEX` (no
 local hybrid index) — plus one Nix-built Python environment
 (`packages/sf1-engine-python.nix`) that supplies the lab engine python, read live from the
@@ -13,10 +17,10 @@ checkout's own source rather than through the checkout's own `setup-lab-venv.sh`
 
 | Setting | Value | Meaning |
 |---------|-------|---------|
-| `packages/sf1-dev.nix`'s `SF1_ENGINE_PY` | `${sf1-engine-python}/bin/python` (default) | The lab engine python the plugin tests and the picker spawn |
-| `packages/sf1-dev.nix`'s `SF1_LOCAL_STORE_URL` | `off` (default) | No local KO store; SF-1 answers from its own store only |
-| `packages/sf1-dev.nix`'s `SF1_LOCAL_INDEX` | `off` (default) | No local hybrid index; the index server's spawn gate reads this variable directly |
-| `packages/sf1-dev.nix`'s `SF1_BRIEF` | `off` (default) | The morning brief adds nothing to the launcher output or the TUI footer |
+| the working line's `SF1_ENGINE_PY` | `${sf1-engine-python}/bin/python` (default) | The lab engine python the plugin tests and the picker spawn |
+| the working line's `SF1_LOCAL_STORE_URL` | `off` (default) | No local KO store; SF-1 answers from its own store only |
+| the working line's `SF1_LOCAL_INDEX` | `off` (default) | No local hybrid index; the index server's spawn gate reads this variable directly |
+| the working line's `SF1_BRIEF` | `off` (default) | The morning brief adds nothing to the launcher output or the TUI footer |
 
 ## Two Python environments, one checkout
 
@@ -38,7 +42,7 @@ entirely. A site-packages symlink is followed regardless of `-I`, because it is 
 filesystem, not by an environment variable the interpreter is told to ignore.
 
 This environment's one consumer is the lab engine python the plugin test suite and the picker
-spawn, via `SF1_ENGINE_PY` exported from `packages/sf1-dev.nix`. Without that export the
+spawn, via `SF1_ENGINE_PY` exported by the launcher wrapper. Without that export the
 launcher falls back to its own OpenCode-pinned default,
 `~/coretx-worktrees/sf1-opencode/lab/venv/bin/python`, which stays incomplete by design — see
 [What stays broken](#what-stays-broken-and-why) — so real sessions would otherwise fail on
@@ -57,7 +61,7 @@ fetched into that same base directory — neither of which this configuration pr
 
 The checkout's *path* is a build-time input of the engine environment's symlink target: moving
 `~/Projects/Sapience/sf1-engine` needs a rebuild (`home-manager switch`) to repoint
-`packages/sf1-engine-python.nix`'s default checkout, or an override of `packages/sf1-dev.nix`'s
+`packages/sf1-engine-python.nix`'s default checkout, or an override of the wrapper's
 `SF1_DEV_CHECKOUT` for the launcher itself at run time — the two are independent, so pointing
 both at a moved checkout needs attention to both. The checkout's *content* is live: editing a
 file inside it takes effect the moment a running `sf1-dev` process re-imports it, with no
@@ -124,28 +128,50 @@ The launcher's own morning-brief build (`sf1-v2/bin/sf1.ts`) resolves its python
 with a fallback: the system `/usr/bin/python3` where it exists, a `python3` resolved on `PATH`
 otherwise — a path NixOS never has as `/usr/bin/python3`, so the `PATH` fallback is what runs
 here — and handles the spawn's `error` event rather than leaving it unhandled.
-`packages/sf1-dev.nix` carries `python3` in
+`packages/sf1-launcher.nix` carries `python3` in
 `runtimeInputs` unconditionally. One real brief build was exercised (`SF1_BRIEF=on`, a single
 paid curator-model call): it produced a genuine brief, and a follow-up launch displayed it both
-in scrollback and inside the TUI's own startup screen. `packages/sf1-dev.nix` carries
+in scrollback and inside the TUI's own startup screen. `packages/sf1-launcher.nix` carries
 `SF1_BRIEF="''${SF1_BRIEF:-off}"`: the brief is off by default, so the launcher output and the
 TUI footer carry nothing, and no detached curator-model call is made; `SF1_BRIEF=on` restores
 the build.
 
+## The two session stores
+
+Each line carries its own `SF1_HOME` and `SF1_STORE`, exported by its wrapper rather than left to
+the launcher's defaults:
+
+| | `SF1_HOME` | `SF1_STORE` |
+|---|---|---|
+| `sf1-dev` (working line) | `~/.sf1` | `~/.sapience/lab/sf1-daily` |
+| `sf1` (release line) | `~/.sf1-release` | `~/.sapience/lab/sf1-release` |
+
+The separation is not cosmetic. `writeConfig` rewrites `$SF1_HOME/opencode/opencode.jsonc` on
+every launch, so one shared home would let whichever line ran last own the provider block and the
+model route for both; one shared store would interleave both lines' session histories in one
+tree. Each line also takes its own `sf1-engine-python` instance, since the symlink target below
+is a build-time input — a single instance would have the release line running release TypeScript
+against working-line engram.
+
+Everything else on this page describes the working line. The release line reads the same
+switches against its own checkout.
+
 ## Standing constraints
 
 - No systemd unit runs at login for this provisioning: `SF1_LOCAL_STORE_URL` and
-  `SF1_LOCAL_INDEX` default off in `packages/sf1-dev.nix`, read fresh by every `sf1-dev`
+  `SF1_LOCAL_INDEX` default off on the working line, read fresh by every `sf1-dev`
   invocation.
-- `sf1-dev` wraps the mutable checkout and does not shadow the installed `sf1`
-  (`packages/sapience-flake`); `command -v sf1` resolves to a distinct store path from
-  `sf1-dev`.
+- `sf1-dev` wraps the mutable working-line checkout. `sf1` is the release line, a second
+  instance of the same builder over the `main` worktree with its own state directories. The
+  vault chat client is `sapience-chat` (`packages/sapience-flake`), a separate thing that
+  reaches no model of its own.
 - Neither Python environment's symlink target vendors any part of the checkout into this
   repository.
 
 ## Durability
 
-Both switches live in `packages/sf1-dev.nix`, read fresh at every `sf1-dev` launch. Nothing
+Both switches live in `overlays/unstable-packages.nix`'s working-line instance, read fresh at
+every `sf1-dev` launch. Nothing
 related to local memory starts at login or persists across a reboot on its own: changing either
 default needs a rebuild (`home-manager switch --flake .#benjamin`), and the new default applies
 to every subsequent `sf1-dev` launch immediately, independent of any systemd unit's enablement

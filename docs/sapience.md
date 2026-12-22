@@ -48,12 +48,12 @@ until you bootstrap, nothing re-reads one until you ask
 |-----------|--------|-------|
 | `~/.sapience/*.py` (11 files) | Vendor | Seeded on activation when absent, then left alone |
 | `sapience` | Reimplemented | Same subcommand dispatch as the vendor's `~/bin` shim |
-| `sf1` | Reimplemented | Terminal chat with the vault |
+| `sapience-chat` | Reimplemented | Terminal chat with the vault |
 | `sapience-bootstrap` | This repo | No vendor counterpart; replaces the installer's macOS half |
 | `sapience-adddir-sources` | This repo | `adddir` over `sourceDirs`; installed only when that list is non-empty |
 | `sapience-sync.service` | This repo | On-demand detached run; replaces the launchd plist |
 | `ollama.service` / `ollama-model-loader.service` | This repo | `modules/home/services/ollama.nix` |
-| `Sapience`, `sf1`, `Sapience Web` in the app grid | This repo | Three `.desktop` entries plus icons; CLI, chat, hosted interface |
+| `Sapience`, `Sapience Chat`, `Sapience Web` in the app grid | This repo | Three `.desktop` entries plus icons; CLI, chat, hosted interface |
 | `.projects[<abs path>].mcpServers.sapience` in `~/.claude.json` | The sapience extension (per repository) | Written by a `SessionStart` hook the first time a session starts in a repository whose sapience extension is active; the same hook couples that repository's capture entry — see [Adding a repository](#adding-a-repository) |
 | `~/.claude/hooks/sapience-mcp-register-project.sh` and `~/.claude/scripts/setup-sapience-mcp.sh` | The sapience extension, via its own installer | The hook above and the writer it calls. Placed by `extensions/sapience/scripts/install-sapience-mcp-session-hook.sh` and by nothing else: **no repository's `.claude/` deploy updates them**, so a change to either in the source store needs that installer re-run or it degrades silently |
 | Token shape repair in `config.json` | This repo | Activation entry; the token it repairs is read by the per-project registration writer |
@@ -176,7 +176,7 @@ nothing. Reach for it only after a long gap.
 ## Everyday use
 
 `sapience help` lists every subcommand; `sapience review`, `coverage`, `pending` and
-`sf1 "a question"` are the ones used day to day.
+`sapience-chat "a question"` are the ones used day to day.
 
 ```bash
 sapience sync                                # extract now, in this terminal
@@ -263,7 +263,7 @@ session:
 | Entry | Opens |
 |-------|-------|
 | **Sapience** | The CLI — `sapience help`, then a shell prompt to run `review`, `sync`, `coverage` or anything else from |
-| **sf1** | The chat REPL directly, which is where a question goes |
+| **Sapience Chat** | The chat REPL directly, which is where a question goes |
 | **Sapience Web** | The hosted interface at `host`, as an app window rather than a browser tab |
 
 All three are files, not a side effect of the binaries being on `$PATH`: GNOME indexes `.desktop`
@@ -271,12 +271,12 @@ entries, so a wrapper in `home.packages` is invisible to the Activities search n
 is called. The module writes them, and a hand-drawn icon each, into `~/.local/share`:
 
 ```bash
-ls -l ~/.local/share/applications/{sapience,sf1,sapience-web}.desktop
-ls -l ~/.local/share/icons/hicolor/scalable/apps/{sapience,sf1,sapience-web}.svg
+ls -l ~/.local/share/applications/{sapience,sapience-chat,sapience-web}.desktop
+ls -l ~/.local/share/icons/hicolor/scalable/apps/{sapience,sapience-chat,sapience-web}.svg
 ```
 
-All three are searchable under "sapience" — `sf1` and `Sapience Web` carry it as a keyword, so
-neither hides behind its own name. The icons share a square and a palette but differ in their
+All three are searchable under "sapience" — each carries it as a keyword, so none hides behind
+its own name. The icons share a square and a palette but differ in their
 glyph (a knowledge graph, a shell prompt, a globe), since at app-grid size the glyph is all that
 tells them apart.
 
@@ -286,12 +286,13 @@ The **Sapience** entry runs a small wrapper rather than `sapience` itself, becau
 with no subcommand prints its help and returns — pointed straight at it, a launcher would open a
 window and close it in the same instant. Printing the help and then handing over to an
 interactive shell turns that into what the help is for: a prompt with every subcommand listed
-above it. `sf1` needs no such wrapper; it is a REPL and holds its own window.
+above it. `sapience-chat` needs no such wrapper; it is a REPL and holds its own window.
 
 Two details in the `terminal` default earn their place, and a replacement wants the equivalents.
 `--always-new-process` stops wezterm handing the command to an already-running GUI instance,
 which would otherwise own the window and its class; the class then matches `StartupWMClass` in
-each entry, so GNOME attributes the window to Sapience or to sf1 rather than to the terminal.
+each entry, so GNOME attributes the window to Sapience or to Sapience Chat rather than to the
+terminal.
 
 The option is a function of that class, not a flat list, since the two entries take different
 ones and the flag that sets one is not spelled the same everywhere — a foot user wants
