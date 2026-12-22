@@ -16,8 +16,21 @@
 # Bindings (command ids from the pinned OpenCode's packages/tui/src/config/keybind.ts):
 #   ctrl+u / ctrl+d scroll the messages half a page (ctrl+alt+u/d kept: nvim's terminal-mode
 #   mapping sends ESC+ctrl+u/d, which arrives as ctrl+alt+u/d); ctrl+q exits instead of ctrl+d.
-#   The prompt's own ctrl+d (delete char) and ctrl+u (delete to line start) are dropped, since the
-#   focused prompt would otherwise take those keys before the scroll command sees them.
+#   ctrl+j / ctrl+k jump the transcript to the next and previous message.
+#   The prompt's own ctrl+d (delete char), ctrl+u (delete to line start) and ctrl+k (delete to
+#   line end) are dropped, and ctrl+j is removed from input.newline, since the prompt holds focus
+#   and would otherwise take those keys before the session command saw them. Newline keeps
+#   shift+return, ctrl+return and alt+return.
+#
+# There is no focus to move between the prompt and the transcript, so ctrl+j/ctrl+k cannot be
+# bound to that: the prompt is the only focusable input on the session screen, and the transcript
+# is navigated by commands that scroll it (`scrollToMessage` in routes/session/index.tsx).
+# `pane.focus.left`/`pane.focus.right` are not that either -- their layer is enabled only when the
+# right pane is a terminal or a panel, so they move between the session pane and THAT pane.
+# For taking text out of the transcript: `messages.copy` (<leader>y, also /copy) puts the last
+# assistant message on the clipboard, `session.copy` copies the whole transcript, and
+# `session.export` (<leader>x) opens it in $EDITOR, where selection is the editor's own.
+# Terminal-native click-drag selection is a `mouse` setting in the same cli.json, not a keybind.
 # Plain `opencode` (~/.config/opencode/tui.json, ctrl+d leader) is not touched.
 { config, pkgs, ... }:
 let
@@ -27,6 +40,10 @@ let
     "session.half.page.down" = "ctrl+d,ctrl+alt+d";
     "input.delete" = "delete,shift+delete";
     "input.delete.to.line.start" = "none";
+    "session.message.next" = "ctrl+j";
+    "session.message.previous" = "ctrl+k";
+    "input.newline" = "shift+return,ctrl+return,alt+return";
+    "input.delete.to.line.end" = "none";
   };
 
   # One home-relative SF1_HOME per launcher line. The values are owned by
