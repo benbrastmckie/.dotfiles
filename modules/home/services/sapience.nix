@@ -123,7 +123,7 @@ let
       status)       exec ${python} "${stateDir}/mcp.py" --status "$@" ;;
       adddoc)       exec ${python} "${stateDir}/mcp.py" --adddoc "$@" ;;
       adddir)       exec ${python} "${stateDir}/mcp.py" --adddir "$@" ;;
-      sf1)          exec ${python} "${stateDir}/sf1.py" "$@" ;;
+      chat|sf1)     exec ${python} "${stateDir}/sf1.py" "$@" ;;
       ""|help|-h|--help)
         echo "sapience review [--all]       review pending notes and sync approved notes"
         echo "sapience pending              how many new findings are waiting"
@@ -144,7 +144,7 @@ let
         echo "sapience recall <channel-id>  withdraw what you shared through a channel"
         echo "sapience company              your team workspace membership"
         echo "sapience update               fetch the latest client files from the vendor"
-        echo "sf1 [\"question\"]              chat with your Sapience in the terminal"
+        echo "sapience-chat [\"question\"]    chat with your Sapience in the terminal"
         echo ""
         ${
           if cfg.backgroundSync then
@@ -172,14 +172,14 @@ let
     esac
   '';
 
-  sf1Cli = pkgs.writeShellScriptBin "sf1" ''
+  sapienceChatCli = pkgs.writeShellScriptBin "sapience-chat" ''
     export PATH="${runtimePath}:$PATH"
     export SAPIENCE_HOST="${cfg.host}"
     ${lib.optionalString (!cfg.memoryFiles) "export NO_MEMFILES=1"}
     ${lib.optionalString (!cfg.sessionClassifier) "export NO_CLASSIFY=1"}
 
     if [ ! -f "${stateDir}/sf1.py" ]; then
-      echo "sf1: ${stateDir}/sf1.py is missing -- run: sapience update" >&2
+      echo "sapience-chat: ${stateDir}/sf1.py is missing -- run: sapience update" >&2
       exit 1
     fi
 
@@ -652,7 +652,7 @@ let
   # subcommand listed above it, and the wrappers on PATH whether or not the session's own PATH
   # carries them.
   sapienceSession = pkgs.writeShellScript "sapience-session" ''
-    export PATH="${sapienceCli}/bin:${sf1Cli}/bin:${sapienceBootstrap}/bin:$PATH"
+    export PATH="${sapienceCli}/bin:${sapienceChatCli}/bin:${sapienceBootstrap}/bin:$PATH"
     ${sapienceCli}/bin/sapience help
     echo
     exec "''${SHELL:-${pkgs.bashInteractive}/bin/bash}"
@@ -846,9 +846,9 @@ in
 
         Two entries, because the two things are not the same session. `Sapience` opens the CLI:
         the help, then a shell prompt to run `review`, `sync`, `coverage` or anything else from.
-        `sf1` opens the chat REPL directly, which is where a question goes.
+        `Sapience Chat` opens the chat REPL directly, which is where a question goes.
 
-        Both are searchable under "sapience" -- the `sf1` entry carries it as a keyword, so one
+        Both are searchable under "sapience" -- the chat entry carries it as a keyword, so one
         search turns up both rather than hiding the chat behind its own name.
       '';
     };
@@ -872,14 +872,14 @@ in
         and a desktop entry is launched by the session with no terminal attached.
 
         A function of the window class rather than a flat list, because the two entries take
-        different classes ("sapience" and "sf1") and because the flag that sets one is not
+        different classes ("sapience" and "sapience-chat") and because the flag that sets one is not
         spelled the same everywhere -- a foot user wants `--app-id`, not `--class`.
 
         Two details in the default are load-bearing rather than decorative, and a replacement
         wants the equivalents. `--always-new-process` keeps wezterm from handing the command to
         an already-running GUI instance, which would otherwise own the window and its class. The
         class itself then matches `StartupWMClass` in the entry, so the window GNOME shows in the
-        dash is attributed to Sapience or to sf1 rather than to the terminal.
+        dash is attributed to Sapience or to Sapience Chat rather than to the terminal.
       '';
     };
 
@@ -941,7 +941,7 @@ in
     home = {
       packages = [
         sapienceCli
-        sf1Cli
+        sapienceChatCli
         sapienceBootstrap
       ]
       ++ lib.optional (cfg.sourceDirs != [ ]) sapienceAddDirSources;
@@ -1136,19 +1136,23 @@ in
           Keywords=sapience;knowledge;memory;vault;notes;review;sync;
         '';
 
-        "applications/sf1.desktop".text = ''
+        "applications/sapience-chat.desktop".text = ''
           [Desktop Entry]
           Type=Application
-          Name=sf1
+          Name=Sapience Chat
           GenericName=Sapience Chat
           Comment=Ask your Sapience vault about your own decisions, findings and open threads
-          Exec=${lib.concatStringsSep " " (cfg.terminal "sf1" ++ [ "${sf1Cli}/bin/sf1" ])}
-          Icon=sf1
+          Exec=${
+            lib.concatStringsSep " " (
+              cfg.terminal "sapience-chat" ++ [ "${sapienceChatCli}/bin/sapience-chat" ]
+            )
+          }
+          Icon=sapience-chat
           Terminal=false
           StartupNotify=true
-          StartupWMClass=sf1
+          StartupWMClass=sapience-chat
           Categories=Utility;
-          Keywords=sapience;sf1;chat;ask;knowledge;memory;vault;recall;
+          Keywords=sapience;chat;ask;knowledge;memory;vault;recall;
         '';
 
         "applications/sapience-web.desktop".text = ''
@@ -1196,15 +1200,15 @@ in
         # prompt in place of the graph -- at app-grid size the glyph is the only thing that
         # distinguishes them, and two identical tiles with different captions is the failure mode
         # worth avoiding.
-        "icons/hicolor/scalable/apps/sf1.svg".text = ''
+        "icons/hicolor/scalable/apps/sapience-chat.svg".text = ''
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
             <defs>
-              <linearGradient id="sf1-bg" x1="0" y1="0" x2="1" y2="1">
+              <linearGradient id="sapience-chat-bg" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0" stop-color="#5b4bdb"/>
                 <stop offset="1" stop-color="#8b3fd4"/>
               </linearGradient>
             </defs>
-            <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sf1-bg)"/>
+            <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sapience-chat-bg)"/>
             <path d="M38 44 L62 66 L38 88" fill="none" stroke="#ffffff" stroke-width="10"
                   stroke-linecap="round" stroke-linejoin="round"/>
             <rect x="70" y="79" width="28" height="9" rx="4.5" fill="#ffffff"/>

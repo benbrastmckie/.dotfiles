@@ -14,9 +14,47 @@ pkgs-unstable: final: prev: {
   aristotle = final.callPackage ../packages/aristotle.nix { }; # AI theorem prover with Lean
   zot = final.callPackage ../packages/zot.nix { }; # Zotero CLI (zotero-cli-cc wrapper, uvx-fetched)
   slidev = final.callPackage ../packages/slidev.nix { }; # Presentation slides from Markdown
-  sf1-dev = final.callPackage ../packages/sf1-dev.nix { }; # Launches the SF-1 checkout under development (wrapper; key read from sops at run time)
+  # The SF-1 launcher, one instance per line, from packages/sf1-launcher.nix. `sf1` is the
+  # release line (the `main` worktree), `sf1-dev` the working line (integration/work). The two
+  # SF1_HOME/SF1_STORE pairs below MUST stay distinct: the launcher rewrites
+  # $SF1_HOME/opencode/opencode.jsonc on every start, so a shared home lets whichever line ran
+  # last own the provider block and the model route for both. `sf1-dev` keeps the launcher's own
+  # historical defaults (~/.sf1, ~/.sapience/lab/sf1-daily) so its existing session history stays
+  # where it is; the release line is the one given new directories.
+  sf1 = final.callPackage ../packages/sf1-launcher.nix {
+    lineName = "sf1";
+    checkout = "/home/benjamin/Projects/Sapience/sf1-engine-release";
+    sf1Home = "$HOME/.sf1-release";
+    store = "$HOME/.sapience/lab/sf1-release";
+    envPrefix = "SF1_REL";
+    sf1-engine-python = final.sf1-engine-python-release;
+  };
+  sf1-dev = final.callPackage ../packages/sf1-launcher.nix {
+    lineName = "sf1-dev";
+    checkout = "/home/benjamin/Projects/Sapience/sf1-engine";
+    sf1Home = "$HOME/.sf1";
+    store = "$HOME/.sapience/lab/sf1-daily";
+    envPrefix = "SF1_DEV";
+    # Switches only the working line's launcher knows (each reads as 0 occurrences in the
+    # release tree's own sf1.ts, so they are omitted there rather than set and ignored).
+    extraEnv = {
+      SF1_WORK_TO_CC = "off";
+      SF1_ROOM = "on";
+      SF1_ROOM_ME = "benjamin";
+      SF1_ROOM_NO_NOTIFY = "1";
+      SF1_MAIN_ROLL_CHARS = "20000000";
+      SF1_CONFIRM = "off";
+      SF1_FOOTER = "off";
+    };
+  };
   sf1-room = final.callPackage ../packages/sf1-room.nix { }; # Ben's terminal view of the oliver-ben shared SF-1 project room (wrapper over sf1-engine's room client)
-  sf1-engine-python = final.callPackage ../packages/sf1-engine-python.nix { }; # Engine python for the lab engine role: deps from Nix, engram's own code read live from the checkout (packages/sf1-dev.nix's SF1_ENGINE_PY)
+  sf1-engine-python = final.callPackage ../packages/sf1-engine-python.nix { }; # Engine python for the working line: deps from Nix, engram's own code read live from the checkout (sf1-dev's SF1_ENGINE_PY)
+  # The same environment aimed at the release worktree, so `sf1` runs release TypeScript against
+  # release engram rather than reaching back into the working checkout. The checkout path is a
+  # build-time input of the symlink target, which is why this needs its own instance at all.
+  sf1-engine-python-release = final.callPackage ../packages/sf1-engine-python.nix {
+    checkout = "/home/benjamin/Projects/Sapience/sf1-engine-release";
+  };
   sf1-embed-python = final.callPackage ../packages/sf1-embed-python.nix { }; # Deliberately torch-free embedder python, available for provisioning an embedder; no current consumer (SF1_LOCAL_INDEX defaults to off)
   sapience-dev = final.callPackage ../packages/sapience-dev.nix { }; # Launches the Sapience App checkout in the browser (wraps its scripts/dev.sh; engine shimmed onto the local engram source, key read from sops at run time)
   playwright-mcp = final.callPackage ../packages/playwright-mcp.nix { }; # Latest version, reuses cached browser (deliberately shadows nixpkgs' derivation)

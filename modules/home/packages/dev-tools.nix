@@ -6,7 +6,8 @@
     wezterm # GPU-accelerated terminal emulator
     zulip-term # Terminal UI client for Zulip chat
     slidev # Presentation slides from Markdown (sli.dev)
-    sf1-dev # SF-1 checkout under development, task engine on (packages/sf1-dev.nix)
+    sf1 # SF-1 release line, from the main worktree (packages/sf1-launcher.nix)
+    sf1-dev # SF-1 working line, from the integration/work checkout (packages/sf1-launcher.nix)
     sf1-room # Ben's view of the oliver-ben project room (packages/sf1-room.nix)
     sapience-dev # Sapience App checkout in the browser (packages/sapience-dev.nix)
     # sioyek is installed via configuration.nix (Wayland wrapper, CSD disabled)
