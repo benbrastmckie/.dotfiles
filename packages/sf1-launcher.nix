@@ -36,6 +36,12 @@
 # Deliberately not exported from a shell profile: `claude` and the sf1-hub-ben runner that drives
 # it would inherit it and leave the subscription for metered API billing.
 #
+# ## The gate-arm mode
+#
+# Both instances carry a `gate-arm` subcommand for a headless, timeable single turn -- the shape
+# a measurement arm needs, as opposed to the interactive TUI an ordinary launch starts. It is
+# documented at its own site below, next to the five things it composes.
+#
 # bun comes from the OpenCode pin the launcher resolves itself (SF1_OPENCODE_ROOT, default
 # ~/coretx-worktrees/sf1-opencode), which stays outside Nix.
 #
@@ -112,6 +118,90 @@ writeShellApplication {
         export SF1_MODEL="''${SF1_MODEL:-opus-5.5}"
         export SF1_ENGINE_PY="''${SF1_ENGINE_PY:-${sf1-engine-python}/bin/python}"
     ${extraExports}
+
+        # ------------------------------------------------------------------ gate-arm (headless)
+        #
+        # `${lineName} gate-arm [--model <slug>] [--] <prompt>` runs ONE headless turn in the
+        # current directory and writes OpenCode's JSON event stream to stdout, which is what a
+        # timed measurement arm parses. Every message this mode emits itself goes to stderr, so
+        # stdout stays a pure event stream.
+        #
+        # Why this is a separate mode rather than a flag on the ordinary launch: the launcher's
+        # own path spawns the TUI (`<entry> <project> --standalone`, inherited stdio, no event
+        # stream). Headless is a DIFFERENT launch -- the `run` subcommand -- and the launcher
+        # never composes it, which is why it bypasses `launchEnv()`/`writeConfig()` and reaches
+        # none of the five things a model call needs. Composed here instead:
+        #
+        #   1. ANTHROPIC_API_KEY    exported above, from the sops secret
+        #   2. SF1_PROVIDER         pinned to anthropic above, which is what makes `install`
+        #                           below emit a providers.anthropic block at all
+        #   3. OPENCODE_CONFIG_DIR  this line's own config dir, plus the config regenerated
+        #                           under that provider -- an `install` left from an
+        #                           openrouter-shaped run declares no anthropic provider and the
+        #                           turn dies on whatever OpenCode's stored auth points at
+        #                           (observed: a 402 against Ollama)
+        #   4. SF1_AGENT_MODEL      the generated config's model is
+        #                           `anthropic/{env:SF1_AGENT_MODEL}` and its own model table is
+        #                           keyed by the Anthropic id form, so the slug's `anthropic/`
+        #                           prefix is stripped and its dots become dashes, exactly as
+        #                           the launcher's own anthropicId() does
+        #   5. BUN_OPTIONS          the --standalone server is spawned WITHOUT --config and dies
+        #                           on `Cannot find module 'react/jsx-dev-runtime'`, surfacing
+        #                           only as "Standalone server exited before reporting readiness"
+        #
+        # The `run` subcommand takes no project or directory flag -- the project resolves from
+        # the working directory -- so this mode is run from inside the project being measured.
+        if [ "''${1:-}" = "gate-arm" ]; then
+          shift
+
+          model="anthropic/claude-sonnet-5.5"
+          if [ "''${1:-}" = "--model" ]; then
+            if [ -z "''${2:-}" ]; then
+              echo "${lineName}: gate-arm --model needs a model slug" >&2
+              exit 2
+            fi
+            model="$2"
+            shift 2
+          fi
+          [ "''${1:-}" = "--" ] && shift
+          if [ "$#" -eq 0 ]; then
+            echo "${lineName}: gate-arm needs a prompt (${lineName} gate-arm [--model <slug>] <prompt>)" >&2
+            exit 2
+          fi
+
+          root="''${SF1_OPENCODE_ROOT:-$HOME/coretx-worktrees/sf1-opencode}"
+          bun="$root/tools/node_modules/.bin/bun"
+          cli="$root/opencode/packages/cli"
+          entry="$cli/src/index.ts"
+          bunfig="$cli/bunfig.toml"
+          for f in "$bun" "$entry" "$bunfig"; do
+            if [ ! -e "$f" ]; then
+              echo "${lineName}: gate-arm cannot find $f (set SF1_OPENCODE_ROOT)" >&2
+              exit 1
+            fi
+          done
+
+          SF1_AGENT_MODEL="$(printf '%s' "$model" | sed -E 's#^anthropic/##; s#\.#-#g')"
+          export SF1_AGENT_MODEL
+          export OPENCODE_CONFIG_DIR="$SF1_HOME/opencode"
+          export OPENCODE_DISABLE_AUTOUPDATE=1
+
+          # Regenerate this line's config through the launcher's own `install`, rather than
+          # reimplementing writeConfig here, so the config can never drift from what an ordinary
+          # launch of the same line writes. --no-workers AND SF1_NO_WORKER_INSTALL because
+          # `install` otherwise runs `npm install` for the two worker adapters: a network round
+          # trip this mode has no use for. Its output is informational, so it goes to stderr.
+          if ! SF1_NO_WORKER_INSTALL=1 bash "$launcher" install --no-workers >&2; then
+            echo "${lineName}: gate-arm could not regenerate $OPENCODE_CONFIG_DIR/opencode.jsonc" >&2
+            exit 1
+          fi
+
+          export BUN_OPTIONS="--config=$bunfig''${BUN_OPTIONS:+ $BUN_OPTIONS}"
+
+          echo "${lineName}: gate-arm in $PWD on $model (checkout $checkout)" >&2
+          exec "$bun" "--config=$bunfig" run "$entry" \
+            run --standalone --format json --model "$model" "$@" </dev/null
+        fi
 
         exec bash "$launcher" "$@"
   '';
