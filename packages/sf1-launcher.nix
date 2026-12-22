@@ -36,11 +36,23 @@
 # Deliberately not exported from a shell profile: `claude` and the sf1-hub-ben runner that drives
 # it would inherit it and leave the subscription for metered API billing.
 #
-# ## The gate-arm mode
+# ## The headless modes
 #
-# Both instances carry a `gate-arm` subcommand for a headless, timeable single turn -- the shape
-# a measurement arm needs, as opposed to the interactive TUI an ordinary launch starts. It is
-# documented at its own site below, next to the five things it composes.
+# An ordinary launch always starts OpenCode's TUI: SF-1 is an OpenCode plugin plus this
+# launcher, and `sf1-v2/bin/sf1.ts` spawns `<entry> <project> --standalone` with inherited
+# stdio. `--standalone` is OpenCode's own flag for a private server that lives and dies with
+# that TUI, so passing it on the command line asks for what the launch already does -- it is
+# not a way to opt out of the TUI, and there is no launcher flag that is.
+#
+# Both instances therefore carry two headless subcommands, each running ONE turn through
+# OpenCode's `run` entry instead of the TUI:
+#
+#   gate-arm   the JSON event stream on stdout, for a timed measurement arm; stdin closed
+#   headless   human-readable output, stdin passed through, and every remaining argument
+#              forwarded to `run`, so --continue, --session, --agent, --file and --thinking
+#              work (`--headless` and `--no-tui` are accepted spellings)
+#
+# Both are documented at their shared site below, next to the five things they compose.
 #
 # bun comes from the OpenCode pin the launcher resolves itself (SF1_OPENCODE_ROOT, default
 # ~/coretx-worktrees/sf1-opencode), which stays outside Nix.
@@ -132,14 +144,19 @@ writeShellApplication {
         export SF1_ENGINE_PY="''${SF1_ENGINE_PY:-${sf1-engine-python}/bin/python}"
     ${extraExports}
 
-        # ------------------------------------------------------------------ gate-arm (headless)
+        # ------------------------------------------------------------------ headless modes
         #
-        # `${lineName} gate-arm [--model <slug>] [--] <prompt>` runs ONE headless turn in the
-        # current directory and writes OpenCode's JSON event stream to stdout, which is what a
-        # timed measurement arm parses. Every message this mode emits itself goes to stderr, so
-        # stdout stays a pure event stream.
+        # `${lineName} gate-arm   [--model <slug>] [--] <prompt>`  JSON event stream, stdin closed
+        # `${lineName} headless   [--model <slug>] [run flags] [--] <prompt>`  human-readable
         #
-        # Why this is a separate mode rather than a flag on the ordinary launch: the launcher's
+        # Both run ONE turn in the current directory. gate-arm writes OpenCode's JSON event
+        # stream to stdout, which is what a timed measurement arm parses; every message the mode
+        # emits itself goes to stderr, so stdout stays a pure event stream. headless is the same
+        # launch with OpenCode's default rendering, stdin left attached (so a prompt can be
+        # piped) and every remaining argument forwarded to `run` -- `--continue`, `--session`,
+        # `--agent`, `--file`, `--thinking` among them.
+        #
+        # Why these are separate modes rather than a flag on the ordinary launch: the launcher's
         # own path spawns the TUI (`<entry> <project> --standalone`, inherited stdio, no event
         # stream). Headless is a DIFFERENT launch -- the `run` subcommand -- and the launcher
         # never composes it, which is why it bypasses `launchEnv()`/`writeConfig()` and reaches
@@ -163,14 +180,26 @@ writeShellApplication {
         #                           only as "Standalone server exited before reporting readiness"
         #
         # The `run` subcommand takes no project or directory flag -- the project resolves from
-        # the working directory -- so this mode is run from inside the project being measured.
-        if [ "''${1:-}" = "gate-arm" ]; then
+        # the working directory -- so both modes are run from inside the project concerned.
+        mode=""
+        case "''${1:-}" in
+          gate-arm) mode="gate-arm" ;;
+          headless | --headless | --no-tui) mode="headless" ;;
+        esac
+        if [ -n "$mode" ]; then
           shift
 
-          model="anthropic/claude-sonnet-5.5"
+          # The default is this line's own standing pin, not a slug hardcoded here: the pin is
+          # an alias the line's catalogue defines (see the header), and a slug frozen in this
+          # wrapper resolves against nothing on a line whose catalogue names another model
+          # generation -- `provider.no-route`, before any model call.
+          model="''${SF1_MODEL}"
+          case "$model" in
+            opus-* | sonnet-* | haiku-*) model="anthropic/claude-$model" ;;
+          esac
           if [ "''${1:-}" = "--model" ]; then
             if [ -z "''${2:-}" ]; then
-              echo "${lineName}: gate-arm --model needs a model slug" >&2
+              echo "${lineName}: $mode --model needs a model slug" >&2
               exit 2
             fi
             model="$2"
@@ -178,7 +207,7 @@ writeShellApplication {
           fi
           [ "''${1:-}" = "--" ] && shift
           if [ "$#" -eq 0 ]; then
-            echo "${lineName}: gate-arm needs a prompt (${lineName} gate-arm [--model <slug>] <prompt>)" >&2
+            echo "${lineName}: $mode needs a prompt (${lineName} $mode [--model <slug>] <prompt>)" >&2
             exit 2
           fi
 
@@ -189,7 +218,7 @@ writeShellApplication {
           bunfig="$cli/bunfig.toml"
           for f in "$bun" "$entry" "$bunfig"; do
             if [ ! -e "$f" ]; then
-              echo "${lineName}: gate-arm cannot find $f (set SF1_OPENCODE_ROOT)" >&2
+              echo "${lineName}: $mode cannot find $f (set SF1_OPENCODE_ROOT)" >&2
               exit 1
             fi
           done
@@ -199,13 +228,23 @@ writeShellApplication {
               case "$model" in
                 anthropic/*) ;;
                 *)
-                  echo "${lineName}: gate-arm pins the anthropic provider; $model names another" >&2
+                  echo "${lineName}: $mode pins the anthropic provider; $model names another" >&2
                   exit 2
                   ;;
               esac
               ;;
           esac
           SF1_AGENT_MODEL="$(printf '%s' "$model" | sed -E 's#^anthropic/##; s#\.#-#g')"
+          # The id form the provider table is keyed by is always claude-*; anything else reached
+          # this point as a bare non-Anthropic alias (no slash for the check above to catch) and
+          # would no-route with a message naming only the id, not the alias that produced it.
+          case "$SF1_AGENT_MODEL" in
+            claude-*) ;;
+            *)
+              echo "${lineName}: $mode pins the anthropic provider; '$model' is not an Anthropic model (try --model anthropic/claude-opus-5.6)" >&2
+              exit 2
+              ;;
+          esac
           export SF1_AGENT_MODEL
           export OPENCODE_CONFIG_DIR="$SF1_HOME/opencode"
           export OPENCODE_DISABLE_AUTOUPDATE=1
@@ -214,9 +253,9 @@ writeShellApplication {
           # reimplementing writeConfig here, so the config can never drift from what an ordinary
           # launch of the same line writes. --no-workers AND SF1_NO_WORKER_INSTALL because
           # `install` otherwise runs `npm install` for the two worker adapters: a network round
-          # trip this mode has no use for. Its output is informational, so it goes to stderr.
+          # trip these modes have no use for. Its output is informational, so it goes to stderr.
           if ! SF1_NO_WORKER_INSTALL=1 bash "$launcher" install --no-workers >&2; then
-            echo "${lineName}: gate-arm could not regenerate $OPENCODE_CONFIG_DIR/opencode.jsonc" >&2
+            echo "${lineName}: $mode could not regenerate $OPENCODE_CONFIG_DIR/opencode.jsonc" >&2
             exit 1
           fi
 
@@ -224,14 +263,25 @@ writeShellApplication {
 
           # `--model` is sent the ANTHROPIC ID form, not the dotted catalogue slug. The two are
           # not interchangeable here: the generated config's provider table is keyed by the id
-          # (`claude-sonnet-5-5`), and a CLI `--model` overrides the config's own
+          # (`claude-opus-5-6`), and a CLI `--model` overrides the config's own
           # `anthropic/{env:SF1_AGENT_MODEL}` template outright -- so passing the dotted slug
           # resolves against nothing and the turn dies on `provider.no-route` before any model
           # call. Reusing $SF1_AGENT_MODEL rather than re-deriving keeps the flag and the
           # template's variable in lockstep by construction.
-          echo "${lineName}: gate-arm in $PWD on anthropic/$SF1_AGENT_MODEL (checkout $checkout)" >&2
+          echo "${lineName}: $mode in $PWD on anthropic/$SF1_AGENT_MODEL (checkout $checkout)" >&2
+          if [ "$mode" = "gate-arm" ]; then
+            exec "$bun" "--config=$bunfig" run "$entry" \
+              run --standalone --format json --model "anthropic/$SF1_AGENT_MODEL" "$@" </dev/null
+          fi
           exec "$bun" "--config=$bunfig" run "$entry" \
-            run --standalone --format json --model "anthropic/$SF1_AGENT_MODEL" "$@" </dev/null
+            run --standalone --model "anthropic/$SF1_AGENT_MODEL" "$@"
+        fi
+
+        # `--standalone` is OpenCode's own flag and the TUI launch below always passes it, so a
+        # person reaching for it is asking for a turn without the TUI -- which is what the modes
+        # above are. Said once, on stderr; the launch itself is unchanged.
+        if [ "''${1:-}" = "--standalone" ]; then
+          echo "${lineName}: --standalone is OpenCode's own flag and this launch always passes it; for one turn without the TUI use \`${lineName} headless <prompt>\`" >&2
         fi
 
         exec bash "$launcher" "$@"
