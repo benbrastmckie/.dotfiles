@@ -279,9 +279,13 @@ writeShellApplication {
 
         # `--standalone` is OpenCode's own flag and the TUI launch below always passes it, so a
         # person reaching for it is asking for a turn without the TUI -- which is what the modes
-        # above are. Said once, on stderr; the launch itself is unchanged.
+        # above are. This REFUSES rather than warning: the launch it would otherwise fall
+        # through to clears the screen for the TUI, which erases anything printed here, so a
+        # warning is unreadable by construction and the launch looks like it ignored the flag.
         if [ "''${1:-}" = "--standalone" ]; then
-          echo "${lineName}: --standalone is OpenCode's own flag and this launch always passes it; for one turn without the TUI use \`${lineName} headless <prompt>\`" >&2
+          echo "${lineName}: --standalone is OpenCode's own flag and an ordinary launch always passes it to the TUI, so it cannot turn the TUI off." >&2
+          echo "${lineName}: for one turn without the TUI: ${lineName} headless [--model <slug>] <prompt>" >&2
+          exit 2
         fi
 
         exec bash "$launcher" "$@"
